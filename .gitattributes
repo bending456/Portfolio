@@ -1,0 +1,4 @@
+/microglia/demos/** -text
+/microglia/files/** -text
+/docs/Ben_Chun_Resume.pdf -text
+/assets/fonts/** -text

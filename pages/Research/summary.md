@@ -1,18 +1,25 @@
 ---
-title: Research Summary
-nav_order: 3
-has_child: true
+layout: portfolio
+title: Research overview
+section: research
+permalink: /pages/Research/summary.html
 ---
 
-👉 [Google Scholar](https://scholar.google.com/citations?user=e0ZpC_gAAAAJ&hl=en)
+# Research overview
 
-# 🔬 Research Summary
+I use computer models to study how molecules assemble, how cells sense chemical signals and how those signals guide movement.
 
-My research career has been driven by a commitment to combining **chemical engineering principles**, **molecular-level simulations**, and **biomedical modeling** to uncover insights across materials science, soft matter, and neuroinflammation.
+[Publications on Google Scholar ↗](https://scholar.google.com/citations?user=e0ZpC_gAAAAJ&hl=en)
+
+## Independent research in Microglia Simulation
+
+Can a single microglial process take the lead without an assigned advantage? Two modeling studies compare receptor redistribution, local signaling and the resources shared by growing branches.
+
+[Read the manuscripts and browse the code](/Portfolio/microglia/#studies) · [Explore the replays](/Portfolio/microglia/#processes)
 
 ---
 
-## 🧪 Molecular Simulation & Soft Matter
+## Molecular Simulation & Soft Matter
 
 - Developed and applied **molecular dynamics (MD)** and **density functional theory (DFT)** to explore micelle formation, surfactant behavior, and material surface interactions.
 - Investigated **poly(2-oxazoline)-based micelles**, **SDS micelles**, and **multicompartment nanoreactors**, focusing on structure–function relationships critical for **drug delivery** and **reaction environments**.
@@ -21,22 +28,15 @@ My research career has been driven by a commitment to combining **chemical engin
 
 ---
 
-## 🧠 Neurobiology, Immunology & Biophysics
+## Neurobiology, Immunology & Biophysics
 
 - Transitioned into computational **neuroscience and immunology**, modeling **calcium signaling**, **cytokine release**, and **receptor activation** in **microglia** and **macrophages**.
 - Developed models to simulate **P2X receptor dynamics**, **ATP-mediated signaling**, and **ectonucleotidase (CD39/CD73)** function under **crowded synaptic** conditions.
 - Investigated the **sex- and tissue-specific inflammatory responses** to **Western diets** using data from biosensor mouse models.
 - Published mechanistic insights into **purinergic signaling**, **neuroinflammation**, and **immune response modeling**.
 
----
+[Biomedical modeling](/Portfolio/pages/Research/research2.html) · [Molecular simulation](/Portfolio/pages/Research/research1.html) · [Other projects](/Portfolio/pages/Research/research3.html)
 
-## 🧰 Core Competencies
+## Computational methods
 
-- **Multiscale Simulation:** MD, DPD, Flory–Huggins theory, and stochastic modeling.  
-- **System Integration:** Bridging molecular modeling with physiological signaling networks.  
-- **Cross-domain Insight:** From micelle stability and membrane fouling to receptor kinetics and tissue-level inflammation.  
-- **Software Proficiency:** LAMMPS, NAMD, VMD, MATLAB, Python, Materials Studio, and custom simulation workflows.
-
----
-
-My research reflects an interdisciplinary blend of **physics**, **chemistry**, **biology**, and **engineering**, enabling me to tackle complex scientific questions from molecule to system scale.
+My work combines molecular dynamics, dissipative particle dynamics, stochastic modeling and receptor kinetics. I use LAMMPS, NAMD, VMD, MATLAB, Python and Materials Studio.

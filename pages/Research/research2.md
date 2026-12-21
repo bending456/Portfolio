@@ -1,16 +1,13 @@
 ---
-title: Biomedical Modeling
-parent: Research Summary
-nav_order: 2
+layout: portfolio
+title: Biomedical modeling
+section: research
+permalink: /pages/Research/research2.html
 ---
 
-## 🧠 Biomedical Modeling – Neuroinflammation & Immunology
+# Biomedical modeling
 
-With a solid simulation arsenal in hand, I pivoted from passive materials to active biology. The brain—its cells, its chaos, its signals—became my next frontier. I began engineering computational models of microglial calcium signaling, purinergic receptor networks, and inflammatory pathways, translating bioelectric noise into algorithmic order.
-
-I wasn’t just interpreting experimental data—I was predicting what would happen next. My work dissected how ATP pulses ignite immune responses, how diet reshapes inflammation, and how molecular crowding in synapses distorts even the most fundamental signaling mechanisms.
-
-This chapter of my career defined me as a systems thinker in biology, where my engineering mindset met the elegance—and messiness—of the immune and nervous systems. I wasn't just modeling biology—I was reshaping how we understand it.
+I model how extracellular ATP and other signals influence immune cells. My work on calcium signaling in microglia led to the [independent studies of process movement and receptor recycling](/Portfolio/microglia/).
 
 - Developed computational models of **P2X-mediated calcium signaling in microglia**, capturing ATP-triggered waveforms and cellular response.  
   *(Chun et al., 2019 – Journal of Physiology)*  
@@ -22,7 +19,5 @@ This chapter of my career defined me as a systems thinker in biology, where my e
   *(Talley et al., 2022 – Disease Models & Mechanisms)*
 - Demonstrated how **receptor architecture** and **LPS O-antigen shielding** influence **antibody accessibility** to *Salmonella* surfaces.  
   *(Domínguez-Medina et al., 2020 – Nature Communications)*
-- Most recent work dissected how **CD39 activity** sculpts ATP-mediated calcium signals in microglia, modulating activation dynamics.  
+- Studied how **CD39 activity** sculpts ATP-mediated calcium signals in microglia, modulating activation dynamics.  
   *(Chun et al., 2023 – Frontiers in Physiology)*
-
----

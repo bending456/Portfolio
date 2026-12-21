@@ -1,0 +1,132 @@
+<div class="ocean">
+ <div class="wrap intro-grid">
+  <div>
+   <p class="overline">Computational biology</p>
+   <h1>Independent research in <em>Microglia Simulation</em></h1>
+   <p class="intro">Can a microglial branch take the lead without being given priority? Follow a simulated cell toward an ATP source, then compare how different rules for P2Y12 receptor recycling change its behavior.</p>
+   <div class="actions">
+    <a class="btn" href="demos/P2Y12_demo.html"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Launch P2Y12 replay</a>
+    <a class="textlink" href="#studies">Papers &amp; code ↓</a>
+   </div>
+  </div>
+  <figure class="preview">
+   <figcaption><strong>Resting receptor return</strong><span>10 mM ATP · 60 µm</span></figcaption>
+   <svg id="sample" viewBox="0 0 420 220" role="img" aria-label="Simulated microglial cell with the initially nearest process in teal. The amber dot is the ATP source.">
+    <defs>
+     <radialGradient id="aura"><stop stop-color="#ffb157" stop-opacity=".5"/><stop offset="1" stop-color="#ff9b52" stop-opacity="0"/></radialGradient>
+     <pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".85" fill="#77beaa" opacity=".28"/></pattern>
+    </defs>
+    <rect fill="url(#grid)" width="420" height="220"/>
+    <g transform="translate(352 110)">
+     <circle r="68" fill="url(#aura)"/><circle r="18" stroke="#faca80" fill="none" stroke-width=".8"/><circle r="6.6" fill="#ffce7f"/>
+     <text y="-31" text-anchor="middle" fill="#ffcf86">ATP</text>
+    </g>
+    <g stroke-linecap="round" id="frame"><g stroke="#adcad2" fill="#adcad2"><path d="M154 110L75.2 128.4" stroke-width="3.5"/><circle cx="75.2" cy="128.4" r="3"/></g><g stroke="#adcad2" fill="#adcad2"><path d="M154 110L123.8 155.8" stroke-width="3.5"/><circle cx="123.8" cy="155.8" r="3"/></g><g stroke="#adcad2" fill="#adcad2"><path d="M154 110L226.4 162.7" stroke-width="3.5"/><circle cx="226.4" cy="162.7" r="3"/></g><g stroke="#74f1ce" fill="#74f1ce"><path d="M154 110L309.5 110.1" stroke-width="5"/><circle cx="309.5" cy="110.1" r="4.5"/></g><g stroke="#adcad2" fill="#adcad2"><path d="M154 110L309.1 93.0" stroke-width="3.5"/><circle cx="309.1" cy="93.0" r="3"/></g><g stroke="#adcad2" fill="#adcad2"><path d="M154 110L139.8 17.7" stroke-width="3.5"/><circle cx="139.8" cy="17.7" r="3"/><path d="M142.7 36.7L141.4 36.0" stroke-width="2.5"/></g></g>
+    <circle cx="154" cy="110" r="17" fill="#bceae6" stroke="#e4fff7" stroke-width="1.5"/><circle cx="152" cy="111" r="9" fill="#206974"/>
+    <path d="M10 206h33" stroke="#bbdad9" stroke-width="2"/><text x="10" y="196" fill="#bbdad9">10 µm</text>
+   </svg>
+   <div class="scrubber" hidden><label for="sample-time">Time</label><input id="sample-time" type="range" min="0" max="120" value="16" step="1"><output for="sample-time" id="elapsed">8.0 min</output></div>
+   <p>Cell 1, preparation 245 · Teal marks the initially nearest branch.</p>
+   <script src="/Portfolio/assets/preview.js" defer></script>
+  </figure>
+ </div>
+</div>
+<nav aria-label="Microglia page" class="jump">
+ <div class="wrap">
+  <a href="#studies">Manuscripts &amp; code</a>
+  <a href="#processes">Process dynamics</a>
+  <a href="#tissue">Tissue scenarios</a>
+  <a href="#related">Related work</a>
+ </div>
+</nav>
+<section class="wrap section" id="studies">
+ <p class="overline">Independent studies</p>
+ <h2>Manuscripts &amp; source code</h2>
+ <div class="papers">
+  <article id="recycling">
+   <div class="meta">Study 02 <span>Research manuscript</span></div>
+   <h3>P2Y12 recycling and coordinated process retraction in a model of ATP-guided microglial motility</h3>
+   <p>All branches follow the same rules. The model asks how receptor recovery affects first contact and whether competition for shared resources can explain why other branches shorten.</p>
+   <div class="actions">
+    <a class="btn" href="files/Chun_P2Y12.pdf">Read PDF <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+    <a class="btn line" href="https://github.com/bending456/microglia-atp-motility/tree/p2y12-recycling" aria-label="GitHub code for P2Y12 recycling"><svg class="icon" aria-hidden="true"><use href="#code"/></svg>GitHub code</a>
+   </div>
+   <details class="source">
+    <summary>Git address &amp; clone command <code>p2y12-recycling</code></summary>
+    <a href="https://github.com/bending456/microglia-atp-motility/tree/p2y12-recycling">https://github.com/bending456/microglia-atp-motility/tree/p2y12-recycling</a>
+    <pre><code>git clone --branch p2y12-recycling --single-branch https://github.com/bending456/microglia-atp-motility.git microglia-recycling</code></pre>
+   </details>
+   <div class="downloads">
+    <a href="files/P2Y12_public_package.zip" download>Paper, code, data &amp; demo <span>ZIP · 12 MB ↓</span></a>
+    <a href="files/Supporting_data_external.zip" download>Code &amp; supporting data <span>ZIP · 7 MB ↓</span></a>
+    <a href="files/references.ris" download>Reference library <span>RIS ↓</span></a>
+    <a href="demos/P2Y12_demo.html">Compare receptor return rules <span>Replay →</span></a>
+   </div>
+  </article>
+  <article id="priority">
+   <div class="meta">Study 01 <span>Submitted manuscript</span></div>
+   <h3>Dissociation of microglial process speed and directional convergence in a model of ATP-guided motility</h3>
+   <p>Similar average speeds can mask striking differences in arrival time. The original model tests what happens when a branch with a strong signal gets priority for growth.</p>
+   <div class="actions">
+    <a class="btn" href="files/Chun_process_speed.pdf">Read PDF <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+    <a class="btn line" href="https://github.com/bending456/microglia-atp-motility/tree/v1.0.0" aria-label="GitHub code for process speed and convergence"><svg class="icon" aria-hidden="true"><use href="#code"/></svg>GitHub code</a>
+   </div>
+   <details class="source">
+    <summary>Git address &amp; clone command <code>v1.0.0</code></summary>
+    <a href="https://github.com/bending456/microglia-atp-motility/tree/v1.0.0">https://github.com/bending456/microglia-atp-motility/tree/v1.0.0</a>
+    <pre><code>git clone --branch v1.0.0 --single-branch https://github.com/bending456/microglia-atp-motility.git microglia-priority</code></pre>
+   </details>
+   <div class="downloads">
+    <a href="https://zenodo.org/records/25440755/files/Microglia_code_and_data_v1.0.0.zip?download=1">Code &amp; data on Zenodo <span>ZIP · 137 MB ↓</span></a>
+    <a href="files/Appendix_A.pdf">Appendix A <span>PDF ↗</span></a>
+    <a href="files/Supplementary_Figures.pdf">Supplementary figures <span>PDF ↗</span></a>
+    <a href="https://doi.org/10.5281/zenodo.25440755">Cite the software <span>Zenodo ↗</span></a>
+   </div>
+  </article>
+ </div>
+ <details class="findings">
+  <summary>What did the simulations show, and what remains uncertain?</summary>
+  <div>
+   <h3>Receptor amount and density can move in opposite directions</h3>
+   <p>With a 10 mM ATP source 60 µm away, the initially nearest tip gained P2Y12 while its surface density fell in 188 of 192 simulated cells at 60 minutes. The growing membrane spread the receptors over a larger area.</p>
+   <h3>Earlier contact can come with a less stable lead</h3>
+   <p>In the same 192 cells, returning receptors in a resting state reduced the mean time to first contact from 22.30 to 18.01 minutes, capped at 60 minutes. Fewer cells kept the same lead throughout the hour (101 versus 123). Experiments have yet to determine whether P2Y12 regains responsiveness this way during sustained stimulation.</p>
+   <h3>Withdrawal varied across imaging fields</h3>
+   <p>At 3 mM and 40 µm, competition for actin, membrane and motors increased simulated shortening on the far side from 1.84 to 4.47 µm at 20 minutes. In three published mouse movies, injury-facing fluorescence rose while opposite-side fluorescence fell at 2 of 3, 1 of 4 and 3 of 8 locations under both choices of soma center. Fluorescence alone cannot measure individual branch lengths.</p>
+   <p>The model reproduced the speed trend in one of two hippocampal series. These comparisons leave the mechanisms open to experimental testing.</p>
+  </div>
+ </details>
+</section>
+<div class="band">
+ <section class="wrap section collection">
+  <div class="between">
+   <div><p class="overline">Interactive collection</p><h2>Simulation library</h2></div>
+   <a class="btn line" href="files/Simulation_demos.zip" download>All 12 demos · ZIP <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+  </div>
+  <p>Open a replay to explore saved simulation results. To use the collection offline, extract the ZIP and open <strong>index.html</strong>.</p>
+  <div class="group" id="processes">
+   <h3>Process dynamics <small>07</small></h3>
+   <div class="demo-grid"><a class="demo featured" href="demos/P2Y12_demo.html"><strong>P2Y12 receptor recycling</strong><p>Compare the same cell under two receptor return rules. Change the dose, starting distance or cell, and export the time course.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>3.0 MB</small></span></a>
+<a class="demo" href="demos/leadership.html"><strong>Which process takes the lead?</strong><p>Change the ATP dose and compare matched cells with mobile receptors or fixed surface density.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>8.3 MB</small></span></a>
+<a class="demo" href="demos/priority.html"><strong>Priority and arrival</strong><p>Compare an explicit priority rule with two models that let every process move under the same constraints.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>8.9 MB</small></span></a>
+<a class="demo" href="demos/p2y12-feedback.html"><strong>Local P2Y12 feedback</strong><p>Compare four signalling rules and follow how each changes pauses, tip motion and first contact.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>17.4 MB</small></span></a>
+<a class="demo" href="demos/receptor-density.html"><strong>P2Y12 density from soma to tip</strong><p>Inspect the soma and ten membrane segments per arm before and after focal ATP stimulation.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>18.0 MB</small></span></a>
+<a class="demo" href="demos/branching.html"><strong>Branch growth and retraction</strong><p>Replay a selected cell as short side branches grow, withdraw and give way to new branches.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>387 KB</small></span></a>
+<a class="demo" href="demos/contact-feedback.html"><strong>Does contact preserve a lead?</strong><p>Pick any of 192 simulated cells to compare assigned priority, stabilisation alone and feedback after contact.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>807 KB</small></span></a></div>
+  </div>
+  <div class="group" id="tissue">
+   <h3>Tissue scenarios <small>05</small></h3>
+   <div class="demo-grid"><a class="demo" href="demos/near-plaques.html"><strong>Injury near and far from a plaque</strong><p>Apply the same simulated challenge at two mapped neuronal sites and swap the cell profiles.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>585 KB</small></span></a>
+<a class="demo" href="demos/plaque-attachment.html"><strong>Plaque attachment during injury</strong><p>See how a nearby injury affects simulated contacts around a plaque in three matched runs.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>370 KB</small></span></a>
+<a class="demo" href="demos/plaque-maintenance.html"><strong>Restoring gaps in plaque coverage</strong><p>Follow a process as it redirects towards a gap in coverage and compare a cell without this rule.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>690 KB</small></span></a>
+<a class="demo" href="demos/progressive-damage.html"><strong>Plaque exposure and neuronal stress</strong><p>Explore how hypothetical stress and damage change when nearby cells adjust their plaque coverage.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>1.7 MB</small></span></a>
+<a class="demo" href="demos/cell-states.html"><strong>Changes in microglial state</strong><p>Compare daily replays with fixed and changing cell states in the same mapped tissue section.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>1.3 MB</small></span></a></div>
+   <p class="note">These exploratory simulations adapt selected cell positions, labels and plaque geometry from <a href="https://doi.org/10.5281/zenodo.7332091">Zeng et al., STARmap PLUS (2022)</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Movement and neuronal stress are simulated. The study packages cover selected analyses and omit parts of the earlier screening and tissue simulation runs.</p>
+  </div>
+ </section>
+</div>
+<section class="wrap related" id="related">
+ <div><p class="overline">Related work</p><h2>Pathway Analysis in Python</h2><p>Trace signaling paths from macrophage surface receptors to changes in gene regulation.</p></div>
+ <div class="actions"><a class="btn line" href="https://bending456.github.io/Macrophage/">Open tutorial <svg aria-hidden="true" class="icon"><use href="#external"/></svg></a>
+ <a class="textlink" href="https://github.com/bending456/Macrophage">GitHub code ↗</a></div>
+</section>

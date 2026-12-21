@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#09262e">
+  <title>{{ page.title | escape }} · Ben Chun, PhD</title>
+  <meta name="description" content="{{ page.description | default: 'Byeong Jae (Ben) Chun, PhD. Continuous improvement, AI and automation in pharmaceutical manufacturing, and independent computational research on microglia.' | escape }}">
+  <link rel="icon" type="image/svg+xml" href="/Portfolio/assets/mark.svg">
+  <link rel="preload" href="/Portfolio/assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/Portfolio/assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/Portfolio/assets/portfolio.css">
+  <script defer src="/Portfolio/assets/portfolio.js"></script>
+</head>
+<body class="{{ page.section }}">
+<a class="skip" href="#main">Skip to content</a>
+<svg aria-hidden="true" class="sprite" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 3.8v16.4l14-8.2z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="code" viewBox="0 0 24 24"><path d="m6 7-5 5 5 5M18 7l5 5-5 5M10 20l4-16"/></symbol>
+</svg>
+<header class="masthead" id="top">
+ <div class="wrap topbar">
+  <a class="brand" href="/Portfolio/"><img src="/Portfolio/assets/mark.svg" alt="" width="39" height="39">Byeong Jae Chun</a>
+  <button hidden type="button" class="toggle" aria-expanded="false" aria-controls="menu">Menu <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  <nav aria-label="Main" id="menu">
+   <a href="/Portfolio/" {% if page.section == 'home' %}aria-current="page"{% endif %}>Home</a>
+   <a href="/Portfolio/pages/Background/Background.html" {% if page.section == 'background' %}aria-current="true"{% endif %}>Experience</a>
+   <a href="/Portfolio/pages/Research/summary.html" {% if page.section == 'research' %}aria-current="true"{% endif %}>Research</a>
+   <a href="/Portfolio/microglia/" {% if page.section == 'microglia' %}aria-current="page"{% endif %}>Microglia</a>
+   <a href="/Portfolio/pages/Resume/Resume.html" {% if page.section == 'resume' %}aria-current="page"{% endif %}>Résumé</a>
+   <a class="contact" href="#contact">Contact <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg></a>
+  </nav>
+ </div>
+</header>
+<main id="main">
+{% if page.section == 'home' %}
+{% include home.html %}
+{% elsif page.section == 'microglia' %}
+{% include microglia.html %}
+{% else %}
+<div class="wrap inside">
+  <aside>
+    {% if page.section == 'research' %}
+     <p class="overline">Research</p>
+     <nav aria-label="Research topics">
+      <a href="/Portfolio/pages/Research/summary.html">Overview</a>
+      <a href="/Portfolio/microglia/">Microglia simulations ↗</a>
+      <a href="/Portfolio/pages/Research/research2.html">Biomedical modeling</a>
+      <a href="/Portfolio/pages/Research/research1.html">Molecular simulation</a>
+      <a href="/Portfolio/pages/Research/research3.html">Other projects</a>
+     </nav>
+    {% else %}
+     <p class="overline">Experience</p>
+     <nav aria-label="Professional background">
+      <a href="/Portfolio/pages/Background/Background.html">Overview</a>
+      <a href="/Portfolio/pages/Background/industry.html">Industry</a>
+      <a href="/Portfolio/pages/Background/academia.html">Academia</a>
+      <a href="/Portfolio/pages/Background/education.html">Education</a>
+      <a href="/Portfolio/pages/Background/computerscience.html">Technical skills</a>
+      <a href="/Portfolio/pages/Resume/Resume.html">Résumé</a>
+     </nav>
+    {% endif %}
+  </aside>
+  <article class="article">{{ content }}</article>
+</div>
+{% endif %}
+</main>
+<footer id="contact">
+ <div class="wrap">
+  <div class="reach">
+   <div><p class="overline">Contact</p><a class="email" href="mailto:bending456@gmail.com">bending456@gmail.com <svg aria-hidden="true" class="icon"><use href="#external"/></svg></a></div>
+   <nav aria-label="Professional profiles">
+    <a href="https://www.linkedin.com/in/byeongjae-ben-chun-745b551b/">LinkedIn ↗</a>
+    <a href="https://github.com/bending456">GitHub ↗</a>
+    <a href="https://scholar.google.com/citations?user=e0ZpC_gAAAAJ&amp;hl=en">Google Scholar ↗</a>
+   </nav>
+  </div>
+  <div class="signoff"><span>© {{ site.time | date: "%Y" }} Byeong Jae Chun, PhD</span><a href="#top">Back to top ↑</a></div>
+ </div>
+</footer>
+</body>
+</html>
