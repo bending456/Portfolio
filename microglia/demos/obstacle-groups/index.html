@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Microglial recruitment · Interactive tissue model</title>
+<title>Microglial communication · Recruitment through obstacles</title>
 <script>
-/* Planar soma migration in a prescribed, quasi-steady cue field.
+/* Extension of obstacle_engine.js. The primary cue remains quasi-steady.
+ * The secondary signal is transient and follows the positions of newly
+ * arrived senders. All secondary signal parameters are illustrative.
  * Coordinates in µm, time in simulated minutes, y increases down the screen.
  * All cue lengths, gains and speeds here are illustrative normalized scenarios,
  * not measured chemotactic parameters or a fit to the process-tip model.
@@ -23,6 +25,11 @@
   const LENGTH = {ATP: 130, CCL2: 190, CX3CL1: 85};
   const GAIN = {Micro1: [1, .50, .88], Micro2: [.74, 1, .65], Micro3: [.32, .77, .36]};
   const SPEED = {Micro1: 2.8, Micro2: 2.5, Micro3: 1.95};
+  const RELAY = {diffusion:240,halfLife:12,duration:30,
+    release:{Micro1:1,Micro2:.8,Micro3:.55},gain:{Micro1:.55,Micro2:.85,Micro3:1.15}};
+  const MODES=['off','on','silent','first','equal','reverse','center'];
+  const REVERSED={Micro1:'Micro3',Micro2:'Micro2',Micro3:'Micro1'};
+  const STENCILS = new Map();
   // Keep shared fields private. All publicly readable arrays belong to an
   // individual trial, including its intensity image and its tissue map.
   const CACHE = new Map(), SIGNALS = new WeakMap();
@@ -149,9 +156,53 @@
            fy * (grid[i+NX]*(1-fx) + grid[i+NX+1]*fx);
   }
 
+  // Face-connected finite volumes. Each missing face returns the pixel itself.
+  // Substituting the center into the Laplacian sets outward flux to zero.
+  function stencil(map,wall){
+    if(STENCILS.has(map))return STENCILS.get(map);
+    const ids=new Int32Array(N),l=new Int32Array(N),r=new Int32Array(N),
+       u=new Int32Array(N),d=new Int32Array(N);
+    let n=0;
+    for(let i=0;i<N;i++)if(!wall[i]){
+      ids[n++]=i;
+      l[i]=i%NX && !wall[i-1]?i-1:i;
+      r[i]=i%NX!==NX-1 && !wall[i+1]?i+1:i;
+      u[i]=i>=NX && !wall[i-NX]?i-NX:i;
+      d[i]=i<N-NX && !wall[i+NX]?i+NX:i;
+    }
+    const st={ids,l,r,u,d,n};
+    STENCILS.set(map,st);
+    return st;
+  }
+  function diffuse(sim,h){
+    const {ids,l,r,u,d,n}=sim._stencil;
+    let a=sim.relayField,b=sim._next;
+    const steps=Math.ceil(h*80),dt=h/steps;
+    const w=dt*RELAY.diffusion/(DX*DX),center=1-4*w-dt*Math.LN2/RELAY.halfLife;
+    // Forward Euler. At the default 0.0125 min step w=0.1875 and all
+    // stencil weights are positive. Rates are voxel concentration per min.
+    for(let s=0;s<steps;s++){
+      for(let j=0;j<n;j++){
+        const i=ids[j];
+        b[i]=center*a[i]+w*(a[l[i]]+a[r[i]]+a[u[i]]+a[d[i]]);
+      }
+      for(let j=0;j<sim._numSources;j++)b[sim._source[j]]+=dt*sim._rate[j];
+      const t=a;a=b;b=t;
+    }
+    sim.relayField=a;sim._next=b;
+  }
+  function gradient(a,plus,minus,i,fx,fy){
+    const b=i+1,c=i+NX,d=c+1;
+    return (1-fy)*((a[plus[i]]-a[minus[i]])*(1-fx)+(a[plus[b]]-a[minus[b]])*fx)+
+      fy*((a[plus[c]]-a[minus[c]])*(1-fx)+(a[plus[d]]-a[minus[d]])*fx);
+  }
   class GroupSim {
     constructor({map='open', cue='ATP', profile='heterogeneous', seed=42,
-                 count=18, strength=1, profiles=null, ccl2Responsive=true} = {}) {
+                 count=18, strength=1, profiles=null, ccl2Responsive=true,
+                 relayMode='on',relayStrength=1, schedule=null} = {}) {
+      if(!MODES.includes(relayMode)||!Number.isFinite(relayStrength)||relayStrength<0 ||
+          (relayMode==='center' && !schedule))throw new RangeError('Invalid relay mode, strength or schedule');
+      Object.assign(this,{relayMode,relayStrength,schedule});
       if (profiles !== null) {
         if (!Array.isArray(profiles) || !profiles.every(s => STATES.includes(s)))
           throw new RangeError('Expected an array of Micro1/2/3 labels');
@@ -164,6 +215,11 @@
       // Use the intersection of the free spaces solely for initialization.
       // The same starting coordinates then work in all three layouts.
       this.walls = LAYOUTS[MAPS.indexOf(map)].slice();
+      this._stencil=stencil(map,this.walls);
+      this.relayField=new Float64Array(N);
+      this._next=new Float64Array(N);
+      this._source=new Int32Array(count);
+      this._rate=new Float64Array(count);
       this.field = new Float32Array(N);
       this.target = {...INITIAL};
       this._draw = randomStream(seed ^ 0x97e8ab25);
@@ -217,11 +273,50 @@
     _restartMetrics() {
       this.time = 0;
       this.firstArrival = null;
+      this.relayField.fill(0);this._next.fill(0);
+      this.firstRelease=null;this.leader=null;this.releaseHistory=[];
+      this.totalReleased=0;this._hasSignal=false;
       for (const c of this.cells) {
         c.startDistance = Math.hypot(c.x-this.target.x, c.y-this.target.y);
         c.arrived = this.isNear(c);
+        c.arrivalTime=c.arrived?0:null;
+        c.emitting=false;
         if (c.arrived) this.firstArrival = 0;
       }
+      this._eligibility();
+    }
+
+    _eligibility(){
+      if(this.leader===null && this.firstArrival!==null)
+        this.leader=this.cells.find(c=>c.arrivalTime===this.firstArrival).id;
+      this.emitters=0;
+      for (const c of this.cells) {
+        c.emitting=this.relayMode!=='off' && this.relayMode!=='center' && this.relayStrength>0 &&
+            c.arrived && this.time-c.arrivalTime<RELAY.duration &&
+            (this.relayMode!=='first'||this.leader===c.id) && this.isNear(c);
+        if(c.emitting)this.emitters++;
+      }
+      if(this.emitters && this.firstRelease===null)this.firstRelease=this.time;
+    }
+
+    _snapshotSources(h){
+      let rate=0,n=0;
+      if(this.relayMode==='center'){
+        // Replay the *same* flux history from an "on" trial at the injury.
+        rate=this.schedule[this.releaseHistory.length];
+        if(!Number.isFinite(rate)||rate<0)throw new Error('Missing matched source rate');
+        if(rate){
+          this._source[0]=index(this.target.x,this.target.y);this._rate[0]=rate;n=1;
+          if(this.firstRelease===null)this.firstRelease=this.time;
+        }
+      }else for(const c of this.cells)if(c.emitting){
+        const r=this.relayStrength*RELAY.release[c.profile]*
+            Math.min(1,(RELAY.duration-(this.time-c.arrivalTime))/h);
+        this._source[n]=index(c.x,c.y);this._rate[n++]=r;rate+=r;
+      }
+      this._numSources=n;
+      this.releaseHistory.push(rate); this.totalReleased+=rate*h;
+      if(n)this._hasSignal=true;
     }
 
     // Traverse every grid face hit by the segment to the target. At a corner
@@ -277,6 +372,16 @@
           (Math.hypot(gx,gy) + .035*concentration + .00012/this.strength);
         ax += a*gx; ay += a*gy;
       }
+      // Only cells that have never arrived respond. No target vector enters
+      // their steering. Signal gradients are in the same units as the primary.
+      if(!c.arrived && this._hasSignal && this.relayMode!=='silent'){
+        const {l,r,u,d}=this._stencil,a=this.relayField;
+        const gx=gradient(a,r,l,i,fx,fy),gy=gradient(a,d,u,i,fx,fy);
+        const gain=this.relayMode==='equal'?.85:
+          RELAY.gain[this.relayMode==='reverse'?REVERSED[c.profile]:c.profile];
+        const scale=gain/(Math.hypot(gx,gy)+.035*sample(a,i,fx,fy)+.00012);
+        ax+=scale*gx;ay+=scale*gy;
+      }
       // Persistent exploratory walk, 3 min angular autocorrelation, plus
       // local taxis and a 0.8 min relaxation of the integrated velocity.
       c.angle += noise * Math.sqrt(2*h);
@@ -297,6 +402,7 @@
       c.x += h*vx; c.y += h*vy; c.vx = vx; c.vy = vy;
       if (!c.arrived && this.isNear(c)) {
         c.arrived = true;
+        c.arrivalTime = this.time + h;
         if (this.firstArrival === null) this.firstArrival = this.time + h;
       }
     }
@@ -305,12 +411,17 @@
       if (!Number.isFinite(dt) || dt < 0) throw new RangeError('Expected nonnegative minutes');
       for (let remaining = dt; remaining > 1e-12; remaining -= DT) {
         const h = Math.min(DT, remaining);
+        // Freeze emitters and positions at t. Move against the field at t.
+        // A cell crossing the threshold during this tick cannot signal early.
+        this._snapshotSources(h);
         // Exactly one draw per cell per substep, independent of collisions.
         // Rotate the first mover to avoid systematic priority at a bottleneck.
         for (let k = 0; k < this.count; k++)
           this._move(this.cells[(k+this._tick) % this.count], h, 2*this._draw()-1);
         this._tick++;
+        if(this._hasSignal)diffuse(this,h);
         this.time += h;
+        this._eligibility();
       }
       return this;
     }
@@ -322,12 +433,16 @@
         arrived += Number(c.arrived); near += Number(this.isNear(c));
         dist += d; advance += c.startDistance-d; speed += Math.hypot(c.vx,c.vy);
       }
+      let relayPeak=0;
+      if(this._hasSignal)for(let i=0;i<N;i++)relayPeak=Math.max(relayPeak,this.relayField[i]);
       return {time:this.time, count:this.count, arrived, near, meanDistance:dist/this.count,
+        emitters:this.emitters, firstRelease:this.firstRelease, relayPeak,totalReleased:this.totalReleased,
         meanAdvance:advance/this.count, meanSpeed:speed/this.count, contactRadius:CAPTURE,
         firstArrival:this.firstArrival};
     }
   }
   GroupSim.params = {length:LENGTH, gain:GAIN, speed:SPEED, cues:CUES, step:DT};
+  GroupSim.relayParams=RELAY;
   root.GroupSim = GroupSim;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = GroupSim;
@@ -371,6 +486,15 @@ svg{display:block;flex:none}
 .buttons button,.buttons select{font-size:13px}
 #play{color:white;background:var(--sea);border-color:var(--sea);min-width:88px}
 #play:hover{background:#035849}
+#corner{font-size:13px;color:#824214;border-color:#e4bb8a;background:#fffbf2;margin-right:auto}
+#corner[aria-pressed=true],#corner:hover{background:#ffeed3;color:#793a0b}
+#example{font-size:13px}
+#example p{margin:7px 0}
+#example .result{font-size:15px;color:var(--sea);font-weight:620}
+body.corner #field{cursor:default}
+body.corner aside section:not(#example):not(.relay-controls){display:none}
+body.corner .legend>.key:nth-child(3),body.corner .flags label:first-child{display:none}
+body.corner .monitor{gap:6px 14px}
 #speed{width:auto;padding:5px 6px}
 .clock{gap:12px;font-size:13px}
 #clock{font-size:17px;font-weight:660;letter-spacing:-.02em}
@@ -389,18 +513,44 @@ svg{display:block;flex:none}
 .flags label{display:flex;align-items:center;gap:5px;cursor:pointer}
 .hint{color:var(--sub);font-size:12px}
 .hint.alert{color:#9b4121;font-weight:620}
-.readout{margin-top:13px;display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px;padding:13px 16px}
+.readout{margin-top:13px;display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px 18px;padding:13px 16px}
 .stat{display:grid;gap:3px}
 .stat label{font-size:12px;color:var(--sub);font-weight:600}
 .stat b{font-size:27px;font-weight:670;line-height:1.15;letter-spacing:-.035em}
 .stat small{font-size:12px;color:var(--sub);display:block}
 .stat hr{margin:4px 0;border:none;border-top:1px solid var(--line)}
-#returns{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:11px;color:var(--sub);margin-top:4px}
+#returns{width:100%;grid-column:1/-1;border-collapse:collapse;font-size:12px;color:var(--sub)}
+#returns th,#returns td{text-align:right;border-top:1px solid #e0e9ec;padding:6px 7px;line-height:1.15}
+#returns th:first-child{text-align:left;padding-left:0;color:var(--ink)}
+#returns th:last-child,#returns td:last-child{padding-right:0}
+#returns tbody tr:last-child>*{padding-bottom:0}
+#returns thead th{font-weight:575;padding-top:10px}
+#returns tbody td:nth-child(2){font-weight:680;color:var(--sea)}
 #returns .dot{box-shadow:inset 0 0 0 1px #0002}
 .chart{min-width:0}
 .chart .row{margin-bottom:4px;font-size:12px;flex-wrap:wrap;color:var(--sub)}
 .chart strong{font-size:13px;color:var(--ink)}
-#curve{width:100%;display:block;height:104px}
+#curve{width:100%;display:block;height:122px}
+.sender{border-color:#fff5ce;box-shadow:0 0 6px 1px #ffa847;background:#eb96032b}
+.ghost{border:1px dashed #92a2ae;background:transparent}
+.scale i{width:40px}
+.scale .orange{background:linear-gradient(90deg,#0a1e32,#bf692d,#ffdf8a);border-color:#b68b65}
+.scales{display:flex;gap:16px;flex-wrap:wrap}
+.monitor{background:#112d40;color:#d5e4ea;display:flex;gap:10px 18px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:12px;padding:9px 15px}
+.monitor .key{gap:7px;flex-wrap:wrap}
+.monitor b{font-weight:640;color:white}
+#phase{color:#ffe3ab}
+.traces{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--sub);font-size:11px;margin-top:3px}
+.trace{display:inline-block;width:20px;border-top:3px solid var(--sea)}
+.trace.control{border-top:2px dashed #6b7d93}
+.trace.release{border-top:2px dotted #be641e}
+#difference{color:var(--sea);font-weight:600}
+#difference.negative{color:#ac4516}
+.relay-controls{margin:14px -4px 0;padding:11px 10px;border:1px solid #eed7b8;border-radius:10px;background:#fff9ef}
+.relay-controls input[type=range]{accent-color:#ad5016}
+.relay-controls .setting output{color:#943e11}
+.relay-controls .signal{margin-bottom:8px}
+.relay-controls .setting{margin-bottom:4px}
 aside{padding:16px;min-width:0}
 .setting,.section-title{margin:0 0 8px;font-weight:625;font-size:13px}
 aside section{margin-top:16px;padding-top:14px;border-top:1px solid #e0e9ec}
@@ -439,12 +589,16 @@ details a{color:var(--sea)}
 @media(max-width:1060px){main{padding:14px}.layout{gap:10px;grid-template-columns:minmax(0,1fr) 257px}aside{padding:12px}.bar,.legend{padding:9px 11px}.readout{grid-template-columns:140px minmax(0,1fr);padding:12px;gap:11px}.stat b{font-size:24px}.buttons button{padding:5px 9px}.head p{font-size:13px}.legend{gap:8px 11px}.clock{gap:8px}}
 @media(max-width:855px){.layout{grid-template-columns:1fr}.head{gap:7px;flex-wrap:wrap}.badge{font-size:11px}aside{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;padding:15px}aside>.row{grid-column:1/-1}aside section{margin:0;padding-top:10px}.readout{grid-template-columns:170px minmax(0,1fr)}aside section:last-child{grid-column:1/-1}.head{margin-bottom:12px}.head p{margin-top:4px}}
 @media(max-width:535px){main{padding:10px}.head p{font-size:12px}.bar{padding:9px 10px}.clock{width:100%;justify-content:space-between}.buttons{width:100%}.buttons button{flex:1}.legend{justify-content:flex-start;gap:6px 12px;font-size:11px}.readout{grid-template-columns:1fr;margin-top:10px;padding:10px}.stat{display:grid;grid-template-columns:1fr 1fr}.stat hr{display:none}.stat label{grid-row:1}.stat b{font-size:22px}.stat small{font-size:11px}.scale{margin-left:auto}aside{display:block;padding:14px}aside section{margin-top:13px}.flags{font-size:12px}.badge{display:none}.hint{font-size:11px}}
+@media(max-width:1060px){.monitor{padding:9px 11px}.scales{gap:8px}.legend{justify-content:flex-start}}
+@media(max-width:855px){.relay-controls{margin:0}aside section:last-child{grid-column:auto}}
+@media(max-width:535px){.relay-controls{margin:12px 0 0}.monitor{padding:9px 10px;gap:4px 12px;font-size:11px}.monitor .key:first-child{width:100%}.scales{width:100%;justify-content:flex-start;gap:12px}.scale{margin:0}#returns th,#returns td{font-size:11px;padding:6px 3px}.readout{gap:12px}.flags{gap:7px 12px}.chart .row{gap:5px}.chart strong{font-size:13px}.stat{gap:4px 8px}.stat b{grid-row:2}.stat small{grid-row:3}.stat .detail{grid-row:4}.traces{gap:4px 9px}}
+@media(max-width:535px){#corner{width:100%;min-height:30px;padding:4px}}
 </style>
 </head>
 <body>
 <main>
 <header class="head">
-  <div><h1>Microglial recruitment</h1><p>How do obstacles and cell states change the paths microglia take toward a focal signal?</p></div>
+  <div><h1>Microglial communication</h1><p>Can the first cells at an injury recruit other microglia through the gaps between obstacles?</p></div>
   <span class="badge">Illustrative model</span>
 </header>
 <div class="layout">
@@ -456,33 +610,67 @@ details a{color:var(--sea)}
           <button type="button" id="reset"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8a7 7 0 1 1 1 7M4 2v6h6"/></svg>Restart</button>
           <select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
         </div>
+        <button type="button" id="corner" aria-pressed="false">Around a corner</button>
         <div class="clock"><span class="status" id="status">Running</span><output id="clock">0 min</output></div>
       </div>
-      <div class="canvasbox"><canvas id="field" aria-label="Simulated microglial migration and signal field. Click to move the source."></canvas></div>
+      <div class="monitor">
+        <span class="key"><i class="ring sender"></i><b id="phase">Waiting for the first arrival</b></span>
+        <span class="key">Sending now <b id="emitters">0</b></span>
+        <span class="key">First release <b id="onset">—</b></span>
+        <span class="key">Peak signal <b id="peak">0</b></span>
+      </div>
+      <div class="canvasbox"><canvas id="field" aria-label="Simulated microglia, injury signal and secondary signal. Gold rings mark senders. Click to move the injury."></canvas></div>
       <div class="legend">
         <span class="key"><i class="dot a"></i>Micro1</span>
         <span class="key"><i class="dot b"></i>Micro2</span>
         <span class="key"><i class="dot c"></i>Micro3</span>
-        <span class="key"><i class="ring"></i>Target</span>
-        <span class="scale" id="scale">Low <i></i> High · relative cue</span>
+        <span class="key"><i class="ring"></i>Injury</span>
+        <span class="key"><i class="ring sender"></i>Sender</span>
+        <span class="scales">
+          <span class="scale" id="scale">Injury <i></i></span>
+          <span class="scale" id="relayScale">Relay <i class="orange"></i></span>
+        </span>
       </div>
       <div class="bar">
-        <div class="flags"><label><input type="checkbox" id="gradient" checked>Signal field</label><label><input type="checkbox" id="trails" checked>Trails</label></div>
-        <span class="hint" role="status" id="hint">Click the tissue to move the source.</span>
+        <div class="flags">
+          <label><input type="checkbox" id="gradient" checked>Injury field</label>
+          <label><input type="checkbox" id="relayField" checked>Relay field</label>
+          <label><input type="checkbox" id="trails" checked>Trails</label>
+          <label><input type="checkbox" id="ghosts"><i class="ring ghost"></i>No-relay positions</label>
+        </div>
+        <span class="hint" role="status" id="hint">Click the tissue to move the injury.</span>
       </div>
     </div>
     <div class="readout panel">
       <div class="stat">
-        <label>Reached the target</label><b id="count">0 / 0</b><small id="percent">0% of cells</small><hr>
-        <label>First arrival</label><b id="first">—</b><small id="near">No arrivals yet</small>
+        <label>Reached the injury</label><b id="count">0 / 0</b><small id="percent">0% of cells</small><small class="detail" id="near">0 in reach now</small><hr>
+        <label>Without relay</label><b id="controlCount">0 / 0</b><small id="difference">Same count</small><small class="detail">First arrival <span id="first">—</span></small>
       </div>
-      <div class="chart"><div class="row"><strong>Cumulative recruitment</strong><span id="curvekey">Cells reached (%)</span></div>
-        <canvas id="curve" aria-label="Share of cells that have reached the target over time"></canvas><div id="returns"></div>
+      <div class="chart"><div class="row"><strong>Cumulative recruitment</strong><span id="curvekey">Cells reaching injury (%)</span></div>
+        <canvas id="curve" aria-label="Share of cells reaching the injury in the selected run and the matched run without secondary signal"></canvas>
+        <div class="traces">
+          <span class="key"><i class="trace"></i>Selected run</span>
+          <span class="key"><i class="trace control"></i>No relay</span>
+          <span class="key"><i class="trace release"></i>First release</span>
+        </div>
       </div>
+      <table id="returns" aria-label="Profile comparison for matched groups">
+        <thead><tr><th>Profile</th><th>Reached</th><th>No relay</th><th>Change</th><th>Sending</th></tr></thead>
+        <tbody id="profiles"></tbody>
+      </table>
     </div>
   </section>
   <aside aria-label="Model settings">
     <div class="row"><h2>Simulation settings</h2><button type="button" id="defaults" style="font-size:12px;min-height:29px;padding:4px 9px">Defaults</button></div>
+    <section id="example" hidden>
+      <h2>Around a corner</h2>
+      <p>Two hand-placed cells, no injury cue. Micro1 starts at the injury. A wall separates it from Micro2. Can Micro2 follow the secondary signal around the barrier?</p>
+      <p>Watch the amber cell. The dashed circle marks its position without communication when the comparison overlay is on.</p>
+      <div class="result">Micro2 arrival</div>
+      <p>Selected run <b id="cornerArrival">—</b><br>Without relay <b id="cornerControl">—</b></p>
+      <p>Seed 42 · 60 min · maze detail</p>
+      <small>This example isolates a possible route. It is separate from the group averages. Choose Defaults to return to the group.</small>
+    </section>
     <section>
       <div class="section-title">Tissue geometry</div>
       <div class="arrangements" role="group" aria-label="Tissue geometry">
@@ -490,15 +678,29 @@ details a{color:var(--sea)}
         <button id="porous" type="button"><svg viewBox="0 0 46 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="8" r="4"/><circle cx="19" cy="5" r="3"/><circle cx="15" cy="18" r="4"/><circle cx="29" cy="12" r="5"/><circle cx="40" cy="6" r="3"/><circle cx="40" cy="20" r="2"/></svg>Porous</button>
         <button id="maze" type="button"><svg viewBox="0 0 46 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" aria-hidden="true"><path d="M7 2v14M18 8v14M29 2v14M40 8v14"/></svg>Maze</button>
       </div>
-      <label for="cue" class="lablabel">Source signal</label>
-      <select id="cue"><option value="ATP">ATP</option><option value="CCL2">CCL2</option><option value="CX3CL1">CX3CL1</option><option value="mixed">Mixed signals</option><option value="none">No signal</option></select>
+      <label for="cue" class="lablabel">Injury signal</label>
+      <select id="cue"><option value="ATP">ATP</option><option value="CCL2">CCL2</option><option value="CX3CL1">CX3CL1</option><option value="mixed">Mixed signals</option><option value="none">No injury signal</option></select>
       <p class="signal" id="cueInfo"></p>
       <div id="chemOption" class="flags" style="margin-bottom:12px" hidden>
         <label><input id="cclSwitch" type="checkbox" checked>Allow CCL2 response</label>
         <small>Clear to set the CCL2 response to zero while keeping its field visible.</small>
       </div>
-      <label class="setting" for="strength">Signal strength <output id="gain"></output></label>
+      <label class="setting" for="strength">Injury strength <output id="gain"></output></label>
       <input id="strength" type="range" min="0" max="2" step=".1" value="1">
+    </section>
+    <section class="relay-controls">
+      <label for="relay" class="section-title key"><i class="ring sender" style="background:#ca7221"></i>Cell-to-cell signaling</label>
+      <select id="relay">
+        <option value="on">Profile-specific response</option>
+        <option value="off">Off · no release</option>
+        <option value="silent">Release without sensing</option>
+        <option value="equal">Equal sensitivity</option>
+        <option value="reverse">Swap Micro1 and Micro3</option>
+        <option value="first">First sender only</option>
+      </select>
+      <p class="signal" id="relayInfo"></p>
+      <label class="setting" for="relayStrength">Relay strength <output id="relayGain"></output></label>
+      <input id="relayStrength" type="range" min="0" max="2" step=".1" value="1">
     </section>
     <section>
       <label for="mix" class="section-title" style="display:block">Starting profiles</label>
@@ -519,20 +721,28 @@ details a{color:var(--sea)}
   </aside>
 </div>
 <footer class="foot">
-  <p><b>How to read this model.</b> The paths illustrate assumed movement responses in synthetic tissue. Cell profiles are hypothetical response settings. The simulation has no calibration to observed migration rates or neuronal protection.</p>
-  <details id="comparison"><summary>Compare recruitment across 2,688 simulations</summary>
-    <p>Each value is the mean percentage of cells reaching the injury within 150 simulated minutes. Darker shading indicates more arrivals. With ATP and equal numbers of each profile, switching from open tissue to the maze reduced recruitment by 12.7 percentage points.</p>
-    <div class="refgrid"><table><caption>Open rectangle</caption><thead><tr><th>Signal</th><th>Micro1</th><th>Micro2</th><th>Micro3</th><th>Equal</th></tr></thead><tbody><tr><th scope="row">No cue</th><td style="background:rgba(17,174,146,0.044)">0.5%</td><td style="background:rgba(17,174,146,0.043)">0.3%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.043)">0.3%</td></tr><tr><th scope="row">ATP</th><td style="background:rgba(17,174,146,0.468)">57.8%</td><td style="background:rgba(17,174,146,0.359)">43.1%</td><td style="background:rgba(17,174,146,0.121)">10.9%</td><td style="background:rgba(17,174,146,0.316)">37.3%</td></tr><tr><th scope="row">CCL2</th><td style="background:rgba(17,174,146,0.220)">24.3%</td><td style="background:rgba(17,174,146,0.374)">45.1%</td><td style="background:rgba(17,174,146,0.238)">26.7%</td><td style="background:rgba(17,174,146,0.276)">31.9%</td></tr><tr><th scope="row">CX3CL1</th><td style="background:rgba(17,174,146,0.460)">56.8%</td><td style="background:rgba(17,174,146,0.370)">44.6%</td><td style="background:rgba(17,174,146,0.154)">15.5%</td><td style="background:rgba(17,174,146,0.330)">39.2%</td></tr><tr><th scope="row">All three</th><td style="background:rgba(17,174,146,0.413)">50.3%</td><td style="background:rgba(17,174,146,0.369)">44.4%</td><td style="background:rgba(17,174,146,0.177)">18.6%</td><td style="background:rgba(17,174,146,0.320)">37.8%</td></tr><tr><th scope="row">CCL2 off</th><td style="background:rgba(17,174,146,0.044)">0.5%</td><td style="background:rgba(17,174,146,0.043)">0.3%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.043)">0.3%</td></tr><tr><th scope="row">All, CCL2 off</th><td style="background:rgba(17,174,146,0.360)">43.2%</td><td style="background:rgba(17,174,146,0.240)">27.1%</td><td style="background:rgba(17,174,146,0.090)">6.8%</td><td style="background:rgba(17,174,146,0.231)">25.9%</td></tr></tbody></table><table><caption>Porous tissue</caption><thead><tr><th>Signal</th><th>Micro1</th><th>Micro2</th><th>Micro3</th><th>Equal</th></tr></thead><tbody><tr><th scope="row">No cue</th><td style="background:rgba(17,174,146,0.045)">0.7%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td></tr><tr><th scope="row">ATP</th><td style="background:rgba(17,174,146,0.368)">44.3%</td><td style="background:rgba(17,174,146,0.285)">33.2%</td><td style="background:rgba(17,174,146,0.091)">6.9%</td><td style="background:rgba(17,174,146,0.257)">29.3%</td></tr><tr><th scope="row">CCL2</th><td style="background:rgba(17,174,146,0.168)">17.4%</td><td style="background:rgba(17,174,146,0.301)">35.2%</td><td style="background:rgba(17,174,146,0.194)">20.8%</td><td style="background:rgba(17,174,146,0.216)">23.8%</td></tr><tr><th scope="row">CX3CL1</th><td style="background:rgba(17,174,146,0.369)">44.4%</td><td style="background:rgba(17,174,146,0.296)">34.5%</td><td style="background:rgba(17,174,146,0.118)">10.6%</td><td style="background:rgba(17,174,146,0.270)">31.1%</td></tr><tr><th scope="row">All three</th><td style="background:rgba(17,174,146,0.326)">38.7%</td><td style="background:rgba(17,174,146,0.298)">34.9%</td><td style="background:rgba(17,174,146,0.130)">12.2%</td><td style="background:rgba(17,174,146,0.249)">28.3%</td></tr><tr><th scope="row">CCL2 off</th><td style="background:rgba(17,174,146,0.045)">0.7%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td></tr><tr><th scope="row">All, CCL2 off</th><td style="background:rgba(17,174,146,0.292)">34.0%</td><td style="background:rgba(17,174,146,0.188)">20.0%</td><td style="background:rgba(17,174,146,0.073)">4.5%</td><td style="background:rgba(17,174,146,0.190)">20.3%</td></tr></tbody></table><table><caption>Maze</caption><thead><tr><th>Signal</th><th>Micro1</th><th>Micro2</th><th>Micro3</th><th>Equal</th></tr></thead><tbody><tr><th scope="row">No cue</th><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.040)">0.0%</td><td style="background:rgba(17,174,146,0.040)">0.0%</td><td style="background:rgba(17,174,146,0.040)">0.0%</td></tr><tr><th scope="row">ATP</th><td style="background:rgba(17,174,146,0.328)">38.9%</td><td style="background:rgba(17,174,146,0.253)">28.8%</td><td style="background:rgba(17,174,146,0.089)">6.6%</td><td style="background:rgba(17,174,146,0.222)">24.7%</td></tr><tr><th scope="row">CCL2</th><td style="background:rgba(17,174,146,0.161)">16.3%</td><td style="background:rgba(17,174,146,0.270)">31.1%</td><td style="background:rgba(17,174,146,0.175)">18.2%</td><td style="background:rgba(17,174,146,0.201)">21.7%</td></tr><tr><th scope="row">CX3CL1</th><td style="background:rgba(17,174,146,0.334)">39.8%</td><td style="background:rgba(17,174,146,0.253)">28.8%</td><td style="background:rgba(17,174,146,0.102)">8.3%</td><td style="background:rgba(17,174,146,0.230)">25.7%</td></tr><tr><th scope="row">All three</th><td style="background:rgba(17,174,146,0.285)">33.2%</td><td style="background:rgba(17,174,146,0.258)">29.5%</td><td style="background:rgba(17,174,146,0.118)">10.6%</td><td style="background:rgba(17,174,146,0.225)">25.0%</td></tr><tr><th scope="row">CCL2 off</th><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.040)">0.0%</td><td style="background:rgba(17,174,146,0.040)">0.0%</td><td style="background:rgba(17,174,146,0.040)">0.0%</td></tr><tr><th scope="row">All, CCL2 off</th><td style="background:rgba(17,174,146,0.252)">28.6%</td><td style="background:rgba(17,174,146,0.163)">16.7%</td><td style="background:rgba(17,174,146,0.070)">4.0%</td><td style="background:rgba(17,174,146,0.158)">16.0%</td></tr></tbody></table></div>
-    <p>These tables are fixed reference runs. Each group of 18 started from matched positions with the default source and signal strength, using seeds 42–73. Equal means six cells per profile. The last two rows remove only the ability to sense CCL2. The mixed signal retains the original weights of ATP and CX3CL1.</p>
+  <p><b>Model assumption.</b> Cells entering the injury zone release a hypothetical secondary attractant. Nearby cells can sense its gradient. Both the layouts and cell responses are illustrative. Recruitment alone cannot establish neuronal protection.</p>
+  <details id="comparison"><summary>Compare recruitment across matched simulations</summary>
+    <p>These reference results stay fixed when you change the settings above. Each paired comparison uses the same starting cells and random draws.</p>
+    <div class="refgrid"><p style="grid-column:1/-1"><b>ATP stimulus · 32 paired seeds</b><br>Mean percentage reaching the injury by 150 minutes. Every group has six cells of each profile. Read down a column to compare communication settings. Deeper shading means higher arrival.</p><table><caption>Open rectangle</caption><thead><tr><th>Setting</th><th>Micro1</th><th>Micro2</th><th>Micro3</th><th>All</th></tr></thead><tbody><tr><th scope="row">Off</th><td style="background:rgba(12,172,146,0.387)">57.8%</td><td style="background:rgba(12,172,146,0.284)">40.6%</td><td style="background:rgba(12,172,146,0.121)">13.5%</td><td style="background:rgba(12,172,146,0.264)">37.3%</td></tr><tr><th scope="row">On</th><td style="background:rgba(12,172,146,0.434)">65.6%</td><td style="background:rgba(12,172,146,0.393)">58.9%</td><td style="background:rgba(12,172,146,0.287)">41.1%</td><td style="background:rgba(12,172,146,0.371)">55.2%</td></tr><tr><th scope="row">First only</th><td style="background:rgba(12,172,146,0.402)">60.4%</td><td style="background:rgba(12,172,146,0.346)">51.0%</td><td style="background:rgba(12,172,146,0.196)">26.0%</td><td style="background:rgba(12,172,146,0.315)">45.8%</td></tr><tr><th scope="row">Equal gains</th><td style="background:rgba(12,172,146,0.446)">67.7%</td><td style="background:rgba(12,172,146,0.393)">58.9%</td><td style="background:rgba(12,172,146,0.274)">39.1%</td><td style="background:rgba(12,172,146,0.371)">55.2%</td></tr><tr><th scope="row">Swapped</th><td style="background:rgba(12,172,146,0.449)">68.2%</td><td style="background:rgba(12,172,146,0.406)">60.9%</td><td style="background:rgba(12,172,146,0.240)">33.3%</td><td style="background:rgba(12,172,146,0.365)">54.2%</td></tr><tr><th scope="row">At injury</th><td style="background:rgba(12,172,146,0.440)">66.7%</td><td style="background:rgba(12,172,146,0.409)">61.5%</td><td style="background:rgba(12,172,146,0.309)">44.8%</td><td style="background:rgba(12,172,146,0.386)">57.6%</td></tr><tr><th scope="row">No sensing</th><td style="background:rgba(12,172,146,0.387)">57.8%</td><td style="background:rgba(12,172,146,0.284)">40.6%</td><td style="background:rgba(12,172,146,0.121)">13.5%</td><td style="background:rgba(12,172,146,0.264)">37.3%</td></tr></tbody></table><table><caption>Porous tissue</caption><thead><tr><th>Setting</th><th>Micro1</th><th>Micro2</th><th>Micro3</th><th>All</th></tr></thead><tbody><tr><th scope="row">Off</th><td style="background:rgba(12,172,146,0.318)">46.4%</td><td style="background:rgba(12,172,146,0.234)">32.3%</td><td style="background:rgba(12,172,146,0.096)">9.4%</td><td style="background:rgba(12,172,146,0.216)">29.3%</td></tr><tr><th scope="row">On</th><td style="background:rgba(12,172,146,0.359)">53.1%</td><td style="background:rgba(12,172,146,0.306)">44.3%</td><td style="background:rgba(12,172,146,0.243)">33.9%</td><td style="background:rgba(12,172,146,0.302)">43.8%</td></tr><tr><th scope="row">First only</th><td style="background:rgba(12,172,146,0.331)">48.4%</td><td style="background:rgba(12,172,146,0.271)">38.5%</td><td style="background:rgba(12,172,146,0.152)">18.7%</td><td style="background:rgba(12,172,146,0.251)">35.2%</td></tr><tr><th scope="row">Equal gains</th><td style="background:rgba(12,172,146,0.374)">55.7%</td><td style="background:rgba(12,172,146,0.299)">43.2%</td><td style="background:rgba(12,172,146,0.218)">29.7%</td><td style="background:rgba(12,172,146,0.297)">42.9%</td></tr><tr><th scope="row">Swapped</th><td style="background:rgba(12,172,146,0.374)">55.7%</td><td style="background:rgba(12,172,146,0.306)">44.3%</td><td style="background:rgba(12,172,146,0.171)">21.9%</td><td style="background:rgba(12,172,146,0.284)">40.6%</td></tr><tr><th scope="row">At injury</th><td style="background:rgba(12,172,146,0.359)">53.1%</td><td style="background:rgba(12,172,146,0.309)">44.8%</td><td style="background:rgba(12,172,146,0.253)">35.4%</td><td style="background:rgba(12,172,146,0.307)">44.4%</td></tr><tr><th scope="row">No sensing</th><td style="background:rgba(12,172,146,0.318)">46.4%</td><td style="background:rgba(12,172,146,0.234)">32.3%</td><td style="background:rgba(12,172,146,0.096)">9.4%</td><td style="background:rgba(12,172,146,0.216)">29.3%</td></tr></tbody></table><table><caption>Maze</caption><thead><tr><th>Setting</th><th>Micro1</th><th>Micro2</th><th>Micro3</th><th>All</th></tr></thead><tbody><tr><th scope="row">Off</th><td style="background:rgba(12,172,146,0.277)">39.6%</td><td style="background:rgba(12,172,146,0.199)">26.6%</td><td style="background:rgba(12,172,146,0.087)">7.8%</td><td style="background:rgba(12,172,146,0.188)">24.7%</td></tr><tr><th scope="row">On</th><td style="background:rgba(12,172,146,0.312)">45.3%</td><td style="background:rgba(12,172,146,0.271)">38.5%</td><td style="background:rgba(12,172,146,0.215)">29.2%</td><td style="background:rgba(12,172,146,0.266)">37.7%</td></tr><tr><th scope="row">First only</th><td style="background:rgba(12,172,146,0.299)">43.2%</td><td style="background:rgba(12,172,146,0.240)">33.3%</td><td style="background:rgba(12,172,146,0.162)">20.3%</td><td style="background:rgba(12,172,146,0.234)">32.3%</td></tr><tr><th scope="row">Equal gains</th><td style="background:rgba(12,172,146,0.315)">45.8%</td><td style="background:rgba(12,172,146,0.271)">38.5%</td><td style="background:rgba(12,172,146,0.206)">27.6%</td><td style="background:rgba(12,172,146,0.264)">37.3%</td></tr><tr><th scope="row">Swapped</th><td style="background:rgba(12,172,146,0.318)">46.4%</td><td style="background:rgba(12,172,146,0.274)">39.1%</td><td style="background:rgba(12,172,146,0.159)">19.8%</td><td style="background:rgba(12,172,146,0.250)">35.1%</td></tr><tr><th scope="row">At injury</th><td style="background:rgba(12,172,146,0.306)">44.3%</td><td style="background:rgba(12,172,146,0.277)">39.6%</td><td style="background:rgba(12,172,146,0.215)">29.2%</td><td style="background:rgba(12,172,146,0.266)">37.7%</td></tr><tr><th scope="row">No sensing</th><td style="background:rgba(12,172,146,0.277)">39.6%</td><td style="background:rgba(12,172,146,0.199)">26.6%</td><td style="background:rgba(12,172,146,0.087)">7.8%</td><td style="background:rgba(12,172,146,0.188)">24.7%</td></tr></tbody></table><p style="grid-column:1/-1"><b>Source location control.</b> “At injury” replays the full relay’s release rate at every step, placing all of that chemical at the injury center. Compare this row with “On” to isolate the effect of sender location at matched release. “No sensing” retains secretion and removes the response to it.</p><p style="grid-column:1/-1"><b>Other primary signals · 12 paired seeds</b><br>These exploratory groups use the same six cells per profile. The last column shows the change in percentage points caused by enabling communication. The primary stimulus remains unchanged in each pair.</p><table><caption>Open rectangle</caption><thead><tr><th>Injury signal</th><th>Off</th><th>On</th><th>Change</th></tr></thead><tbody><tr><th scope="row">CCL2</th><td>30.1%</td><td>50.9%</td><td style="background:#dcf0ed">+20.8 pp</td></tr><tr><th scope="row">CX3CL1</th><td>38.9%</td><td>53.7%</td><td style="background:#dcf0ed">+14.8 pp</td></tr><tr><th scope="row">All three</th><td>36.6%</td><td>53.2%</td><td style="background:#dcf0ed">+16.7 pp</td></tr><tr><th scope="row">No signal</th><td>0.5%</td><td>0.9%</td><td style="background:#dcf0ed">+0.5 pp</td></tr></tbody></table><table><caption>Porous tissue</caption><thead><tr><th>Injury signal</th><th>Off</th><th>On</th><th>Change</th></tr></thead><tbody><tr><th scope="row">CCL2</th><td>22.2%</td><td>39.4%</td><td style="background:#dcf0ed">+17.1 pp</td></tr><tr><th scope="row">CX3CL1</th><td>31.0%</td><td>42.6%</td><td style="background:#dcf0ed">+11.6 pp</td></tr><tr><th scope="row">All three</th><td>28.2%</td><td>41.2%</td><td style="background:#dcf0ed">+13.0 pp</td></tr><tr><th scope="row">No signal</th><td>0.0%</td><td>0.0%</td><td style="background:#dcf0ed">+0.0 pp</td></tr></tbody></table><table><caption>Maze</caption><thead><tr><th>Injury signal</th><th>Off</th><th>On</th><th>Change</th></tr></thead><tbody><tr><th scope="row">CCL2</th><td>19.0%</td><td>32.9%</td><td style="background:#dcf0ed">+13.9 pp</td></tr><tr><th scope="row">CX3CL1</th><td>25.5%</td><td>36.1%</td><td style="background:#dcf0ed">+10.6 pp</td></tr><tr><th scope="row">All three</th><td>25.5%</td><td>35.6%</td><td style="background:#dcf0ed">+10.2 pp</td></tr><tr><th scope="row">No signal</th><td>0.0%</td><td>0.0%</td><td style="background:#dcf0ed">+0.0 pp</td></tr></tbody></table><p style="grid-column:1/-1">All 960 simulations use the default injury location, strengths and 18-cell groups. The reference runs include chance arrivals with no primary signal. The two-cell example is separate. These parameter choices illustrate a possible signaling mechanism and do not estimate biological recruitment.</p></div>
+  </details>
+  <details id="biology"><summary>How cells send and receive a signal</summary>
+    <p><b>What is known.</b> <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3367529/">Dou and colleagues</a> found that ATP release by cultured microglia contributed to long-range chemotaxis. In mouse injury experiments, microglial IL-1β can also <a href="https://pubmed.ncbi.nlm.nih.gov/41990745/">reduce ATP release by astrocytes</a>. Here we test just one possibility, an attractive signal from cells that have arrived. We do not assign this signal a molecular identity or simulate the astrocyte feedback loop.</p>
+    <p><b>Release.</b> Each cell starts a 30-minute window on first entering the injury zone. It can release signal only while inside that zone during its window. A gold ring identifies each active sender. Under “First sender only” just one cell can release.</p>
+    <p><b>Transport.</b> The orange field spreads from senders at their current locations with diffusion coefficient 240 µm²/min and half-life 12 min. The outer boundary and obstacle walls block chemical flux. Peak signal is the highest current concentration in relative units. The orange scale uses a fixed logarithmic mapping so that faint concentrations remain visible after release stops. Each field has its own scale.</p>
+    <p><b>Response.</b> Only cells that have yet to reach the injury can steer toward the secondary signal. The table shows hypothetical release rates per minute in relative source units and dimensionless response weights at the default settings. The relay strength slider multiplies the release rates. The relay modes leave the primary injury signal unchanged.</p>
+    <div id="relayNotes" style="overflow-x:auto;margin-top:6px"></div>
+    <p><b>Controls.</b> With equal sensitivity all three receiver weights are 0.85. Swapping Micro1 and Micro3 exchanges only their receiver weights. Release without sensing sets these weights to zero. Cells also interact by preventing one another from occupying the same space. A change in arrival count can reflect both signaling and crowding.</p>
   </details>
   <details><summary>How to compare conditions and interpret the plots</summary>
-    <p><b>Compare conditions.</b> Keep the seed and group size fixed, then change just the geometry, signal or profile mix. The cells start at matched coordinates. Restart returns to those positions. A new seed samples new positions and random motion. One playback second at 1× represents six model minutes.</p>
-    <p><b>Move the source.</b> Click an open point to keep the cells where they are, move the signal and restart the clock and recruitment counts. The target stays there when you change settings, unless a wall blocks that location in the new geometry. Defaults restores the original source.</p>
+    <p><b>Paired comparison.</b> The chart tracks the selected setting and a second group without secondary release. Both groups use the same starting positions, profiles, injury and random draws. Their curves can overlap. The change column subtracts the no-relay count from the selected count. Dashed circles show matching positions without release when “No-relay positions” is checked.</p>
+    <p><b>Compare conditions.</b> Keep the seed and group size fixed, then change the geometry, signal or profile mix. Restart returns to the same starting positions. A new seed samples new positions and random motion. One playback second at 1× represents six model minutes.</p>
+    <p><b>Move the injury.</b> Click an open point to relocate the injury and restart both groups from the same initial positions. The target stays there when you change settings, unless a wall blocks that location in the new geometry. Defaults restores the original source.</p>
     <p><b>Recruitment.</b> Each soma center counts once when it comes within 32 µm of the source with an unobstructed line to it, including at time zero. The dashed circle marks the distance threshold. A wall can prevent a nearby cell from qualifying. The profile counts below the plot show arrivals out of all cells of that profile. Trails show up to 30 minutes of recent motion.</p>
-    <p><b>Motion and signals.</b> The 600 × 360 µm model uses a steady diffusion and loss field with impermeable boundaries. The brightness scale emphasizes weak signals. Cells respond to gradients and also explore randomly. Their 6 µm radius somata cannot overlap one another or cross walls. The branching shapes are illustrations and do not drive the motion.</p>
+    <p><b>Motion and signals.</b> The 600 × 360 µm model uses a steady injury field and a time-varying secondary field. Cells respond to gradients and also explore randomly. Their 6 µm radius somata cannot overlap one another or cross walls. The branching shapes are illustrations and do not drive the motion. With no injury signal, a chance arrival can still trigger release.</p>
     <p><b>Profile assumptions.</b> Each profile has its own speed limit and signal weights, held fixed during a run. Every gain is illustrative. CCL2 sensitivity is hypothetical because resident microglia can lack CCR2. Soluble CX3CL1 acts as a separate cue. Mixed signals combine the three cues with equal weights. Turning off the CCL2 response sets its gain to zero and preserves the other weights. The table lists the default dimensionless gains.</p>
     <div id="notes" style="overflow-x:auto;margin-top:6px"></div>
-    <p>The signal strength slider scales a normalized field. A value of 1× sets the source to one relative unit. Brightness saturates above one. ATP represents an effective nucleotide signal without explicit conversion to ADP. The layouts differ in both free space and route length, and the profiles differ in both speed and sensing. These comparisons cannot isolate any one of those effects.</p>
+    <p>The injury strength slider scales a normalized field. A value of 1× sets the source to one relative unit. Brightness saturates above one. ATP represents an effective nucleotide signal without explicit conversion to ADP. The layouts differ in both free space and route length, and the profiles differ in both speed and sensing. These comparisons cannot isolate any one of those effects.</p>
     <p>Background on <a href="https://pubmed.ncbi.nlm.nih.gov/9724801/">fractalkine and rat microglia</a> and <a href="https://pubmed.ncbi.nlm.nih.gov/22079990/">CCR2 expression in mouse microglia</a>. Both links require internet access.</p>
   </details>
 </footer>
@@ -546,9 +756,19 @@ const colors={Micro1:'#66efd2',Micro2:'#ffc469',Micro3:'#e4a8ff'};
 const shapes=['open','porous','maze'],tau=2*Math.PI;
 const field=$('field'),chart=$('curve'),view=field.getContext('2d'),plot=chart.getContext('2d');
 const scratch=()=>document.createElement('canvas');
-const background=scratch(),barrier=scratch(),heat=scratch();
+const background=scratch(),barrier=scratch(),heat=scratch(),secondary=scratch();
+const secondaryLayer=secondary.getContext('2d');
 const W=600,H=360;
-let sim,metrics,geometry='porous',counts=[6,6,6],mouseSource=null;
+let sim,control,metrics,baseline,plume,geometry='porous',counts=[6,6,6],mouseSource=null;
+let corner=false,horizon=150;
+const descriptions={
+  on:'Cells release for up to 30 min in the injury zone. Profiles differ in release and sensing.',
+  off:'No cell releases the secondary signal. The two runs follow identical paths.',
+  silent:'Arrivals release signal, but the other cells cannot sense it.',
+  equal:'All receivers have a sensitivity of 0.85. Release still depends on profile.',
+  reverse:'Micro1 and Micro3 exchange sensitivities. Their release rates stay the same.',
+  first:'Only the first cell to reach the injury can release a secondary signal.'
+};
 let trails=[],history=[],paused=false,last=0,carry=0,hintReset;
 function fit(el){
   const box=el.getBoundingClientRect(),ratio=Math.min(2.5,window.devicePixelRatio||1);
@@ -572,6 +792,10 @@ function ground(){
   const g=staticLayer(background),{nx,ny,field,dx}=sim;
   const show=$('gradient').checked&&$('cue').value!=='none'&&sim.strength>0;
   $('scale').hidden=!show;
+  if(!plume){
+    secondary.width=nx;secondary.height=ny;
+    plume=secondaryLayer.createImageData(nx,ny);
+  }
   g.fillStyle='#091e31';g.fillRect(0,0,W,H);
   if(show){
     heat.width=nx;heat.height=ny;
@@ -593,6 +817,21 @@ function ground(){
   for(let y=0;y<H;y+=50){g.moveTo(0,y);g.lineTo(W,y)}
   g.stroke();
   for(let x=50;x<W;x+=50)for(let y=50;y<H;y+=50)dot(g,x,y,.65,'#c3edf841');
+}
+function relayLayer(g){
+  const visible=$('relayField').checked&&sim.relayMode!=='off'&&sim.relayStrength>0;
+  $('relayScale').hidden=!visible;
+  if(!visible||metrics.relayPeak<=0)return;
+  // The same transfer function applies to every frame and strength.
+  const a=sim.relayField,p=plume.data,scale=1/Math.log1p(800*.2);
+  for(let j=0;j<a.length;j++){
+    const k=j*4;
+    if(a[j]<=1e-8){p[k+3]=0;continue}
+    const t=Math.min(1,Math.log1p(800*a[j])*scale);
+    p[k]=251;p[k+1]=87+139*t;p[k+2]=29+110*t*t;p[k+3]=234*t;
+  }
+  secondaryLayer.putImageData(plume,0,0);
+  g.drawImage(secondary,0,0,W,H);
 }
 function walls(){
   const g=staticLayer(barrier),{nx,ny,dx,walls}=sim;
@@ -618,6 +857,13 @@ function cell(c,index){
   const reach=profile==='Micro3'?.66:profile==='Micro2'?.89:1;
   g.save();g.translate(c.x,c.y);
   glow(g,0,0,r*3.1,color+'30',color+'00');
+  if(c.emitting){
+    const pulse=.5+.5*Math.sin((sim.time-c.arrivalTime)*1.3);
+    glow(g,0,0,r*3.9,'#ffe7a1c9','#ffb11100');
+    g.beginPath();g.arc(0,0,r+3+.8*pulse,0,tau);
+    g.strokeStyle='#6e3706';g.lineWidth=2.9;g.stroke();
+    g.strokeStyle='#fff4c5';g.lineWidth=1.55;g.stroke();
+  }
   g.lineCap='round';g.lineJoin='round';
   for(let j=0;j<branches;j++){
     const k=phase+j*10.4,a=phase+tau*j/branches+.14*Math.sin(k)+.08*Math.sin(theta+j);
@@ -645,8 +891,10 @@ function cell(c,index){
 }
 function draw(){
   const g=view;
-  g.setTransform(field.width/W,0,0,field.height/H,0,0);
+  const width=corner?170:W,height=corner?102:H,offset=corner?12:0;
+  g.setTransform(field.width/width,0,0,field.height/height,0,-offset*field.height/height);
   g.drawImage(background,0,0,W,H);
+  relayLayer(g);
   const {x,y}=sim.target,R=metrics.contactRadius;
   glow(g,x,y,R,'#ff745e73','#ff745e00');
   if($('trails').checked){
@@ -663,46 +911,71 @@ function draw(){
     });
     g.globalAlpha=1;
   }
+  if($('ghosts').checked){
+    g.save();g.setLineDash([2,2]);g.lineWidth=corner?.55:1.05;g.strokeStyle='#f3f8ffcf';
+    for(const c of control.cells){
+      g.beginPath();g.arc(c.x,c.y,c.r,0,tau);g.stroke();
+    }
+    g.restore();
+  }
   sim.cells.forEach(cell);
   g.drawImage(barrier,0,0,W,H);
-  g.strokeStyle='#ffc1aa';g.lineWidth=1.1;g.setLineDash([3,3]);g.beginPath();g.arc(x,y,R,0,tau);g.stroke();g.setLineDash([]);
-  dot(g,x,y,6.6,'#f66c58');g.strokeStyle='#ffebdc';g.lineWidth=1;g.stroke();
-  dot(g,x,y,2.55,'#fff5db');
-  g.fillStyle='#071729b0';g.fillRect(8,H-30,66,24);
-  g.fillStyle='#f0faff';g.textAlign='center';g.font='600 9px system-ui';g.fillText('50 µm',41,H-17);
-  g.strokeStyle='#ecfaff';g.lineWidth=1.35;g.beginPath();g.moveTo(16,H-14);g.lineTo(16,H-10);g.lineTo(66,H-10);g.lineTo(66,H-14);g.stroke();
+  g.strokeStyle='#ffc1aa';g.lineWidth=corner?.45:1.1;g.setLineDash(corner?[1,1]:[3,3]);g.beginPath();g.arc(x,y,R,0,tau);g.stroke();g.setLineDash([]);
+  dot(g,x,y,corner?2.3:6.6,'#f66c58');g.strokeStyle='#ffebdc';g.lineWidth=corner?.5:1;g.stroke();
+  dot(g,x,y,corner?.85:2.55,'#fff5db');
+  g.setTransform(field.width/W,0,0,field.height/H,0,0);
+  const bar=corner?20*W/width:50;
+  g.fillStyle='#071729b0';g.fillRect(8,H-30,bar+16,24);
+  g.fillStyle='#f0faff';g.textAlign='center';g.font='600 9px system-ui';g.fillText(corner?'20 µm':'50 µm',16+bar/2,H-17);
+  g.strokeStyle='#ecfaff';g.lineWidth=1.35;g.beginPath();g.moveTo(16,H-14);g.lineTo(16,H-10);g.lineTo(16+bar,H-10);g.lineTo(16+bar,H-14);g.stroke();
 }
-const horizon=150,dt=.25;
+const dt=.25;
 function graph(){
   const box=chart.getBoundingClientRect(),w=box.width,h=box.height;
   if(!w||!h)return;
-  const g=plot,x=t=>32+(w-55)*t/horizon,y=v=>h-21-(h-32)*v;
+  const top=Math.max(.4,Math.ceil(5*Math.max(metrics.arrived,baseline.arrived)/metrics.count)/5);
+  const g=plot,x=t=>32+(w-55)*t/horizon,y=v=>h-21-(h-32)*v/top;
   g.setTransform(chart.width/w,0,0,chart.height/h,0,0);
   g.clearRect(0,0,w,h);g.font='11px system-ui';g.fillStyle='#526c7c';
   g.lineWidth=1;g.strokeStyle='#dae5e9';g.textAlign='right';
-  for(const pct of [0,50,100]){
+  for(const pct of [0,Math.round(top*50),Math.round(top*100)]){
     const z=y(pct/100);
     g.beginPath();g.moveTo(x(0),z);g.lineTo(x(horizon),z);g.stroke();
     g.fillText(pct,24,z+3.5);
   }
-  for(let j=0;j<=150;j+=w>330?30:50){
-    g.textAlign='center';g.fillText(j===150?'150 min':String(j),x(j),h-4);
+  const interval=corner?(w>330?10:20):(w>330?30:50);
+  for(let j=0;j<=horizon;j+=interval){
+    g.textAlign='center';g.fillText(j===horizon?horizon+' min':String(j),x(j),h-4);
   }
-  g.beginPath();g.moveTo(x(0),y(history[0][1]));
-  for(let j=1;j<history.length;j++){
-    const [time,value]=history[j];
-    g.lineTo(x(time),y(history[j-1][1]));g.lineTo(x(time),y(value));
+  g.save();
+  if(metrics.firstRelease!==null){
+    const at=x(metrics.firstRelease);
+    g.beginPath();g.moveTo(at,y(0));g.lineTo(at,y(top));
+    g.lineWidth=1.7;g.setLineDash([2,3]);g.strokeStyle='#be641e';g.stroke();
   }
-  const [time,value]=history[history.length-1];
-  g.lineJoin='round';g.strokeStyle='#007664';g.lineWidth=2.1;g.stroke();
-  g.lineTo(x(time),y(0));g.lineTo(x(0),y(0));g.fillStyle='rgba(0,130,111,.10)';g.fill();
-  dot(g,x(time),y(value),3.5,'#007664');
+  const end=history[history.length-1];
+  g.lineJoin='round';
+  for(const col of [1,2]){
+    const live=col===1,ink=live?'#007664':'#617489';
+    g.beginPath();g.moveTo(x(0),y(history[0][col]));
+    for(let j=1;j<history.length;j++){
+      const at=x(history[j][0]);
+      g.lineTo(at,y(history[j-1][col]));g.lineTo(at,y(history[j][col]));
+    }
+    g.strokeStyle=ink;g.lineWidth=live?2.8:1.6;g.setLineDash(live?[]:[5,4]);g.stroke();
+    if(live){
+      g.lineTo(x(end[0]),y(0));g.lineTo(x(0),y(0));g.fillStyle='rgba(0,130,111,.09)';g.fill();
+    }
+    dot(g,x(end[0]),y(end[col]),live?3.7:2.2,ink);
+  }
+  g.restore();
 }
 function record(){
-  metrics=sim.metrics();
-  const f=metrics.arrived/metrics.count;
-  if(history.length>1&&history[history.length-2][1]===f)history.pop();
-  history.push([metrics.time,f]);
+  metrics=sim.metrics();baseline=control.metrics();
+  const f=metrics.arrived/metrics.count,b=baseline.arrived/baseline.count;
+  const prev=history[history.length-2];
+  if(prev&&prev[1]===f&&prev[2]===b)history.pop();
+  history.push([metrics.time,f,b]);
   sim.cells.forEach((c,i)=>{
     const q=trails[i];q.push([c.x,c.y]);if(q.length>121)q.shift();
   });
@@ -710,21 +983,46 @@ function record(){
 function refresh(){
   draw();graph();
   const m=metrics;
+  const asTime=t=>t===null?'—':Number(t.toFixed(2))+' min';
+  const signed=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0';
   $('clock').textContent=m.time.toFixed(1)+' / '+horizon+' min';
   $('count').textContent=m.arrived+' / '+m.count;
   $('percent').textContent=(100*m.arrived/m.count).toFixed(1)+'% of cells';
-  $('first').textContent=m.firstArrival===null?'—':Number(m.firstArrival.toFixed(2))+' min';
+  $('first').textContent=asTime(m.firstArrival);
   $('near').textContent=m.near+' in reach now';
-  const values=[0,0,0];
-  for(const cell of sim.cells)if(cell.arrived)values[+cell.profile.slice(-1)-1]++;
-  const summary=counts.map((n,j)=>n?'<span class="key"><i class="dot '+('abc'[j])+'"></i>Micro'+(j+1)+' · '+values[j]+'/'+n+'</span>':'').join('');
-  const box=$('returns');
+  $('controlCount').textContent=baseline.arrived+' / '+baseline.count;
+  const delta=m.arrived-baseline.arrived;
+  $('difference').textContent=delta?'Change '+signed(delta)+(Math.abs(delta)===1?' cell':' cells'):'Same count';
+  $('difference').classList.toggle('negative',delta<0);
+  $('phase').textContent=sim.relayMode==='off'||!sim.relayStrength?'Relay disabled':
+    m.emitters?(sim.relayMode==='silent'?'Sending without sensing':'Active release'):
+    m.firstRelease!==null?'Residual signal':m.time>=horizon?'No release':'Waiting for the first arrival';
+  $('emitters').textContent=m.emitters;
+  $('onset').textContent=asTime(m.firstRelease);
+  $('peak').textContent=!m.relayPeak?'0':m.relayPeak<.001?'<0.001':m.relayPeak.toFixed(3);
+  if(corner){
+    const entry=s=>s.cells[1].arrived?asTime(s.cells[1].arrivalTime):s.time<horizon?'Pending':'No arrival';
+    $('cornerArrival').textContent=entry(sim);
+    $('cornerControl').textContent=entry(control);
+  }
+  const values=[0,0,0],ref=[0,0,0],senders=[0,0,0],totals=[0,0,0];
+  for(const cell of sim.cells){
+    const j=+cell.profile.slice(-1)-1;
+    totals[j]++;
+    if(cell.arrived)values[j]++;
+    if(cell.emitting)senders[j]++;
+    if(control.cells[cell.id].arrived)ref[j]++;
+  }
+  const summary=totals.map((n,j)=>n?'<tr><th scope="row"><span class="key"><i class="dot '+('abc'[j])+
+    '"></i>Micro'+(j+1)+'</span></th><td>'+values[j]+'/'+n+'</td><td>'+ref[j]+'/'+n+
+    '</td><td>'+signed(values[j]-ref[j])+'</td><td>'+senders[j]+'</td></tr>':'').join('');
+  const box=$('profiles');
   if(box.dataset.summary!==summary){box.innerHTML=summary;box.dataset.summary=summary}
 }
 function message(msg,bad=false){
   clearTimeout(hintReset);
   $('hint').textContent=msg;$('hint').classList.toggle('alert',bad);
-  hintReset=setTimeout(()=>{$('hint').textContent='Click the tissue to move the source.';$('hint').classList.toggle('alert',false)},4000);
+  hintReset=setTimeout(()=>{$('hint').textContent='Click the tissue to move the injury.';$('hint').classList.toggle('alert',false)},4000);
 }
 function setPaused(value){
   paused=value;last=0;carry=0;
@@ -771,33 +1069,55 @@ function profiles(){
 }
 function restart(force=false){
   clearTimeout(hintReset);
-  $('hint').textContent='Click the tissue to move the source.';
+  horizon=corner?60:150;
+  $('hint').textContent=corner?'Maze detail · fixed injury · no primary cue':'Click the tissue to move the injury.';
+  $('corner').textContent=corner?'Back to group':'Around a corner';
+  $('corner').setAttribute('aria-pressed',String(corner));
+  $('example').hidden=!corner;
+  document.body.classList.toggle('corner',corner);
+  field.setAttribute('aria-label',corner?'Two hand-placed cells separated by a wall with a gap. Gold rings mark active senders.':'Simulated microglia, injury signal and secondary signal. Gold rings mark senders. Click to move the injury.');
   $('hint').classList.remove('alert');
   if(force||(sim&&sim.time>=horizon))paused=false;
-  const names=profiles(),cue=$('cue').value;
+  const names=corner?['Micro1','Micro2']:profiles(),cue=$('cue').value;
   const seed=range(Math.round(+$('seed').value||1),1,999999);
   $('seed').value=seed;
   const opts={map:geometry==='porous'?'sponge':geometry,profile:'heterogeneous',
     profiles:names,seed,count:names.length,strength:+$('strength').value,cue,
-    ccl2Responsive:$('cclSwitch').checked};
+    ccl2Responsive:$('cclSwitch').checked,relayMode:$('relay').value,relayStrength:+$('relayStrength').value};
   $('chemOption').hidden=cue!=='CCL2'&&cue!=='mixed';
   for(const name of shapes)$(name).setAttribute('aria-pressed',String(name===geometry));
   $('gain').textContent=opts.strength.toFixed(1)+'×';
   $('strength').disabled=cue==='none';
+  $('relayGain').textContent=opts.relayStrength.toFixed(1)+'×';
+  $('relayStrength').disabled=opts.relayMode==='off';
+  $('relayInfo').textContent=descriptions[opts.relayMode];
   const l=GroupSim.params.length;
-  $('cueInfo').textContent=cue==='none'?'Random exploration with no directional cue.':
+  $('cueInfo').textContent=cue==='none'?'A chance arrival can still trigger release.':
     cue==='mixed'?'ATP, CCL2 and CX3CL1 in equal proportions.':'Assumed diffusion length of '+l[cue]+' µm.';
   sim=new GroupSim(opts);
+  control=new GroupSim({...opts,relayMode:'off'});
+  if(corner){
+    // Matched demonstration from test_relay_engine.js. Preserve the seeded
+    // headings and relocate both cells before recording the initial state.
+    for(const group of [sim,control]){
+      Object.assign(group.cells[0],{x:54,y:60});
+      Object.assign(group.cells[1],{x:90,y:64});
+      group.setTarget(54,60);
+    }
+  }
   if(mouseSource&&!sim.setTarget(...mouseSource)){
     mouseSource=null;message('The new layout blocks that point. Source reset.',true);
   }
+  if(mouseSource)control.setTarget(...mouseSource);
   walls();fresh();
 }
-function defaults(){
-  mouseSource=null;geometry='porous';
+function defaults(example=false){
+  corner=example===true;
+  mouseSource=null;geometry=corner?'maze':'porous';
   $('size').value=18;$('mix').value='mixed';$('seed').value=42;
-  $('strength').value=1;$('speed').value=1;$('cue').value='ATP';
+  $('strength').value=1;$('speed').value=1;$('cue').value=corner?'none':'ATP';
   $('gradient').checked=true;$('trails').checked=true;$('cclSwitch').checked=true;
+  $('relay').value='on';$('relayStrength').value=1;$('relayField').checked=true;$('ghosts').checked=corner;
   mixCounts();restart(true);
 }
 function frame(now){
@@ -806,7 +1126,7 @@ function frame(now){
     last=now;
     let moved=false;
     while(carry>=dt&&sim.time<horizon){
-      sim.step(dt);record();carry-=dt;moved=true;
+      sim.step(dt);control.step(dt);record();carry-=dt;moved=true;
     }
     if(moved)refresh();
     if(sim.time>=horizon)setPaused(true);
@@ -822,6 +1142,9 @@ $('size').oninput=mixCounts;
 $('size').onchange=()=>restart();
 $('strength').oninput=()=>$('gain').textContent=(+$('strength').value).toFixed(1)+'×';
 $('strength').onchange=()=>restart();
+$('relay').onchange=()=>restart();
+$('relayStrength').oninput=()=>$('relayGain').textContent=(+$('relayStrength').value).toFixed(1)+'×';
+$('relayStrength').onchange=()=>restart();
 $('seed').onchange=()=>restart();
 $('seed').onkeydown=e=>{if(e.key==='Enter')$('seed').blur()};
 $('mix').onchange=()=>{mixCounts();restart()};
@@ -830,15 +1153,19 @@ $('cclSwitch').onchange=()=>restart();
 $('random').onclick=()=>{$('seed').value=1+Math.floor(Math.random()*999999);restart()};
 $('play').onclick=()=>{if(sim.time>=horizon)restart(true);else setPaused(!paused)};
 $('reset').onclick=()=>restart(true);
-$('defaults').onclick=defaults;
+$('defaults').onclick=()=>defaults();
+$('corner').onclick=()=>defaults(!corner);
 $('gradient').onchange=()=>{ground();draw()};
+$('relayField').onchange=draw;
+$('ghosts').onchange=draw;
 $('trails').onchange=draw;
 field.onclick=e=>{
+  if(corner)return;
   const b=field.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;
-  const finished=sim.time>=horizon;
-  if(!sim.setTarget(x,y)){message('Choose open tissue outside the obstacles.',true);return}
-  mouseSource=[x,y];if(finished)paused=false;
-  fresh();message('Source moved. Recruitment restarted at the new point.');
+  if(!(x>=0&&x<W&&y>=0&&y<H)||sim.walls[Math.floor(x/sim.dx)+sim.nx*Math.floor(y/sim.dx)]){
+    message('Choose open tissue outside the obstacles.',true);return;
+  }
+  mouseSource=[x,y];restart();message('Source moved. Both groups restarted from matched positions.');
 };
 function resize(){fit(field);fit(chart);if(sim)refresh()}
 window.addEventListener('resize',resize);
@@ -847,6 +1174,9 @@ if(typeof ResizeObserver!=='undefined'){
   const watch=new ResizeObserver(resize);watch.observe(field);watch.observe(chart);
 }
 const params=GroupSim.params;
+const relayParams=GroupSim.relayParams;
+$('relayNotes').innerHTML='<table style="text-align:left;border-spacing:12px 4px"><thead><tr><th>Profile</th><th>Release</th><th>Response</th></tr></thead><tbody>'+
+  Object.keys(colors).map(k=>'<tr><th>'+k+'</th><td>'+relayParams.release[k].toFixed(2)+'</td><td>'+relayParams.gain[k].toFixed(2)+'</td></tr>').join('')+'</tbody></table>';
 $('notes').innerHTML='<table style="text-align:left;border-spacing:12px 4px"><thead><tr><th>Profile</th><th>Speed limit (µm/min)</th><th>ATP</th><th>CCL2</th><th>CX3CL1</th></tr></thead><tbody>'+
   Object.keys(colors).map(k=>'<tr><th>'+k+'</th><td>'+params.speed[k]+'</td>'+params.gain[k].map(v=>'<td>'+v.toFixed(2)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 resize();defaults();requestAnimationFrame(frame);
