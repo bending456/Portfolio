@@ -41,3 +41,10 @@ I work with operations, quality and engineering teams to improve manufacturing w
 - Conducted **product development experiments** for oral dosage forms, including **fluid bed granulation**, **encapsulation**, **complex blending**, and **stick pack production**.  
 - Authored detailed **development reports** and **manufacturing documentation** to support regulatory submissions.  
 - Contributed to the transition of products from lab scale to production scale while maintaining quality compliance.
+
+
+## Continuous improvement project portfolio
+
+My project work includes manufacturing analytics, workflow automation, process engineering, and training tools. The catalog documents delivered work, pilots, and initiatives, with an introduction and current stage for each.
+
+[Explore all CI projects](/Portfolio/ci/) · [View the updated resume and project appendix](/Portfolio/pages/Resume/Resume.html)
