@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Microglial recruitment · Interactive tissue model</title>
+<script>
+/* Planar soma migration in a prescribed, quasi-steady cue field.
+ * Coordinates in µm, time in simulated minutes, y increases down the screen.
+ * All cue lengths, gains and speeds here are illustrative normalized scenarios,
+ * not measured chemotactic parameters or a fit to the process-tip model.
+ * Load as a classic browser script, or require() the file in Node.
+ */
+(function (root) {
+  'use strict';
+  const NX = 150, NY = 90, DX = 4, W = NX * DX, H = NY * DX, N = NX * NY;
+  const R = 6, CAPTURE = 32, DT = .25, INITIAL = {x: 470, y: 178};
+  const MAPS = ['open', 'sponge', 'maze'];
+  const CUES = ['ATP', 'CCL2', 'CX3CL1'];
+  const STATES = ['Micro1', 'Micro2', 'Micro3'];
+  // Effective diffusion lengths sqrt(D/k) in µm. ATP represents the combined
+  // nucleotide signal. The other two are separate candidate taxis inputs.
+  const LENGTH = {ATP: 130, CCL2: 190, CX3CL1: 85};
+  const GAIN = {Micro1: [1, .50, .88], Micro2: [.74, 1, .65], Micro3: [.32, .77, .36]};
+  const SPEED = {Micro1: 2.8, Micro2: 2.5, Micro3: 1.95};
+  // Keep shared fields private. All publicly readable arrays belong to an
+  // individual trial, including its intensity image and its tissue map.
+  const CACHE = new Map(), SIGNALS = new WeakMap();
+  const sq = x => x * x;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+  const index = (x, y) => Math.floor(x / DX) + NX * Math.floor(y / DX);
+  const LAYOUTS = MAPS.map(makeMap);
+  function randomStream(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let v = Math.imul(a ^ (a >>> 15), 1 | a);
+      v ^= v + Math.imul(v ^ (v >>> 7), 61 | v);
+      return ((v ^ (v >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function makeMap(name) {
+    const wall = new Uint8Array(N);
+    if (name === 'open') return wall;
+    if (name === 'maze') {
+      // Staggered baffles, broad alternating windows and short side passages.
+      for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+        for (let k = 0; k < 6; k++) {
+          const x = i - (16 + 22 * k), y = k % 2 ? NY - 1 - j : j;
+          if ((x >= 0 && x < 4 && y < 81 && (y < 17 || y >= 33)) ||
+              (x >= 4 && x < 14 && y >= 52 && y < 56)) wall[j * NX + i] = 1;
+        }
+      }
+    } else if (name === 'sponge') {
+      // Irregular solid islands on a jittered staggered lattice. Channels
+      // between islands contain fluid and admit both cue and soma passage.
+      const rand = randomStream(394818);
+      for (let row = 0; row < 6; row++) for (let col = -1; col < 9; col++) {
+        const cx = 34 + 74 * col + (row % 2) * 37 + 10 * (rand() - .5);
+        const cy = 28 + 61 * row + 8 * (rand() - .5);
+        const rx = 16 + 8 * rand(), ry = 15 + 7 * rand(), p = 6.28 * rand();
+        for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+          const x = ((i + .5) * DX - cx) / rx, y = ((j + .5) * DX - cy) / ry;
+          if (x*x + y*y > 1.6) continue;
+          const a = Math.atan2(y, x);
+          if (x*x + y*y < sq(1 + .15 * Math.sin(3*a+p) + .08 * Math.cos(5*a-p)))
+            wall[j * NX + i] = 1;
+        }
+      }
+    } else throw new RangeError('Unknown map');
+    return wall;
+  }
+
+  // Exact disk-to-solid-rectangle clearance. For h <= .25 min a soma moves
+  // at most .70 µm. The small slack also protects the interpolated segment
+  // between checks (even for a pair moving 1.40 µm relative to one another).
+  function clearDisk(x, y, walls) {
+    const r = R + .04;
+    if (x < r || y < r || x > W-r || y > H-r) return false;
+    for (let j = Math.floor((y-r)/DX); j <= Math.floor((y+r)/DX); j++)
+      for (let i = Math.floor((x-r)/DX); i <= Math.floor((x+r)/DX); i++) {
+        if (!walls[j*NX + i]) continue;
+        const a = x - clamp(x, i * DX, (i+1) * DX);
+        const b = y - clamp(y, j * DX, (j+1) * DX);
+        if (a*a + b*b < r*r) return false;
+      }
+    return true;
+  }
+
+  // Cell-centred finite volumes for D laplacian(c) - k c = 0. A single
+  // fluid voxel is clamped to one. Excluding every face that touches a
+  // solid or the exterior implements no flux, including along maze walls.
+  // SOR solves the sparse steady system anew after a lesion moves.
+  function solve(wall, source, length) {
+    const u = new Float64Array(N+1), a = new Float64Array(N);
+    const left = new Int32Array(N), right = new Int32Array(N);
+    const up = new Int32Array(N), down = new Int32Array(N), ids = new Int32Array(N);
+    const loss = sq(DX / length);
+    let active = 0;
+    for (let i = 0; i < N; i++) {
+      if (wall[i] || i === source) continue;
+      left[i]  = i % NX && !wall[i-1] ? i-1 : N;
+      right[i] = i % NX < NX-1 && !wall[i+1] ? i+1 : N;
+      up[i]    = i >= NX && !wall[i-NX] ? i-NX : N;
+      down[i]  = i < N-NX && !wall[i+NX] ? i+NX : N;
+      const degree = (left[i] !== N) + (right[i] !== N) + (up[i] !== N) + (down[i] !== N);
+      a[i] = 1 / (degree + loss);
+      ids[active++] = i;
+    }
+    u[source] = 1;
+    const omega = 1.965;
+    let iterations = 0, error;
+    do {
+      error = 0;
+      for (let n = 0; n < active; n++) {
+        const i = ids[n];
+        const du = (u[left[i]] + u[right[i]] + u[up[i]] + u[down[i]]) * a[i] - u[i];
+        u[i] += omega * du;
+        error = Math.max(error, Math.abs(du));
+      }
+      iterations++;
+    } while (error > 1e-8 && iterations < 5000);
+    if (error > 1e-8) throw new Error('Diffusion solve did not converge');
+    const c = new Float32Array(N), gx = new Float32Array(N), gy = new Float32Array(N);
+    for (let i = 0; i < N; i++) c[i] = clamp(u[i], 0, 1);
+    // Local contrast across opposing faces. A missing neighbor mirrors the
+    // centre value. No distance-to-source or path data enter the motor.
+    for (let n = 0; n < active; n++) {
+      const i = ids[n], q = u[i];
+      gx[i] = (right[i] === N ? q : u[right[i]]) - (left[i] === N ? q : u[left[i]]);
+      gy[i] = (down[i] === N ? q : u[down[i]]) - (up[i] === N ? q : u[up[i]]);
+    }
+    return {c, gx, gy, iterations};
+  }
+
+  function sharedSolution(map, source, cue) {
+    const key = map + '/' + source + '/' + cue;
+    if (!CACHE.has(key)) {
+      if (CACHE.size >= 36) CACHE.delete(CACHE.keys().next().value);
+      const solution = solve(LAYOUTS[MAPS.indexOf(map)], source, LENGTH[cue]);
+      CACHE.set(key, Object.freeze({key:CUES.indexOf(cue), ...solution}));
+    }
+    return CACHE.get(key);
+  }
+
+  function sample(grid, i, fx, fy) {
+    return (1-fy) * (grid[i]*(1-fx) + grid[i+1]*fx) +
+           fy * (grid[i+NX]*(1-fx) + grid[i+NX+1]*fx);
+  }
+
+  class GroupSim {
+    constructor({map='open', cue='ATP', profile='heterogeneous', seed=42,
+                 count=18, strength=1, profiles=null, ccl2Responsive=true} = {}) {
+      if (profiles !== null) {
+        if (!Array.isArray(profiles) || !profiles.every(s => STATES.includes(s)))
+          throw new RangeError('Expected an array of Micro1/2/3 labels');
+        count = profiles.length;
+      }
+      this.profiles = profiles === null ? null : profiles.slice();
+      if (!MAPS.includes(map) || !Number.isInteger(seed) || !Number.isInteger(count) ||
+          count < 1 || count > 100) throw new RangeError('Invalid map, seed or cell count');
+      Object.assign(this, {width: W, height: H, nx: NX, ny: NY, dx: DX, seed, map, count});
+      // Use the intersection of the free spaces solely for initialization.
+      // The same starting coordinates then work in all three layouts.
+      this.walls = LAYOUTS[MAPS.indexOf(map)].slice();
+      this.field = new Float32Array(N);
+      this.target = {...INITIAL};
+      this._draw = randomStream(seed ^ 0x97e8ab25);
+      this._tick = 0;
+      const placement = randomStream(seed);
+      this.cells = [];
+      for (let n = 0; n < 50000 && this.cells.length < count; n++) {
+        const x = 14 + placement() * (W-28), y = 14 + placement() * (H-28);
+        if (sq(x-INITIAL.x)+sq(y-INITIAL.y) < sq(48) ||
+            LAYOUTS.some(w => !clearDisk(x, y, w)) ||
+            this.cells.some(c => sq(c.x-x)+sq(c.y-y) < sq(22))) continue;
+        const id = this.cells.length;
+        this.cells.push({id, x, y, r:R, vx:0, vy:0, angle:placement()*2*Math.PI});
+      }
+      if (this.cells.length !== count) throw new Error('Not enough free starting area');
+      this.configure({cue, profile, strength, ccl2Responsive});
+      this._restartMetrics();
+    }
+
+    // Changing the signal or profile preserves positions and accumulated time.
+    configure({cue=this.cue, profile=this.profile, strength=this.strength,
+               ccl2Responsive=this.ccl2Responsive} = {}) {
+      if (!(CUES.includes(cue) || cue === 'mixed' || cue === 'none') ||
+          !(STATES.includes(profile) || profile === 'heterogeneous') ||
+          !Number.isFinite(strength) || strength < 0 || typeof ccl2Responsive !== 'boolean')
+        throw new RangeError('Invalid cue, profile, strength or CCL2 responsiveness');
+      Object.assign(this, {cue, profile, strength, ccl2Responsive});
+      for (const c of this.cells)
+        c.profile = profile === 'heterogeneous' ?
+          (this.profiles ? this.profiles[c.id] : STATES[c.id % 3]) : profile;
+      const chosen = cue === 'none' || !strength ? [] : cue === 'mixed' ? CUES : [cue];
+      const signals = chosen.map(name => sharedSolution(this.map, index(this.target.x, this.target.y), name));
+      SIGNALS.set(this, signals);
+      this.field.fill(0);
+      for (const f of signals) for (let i = 0; i < N; i++)
+        this.field[i] = Math.min(1, this.field[i] + f.c[i]*strength/signals.length);
+      return this;
+    }
+
+    // A click inside a solid is rejected rather than snapping through a wall.
+    // Move only the source. Keep somata, headings and random stream intact.
+    setTarget(x, y) {
+      if (!Number.isFinite(x) || !Number.isFinite(y) ||
+          x < 0 || y < 0 || x >= W || y >= H || this.walls[index(x, y)]) return false;
+      this.target = {x,y};
+      this.configure();
+      this._restartMetrics();
+      return true;
+    }
+
+    _restartMetrics() {
+      this.time = 0;
+      this.firstArrival = null;
+      for (const c of this.cells) {
+        c.startDistance = Math.hypot(c.x-this.target.x, c.y-this.target.y);
+        c.arrived = this.isNear(c);
+        if (c.arrived) this.firstArrival = 0;
+      }
+    }
+
+    // Traverse every grid face hit by the segment to the target. At a corner
+    // count either incident solid as an obstruction. This affects scoring only.
+    hasLineOfSight(x, y) {
+      if (!(x >= 0 && x < W && y >= 0 && y < H)) return false;
+      const dx = this.target.x-x, dy = this.target.y-y;
+      const sx = Math.sign(dx), sy = Math.sign(dy);
+      const ex = Math.floor(this.target.x/DX), ey = Math.floor(this.target.y/DX);
+      let i = Math.floor(x/DX), j = Math.floor(y/DX);
+      if (this.walls[j*NX+i]) return false;
+      const tx = sx ? DX/Math.abs(dx) : Infinity, ty = sy ? DX/Math.abs(dy) : Infinity;
+      let a = sx ? ((i+(sx>0))*DX-x)/dx : Infinity;
+      let b = sy ? ((j+(sy>0))*DX-y)/dy : Infinity;
+      while (i !== ex || j !== ey) {
+        if (i !== ex && j !== ey && Math.abs(a-b) < 1e-12) {
+          if (this.walls[j*NX+i+sx] || this.walls[(j+sy)*NX+i]) return false;
+          i += sx; j += sy; a += tx; b += ty;
+        } else if (i !== ex && (j === ey || a < b)) {
+          i += sx; a += tx;
+        } else {
+          j += sy; b += ty;
+        }
+        if (this.walls[j*NX+i]) return false;
+      }
+      return true;
+    }
+
+    isNear(c) {
+      return sq(c.x-this.target.x)+sq(c.y-this.target.y) <= sq(CAPTURE) &&
+             this.hasLineOfSight(c.x,c.y);
+    }
+
+    _canMove(c, x, y) {
+      if (!clearDisk(x, y, this.walls)) return false;
+      for (const b of this.cells)
+        if (c !== b && sq(x-b.x)+sq(y-b.y) < sq(2*R+.08)) return false;
+      return true;
+    }
+
+    _move(c, h, noise) {
+      const x = c.x / DX - .5, y = c.y / DX - .5;
+      const i = Math.floor(x) + NX*Math.floor(y), fx = x % 1, fy = y % 1;
+      let ax = 0, ay = 0;
+      const signals = SIGNALS.get(this);
+      for (const f of signals) {
+        // A nonresponsive cell still sees the same extracellular field.
+        if (f.key === 1 && !this.ccl2Responsive) continue;
+        const gx = sample(f.gx,i,fx,fy), gy = sample(f.gy,i,fx,fy);
+        const concentration = sample(f.c,i,fx,fy);
+        // Saturating fractional contrast with a small absolute sensing floor.
+        const a = GAIN[c.profile][f.key] / signals.length /
+          (Math.hypot(gx,gy) + .035*concentration + .00012/this.strength);
+        ax += a*gx; ay += a*gy;
+      }
+      // Persistent exploratory walk, 3 min angular autocorrelation, plus
+      // local taxis and a 0.8 min relaxation of the integrated velocity.
+      c.angle += noise * Math.sqrt(2*h);
+      const speed = SPEED[c.profile], f = -Math.expm1(-h/.8);
+      let vx = (1-f)*c.vx + f*speed*(.86*ax + .36*Math.cos(c.angle));
+      let vy = (1-f)*c.vy + f*speed*(.86*ay + .36*Math.sin(c.angle));
+      const limit = Math.max(1, Math.hypot(vx,vy)/speed);
+      vx /= limit; vy /= limit;
+      // Try the full displacement, then tangent components, then stop.
+      // An obstacle can only shorten the displacement budget.
+      if (!this._canMove(c, c.x+h*vx, c.y+h*vy)) {
+        const horizontal = this._canMove(c, c.x+h*vx, c.y);
+        const vertical = this._canMove(c, c.x, c.y+h*vy);
+        if (horizontal && (!vertical || Math.abs(vx) >= Math.abs(vy))) vy = 0;
+        else if (vertical) vx = 0;
+        else vx = vy = 0;
+      }
+      c.x += h*vx; c.y += h*vy; c.vx = vx; c.vy = vy;
+      if (!c.arrived && this.isNear(c)) {
+        c.arrived = true;
+        if (this.firstArrival === null) this.firstArrival = this.time + h;
+      }
+    }
+
+    step(dt=DT) {
+      if (!Number.isFinite(dt) || dt < 0) throw new RangeError('Expected nonnegative minutes');
+      for (let remaining = dt; remaining > 1e-12; remaining -= DT) {
+        const h = Math.min(DT, remaining);
+        // Exactly one draw per cell per substep, independent of collisions.
+        // Rotate the first mover to avoid systematic priority at a bottleneck.
+        for (let k = 0; k < this.count; k++)
+          this._move(this.cells[(k+this._tick) % this.count], h, 2*this._draw()-1);
+        this._tick++;
+        this.time += h;
+      }
+      return this;
+    }
+
+    metrics() {
+      let arrived = 0, near = 0, dist = 0, advance = 0, speed = 0;
+      for (const c of this.cells) {
+        const d = Math.hypot(c.x-this.target.x, c.y-this.target.y);
+        arrived += Number(c.arrived); near += Number(this.isNear(c));
+        dist += d; advance += c.startDistance-d; speed += Math.hypot(c.vx,c.vy);
+      }
+      return {time:this.time, count:this.count, arrived, near, meanDistance:dist/this.count,
+        meanAdvance:advance/this.count, meanSpeed:speed/this.count, contactRadius:CAPTURE,
+        firstArrival:this.firstArrival};
+    }
+  }
+  GroupSim.params = {length:LENGTH, gain:GAIN, speed:SPEED, cues:CUES, step:DT};
+  root.GroupSim = GroupSim;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = GroupSim;
+    module.exports.GroupSim = GroupSim;
+  }
+})(globalThis);
+
+</script>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#122f41;--sub:#516978;--muted:#69808c;--line:#d4e0e4;--sea:#006958;--white:#fff;--m1:#66efd2;--m2:#ffc469;--m3:#e4a8ff;--round:14px}
+body{margin:0;color:var(--ink);background:#eff4f4;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1480px;padding:20px clamp(14px,2.4vw,36px) 24px;margin:auto}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,2.4vw,34px);line-height:1.15;letter-spacing:-.038em;font-weight:680}
+h2{font-size:16px;font-weight:650;letter-spacing:-.02em}
+p{color:var(--sub)}
+button,input,select,summary{font:inherit;color:inherit;accent-color:var(--sea);cursor:pointer;margin:0}
+button,select,input[type=number]{background:white;border:1px solid #bdcdd3;border-radius:8px;min-height:35px;padding:6px 11px;font-weight:560}
+button{display:inline-flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap}
+button:hover,select:hover{background:#e9f7f4;border-color:var(--sea)}
+button:disabled{cursor:default;opacity:.5}
+:focus-visible{outline:3px solid #158575;outline-offset:3px}
+input[type=range]{width:100%;min-width:0}
+input[type=checkbox]{width:15px;height:15px}
+input[type=number]{cursor:text;min-width:0;width:100%}
+select{width:100%;min-width:0}
+svg{display:block;flex:none}
+.row,.head,.bar,.flags,.buttons,.key,.picker,.legend,.control,.scale,.readout,.clock,.setting,.signal,.badge{display:flex;align-items:center;gap:8px}
+.row,.head,.bar,.legend,.readout,.setting{justify-content:space-between}
+.head{gap:18px;margin:0 0 16px}
+.head p{margin-top:5px}
+.panel,aside{background:white;border:1px solid var(--line);border-radius:var(--round);box-shadow:0 2px 3px #13394205}
+.badge{font-size:12px;font-weight:650;border:1px solid #bbdcd6;padding:5px 9px;color:#006354;border-radius:20px;white-space:nowrap;background:#e3f5ef}
+.badge:before,.status:before{content:"";display:inline-block;height:7px;width:7px;border-radius:50%;background:#13806d}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(276px,23vw,322px);align-items:start;gap:16px}
+.workspace{min-width:0}
+.lab{overflow:hidden}
+.bar{padding:11px 15px;gap:8px 12px;flex-wrap:wrap}
+.buttons{gap:6px}
+.buttons button,.buttons select{font-size:13px}
+#play{color:white;background:var(--sea);border-color:var(--sea);min-width:88px}
+#play:hover{background:#035849}
+#speed{width:auto;padding:5px 6px}
+.clock{gap:12px;font-size:13px}
+#clock{font-size:17px;font-weight:660;letter-spacing:-.02em}
+.status{display:inline-flex;align-items:center;gap:5px;color:var(--sea);font-weight:580;font-size:12px}
+.status.idle{color:var(--sub)}.status.idle:before{background:#90a4af}
+.canvasbox{background:#081a2a;position:relative}
+#field{display:block;width:100%;aspect-ratio:5/3;cursor:crosshair;touch-action:manipulation}
+.legend{padding:9px 15px;background:#0c2333;color:#d6e5eb;gap:9px 16px;flex-wrap:wrap;font-size:12px;border-top:1px solid #284554}
+.key{gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
+.a{background:var(--m1)}.b{background:var(--m2)}.c{background:var(--m3)}
+.ring{width:12px;height:12px;display:inline-block;flex-shrink:0;border-radius:50%;border:2px solid #ff8f79;background:#ff8f7944}
+.scale{gap:5px;font-size:11px;color:#bad1dc}
+.scale i{width:68px;height:7px;display:inline-block;border-radius:6px;border:1px solid #648595;background:linear-gradient(90deg,#0a1e32,#11617d,#7fe7ee)}
+.flags{font-size:13px;gap:10px 14px;flex-wrap:wrap}
+.flags label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.hint{color:var(--sub);font-size:12px}
+.hint.alert{color:#9b4121;font-weight:620}
+.readout{margin-top:13px;display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px;padding:13px 16px}
+.stat{display:grid;gap:3px}
+.stat label{font-size:12px;color:var(--sub);font-weight:600}
+.stat b{font-size:27px;font-weight:670;line-height:1.15;letter-spacing:-.035em}
+.stat small{font-size:12px;color:var(--sub);display:block}
+.stat hr{margin:4px 0;border:none;border-top:1px solid var(--line)}
+#returns{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:11px;color:var(--sub);margin-top:4px}
+#returns .dot{box-shadow:inset 0 0 0 1px #0002}
+.chart{min-width:0}
+.chart .row{margin-bottom:4px;font-size:12px;flex-wrap:wrap;color:var(--sub)}
+.chart strong{font-size:13px;color:var(--ink)}
+#curve{width:100%;display:block;height:104px}
+aside{padding:16px;min-width:0}
+.setting,.section-title{margin:0 0 8px;font-weight:625;font-size:13px}
+aside section{margin-top:16px;padding-top:14px;border-top:1px solid #e0e9ec}
+.setting output{color:var(--sea);font-size:13px}
+.arrangements{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.arrangements button{display:grid;justify-items:center;gap:3px;min-width:0;font-size:12px;padding:7px 1px;color:var(--sub);border-color:var(--line)}
+.arrangements [aria-pressed=true]{color:var(--sea);background:#e8f7f4;border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+.arrangements svg{width:46px;height:24px}
+.lablabel{font-weight:600;font-size:13px;display:block;margin:12px 0 5px}
+.signal{margin:6px 0 11px;color:var(--sub);font-size:12px;line-height:1.4;align-items:flex-start}
+.setting input{width:86px}
+.mix{display:grid;gap:8px;margin-top:10px}
+.mix label{display:grid;grid-template-columns:75px minmax(0,1fr) 32px;gap:6px;align-items:center;font-size:12px}
+.mix .dot{box-shadow:inset 0 0 0 1px #0002}
+.mix output{text-align:right;font-weight:650}
+.mix input{height:18px}
+.picker{margin:6px 0 0}
+.picker label{font-size:13px;font-weight:610}
+.picker input{flex:1}
+.picker button{font-size:12px}
+small{font-size:12px;color:var(--sub)}
+.foot{margin-top:14px;color:var(--sub);font-size:13px}
+.foot p+p{margin-top:6px}
+.foot b{color:var(--ink)}
+details{margin-top:10px;border-radius:10px;padding:9px 12px;background:white;border:1px solid var(--line)}
+summary{color:var(--ink);font-weight:640}
+details p{margin-top:8px}
+.refgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin:14px 0 6px}
+.refgrid table{border-spacing:2px;font-size:clamp(11px,1vw,13px);width:100%}
+.refgrid caption{color:var(--sea);text-align:left;font-size:16px;font-weight:650;padding:0 0 6px}
+.refgrid th:first-child{text-align:left}
+.refgrid td{text-align:center;border-radius:4px;padding:6px 1px}
+details a{color:var(--sea)}
+[hidden]{display:none!important}
+@media(min-width:1350px){aside{padding:19px}.head{margin-bottom:18px}.lablabel{margin-top:14px}aside section{padding-top:16px;margin-top:17px}}
+@media(max-width:1060px){main{padding:14px}.layout{gap:10px;grid-template-columns:minmax(0,1fr) 257px}aside{padding:12px}.bar,.legend{padding:9px 11px}.readout{grid-template-columns:140px minmax(0,1fr);padding:12px;gap:11px}.stat b{font-size:24px}.buttons button{padding:5px 9px}.head p{font-size:13px}.legend{gap:8px 11px}.clock{gap:8px}}
+@media(max-width:855px){.layout{grid-template-columns:1fr}.head{gap:7px;flex-wrap:wrap}.badge{font-size:11px}aside{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;padding:15px}aside>.row{grid-column:1/-1}aside section{margin:0;padding-top:10px}.readout{grid-template-columns:170px minmax(0,1fr)}aside section:last-child{grid-column:1/-1}.head{margin-bottom:12px}.head p{margin-top:4px}}
+@media(max-width:535px){main{padding:10px}.head p{font-size:12px}.bar{padding:9px 10px}.clock{width:100%;justify-content:space-between}.buttons{width:100%}.buttons button{flex:1}.legend{justify-content:flex-start;gap:6px 12px;font-size:11px}.readout{grid-template-columns:1fr;margin-top:10px;padding:10px}.stat{display:grid;grid-template-columns:1fr 1fr}.stat hr{display:none}.stat label{grid-row:1}.stat b{font-size:22px}.stat small{font-size:11px}.scale{margin-left:auto}aside{display:block;padding:14px}aside section{margin-top:13px}.flags{font-size:12px}.badge{display:none}.hint{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header class="head">
+  <div><h1>Microglial recruitment</h1><p>How do obstacles and cell states change the paths microglia take toward a focal signal?</p></div>
+  <span class="badge">Illustrative model</span>
+</header>
+<div class="layout">
+  <section class="workspace" aria-label="Simulation">
+    <div class="panel lab">
+      <div class="bar">
+        <div class="buttons">
+          <button type="button" id="play">Pause</button>
+          <button type="button" id="reset"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8a7 7 0 1 1 1 7M4 2v6h6"/></svg>Restart</button>
+          <select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+        </div>
+        <div class="clock"><span class="status" id="status">Running</span><output id="clock">0 min</output></div>
+      </div>
+      <div class="canvasbox"><canvas id="field" aria-label="Simulated microglial migration and signal field. Click to move the source."></canvas></div>
+      <div class="legend">
+        <span class="key"><i class="dot a"></i>Micro1</span>
+        <span class="key"><i class="dot b"></i>Micro2</span>
+        <span class="key"><i class="dot c"></i>Micro3</span>
+        <span class="key"><i class="ring"></i>Target</span>
+        <span class="scale" id="scale">Low <i></i> High · relative cue</span>
+      </div>
+      <div class="bar">
+        <div class="flags"><label><input type="checkbox" id="gradient" checked>Signal field</label><label><input type="checkbox" id="trails" checked>Trails</label></div>
+        <span class="hint" role="status" id="hint">Click the tissue to move the source.</span>
+      </div>
+    </div>
+    <div class="readout panel">
+      <div class="stat">
+        <label>Reached the target</label><b id="count">0 / 0</b><small id="percent">0% of cells</small><hr>
+        <label>First arrival</label><b id="first">—</b><small id="near">No arrivals yet</small>
+      </div>
+      <div class="chart"><div class="row"><strong>Cumulative recruitment</strong><span id="curvekey">Cells reached (%)</span></div>
+        <canvas id="curve" aria-label="Share of cells that have reached the target over time"></canvas><div id="returns"></div>
+      </div>
+    </div>
+  </section>
+  <aside aria-label="Model settings">
+    <div class="row"><h2>Simulation settings</h2><button type="button" id="defaults" style="font-size:12px;min-height:29px;padding:4px 9px">Defaults</button></div>
+    <section>
+      <div class="section-title">Tissue geometry</div>
+      <div class="arrangements" role="group" aria-label="Tissue geometry">
+        <button id="open" type="button"><svg viewBox="0 0 46 24" fill="currentColor" aria-hidden="true"><g opacity=".75"><circle cx="6" cy="5" r="2"/><circle cx="11" cy="17" r="2"/><circle cx="16" cy="9" r="2"/></g><circle cx="39" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Open</button>
+        <button id="porous" type="button"><svg viewBox="0 0 46 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="8" r="4"/><circle cx="19" cy="5" r="3"/><circle cx="15" cy="18" r="4"/><circle cx="29" cy="12" r="5"/><circle cx="40" cy="6" r="3"/><circle cx="40" cy="20" r="2"/></svg>Porous</button>
+        <button id="maze" type="button"><svg viewBox="0 0 46 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" aria-hidden="true"><path d="M7 2v14M18 8v14M29 2v14M40 8v14"/></svg>Maze</button>
+      </div>
+      <label for="cue" class="lablabel">Source signal</label>
+      <select id="cue"><option value="ATP">ATP</option><option value="CCL2">CCL2</option><option value="CX3CL1">CX3CL1</option><option value="mixed">Mixed signals</option><option value="none">No signal</option></select>
+      <p class="signal" id="cueInfo"></p>
+      <div id="chemOption" class="flags" style="margin-bottom:12px" hidden>
+        <label><input id="cclSwitch" type="checkbox" checked>Allow CCL2 response</label>
+        <small>Clear to set the CCL2 response to zero while keeping its field visible.</small>
+      </div>
+      <label class="setting" for="strength">Signal strength <output id="gain"></output></label>
+      <input id="strength" type="range" min="0" max="2" step=".1" value="1">
+    </section>
+    <section>
+      <label for="mix" class="section-title" style="display:block">Starting profiles</label>
+      <select id="mix"><option value="mixed">Mixed group</option><option value="1">Only Micro1</option><option value="2">Only Micro2</option><option value="3">Only Micro3</option><option value="mostly">Mostly Micro3</option><option value="custom" disabled>Custom mix</option></select>
+      <label class="setting" style="margin:13px 0 4px" for="size">Group size <output id="total"></output></label>
+      <input id="size" type="range" min="6" max="60" step="1" value="18">
+      <div class="mix">
+        <label for="n1"><span class="key"><i class="dot a"></i>Micro1</span><input type="range" id="n1" min="0"><output id="c1"></output></label>
+        <label for="n2"><span class="key"><i class="dot b"></i>Micro2</span><input type="range" id="n2" min="0"><output id="c2"></output></label>
+        <label for="n3"><span class="key"><i class="dot c"></i>Micro3</span><input type="range" id="n3" min="0"><output id="c3"></output></label>
+      </div>
+      <small>Adjust one count to redistribute the others.</small>
+    </section>
+    <section>
+      <div class="picker"><label for="seed">Seed</label><input id="seed" type="number" min="1" max="999999" step="1" value="42"><button type="button" id="random">New seed</button></div>
+      <p class="hint" style="margin-top:9px">Changing a setting starts a fresh run. Restart reuses the same seed.</p>
+    </section>
+  </aside>
+</div>
+<footer class="foot">
+  <p><b>How to read this model.</b> The paths illustrate assumed movement responses in synthetic tissue. Cell profiles are hypothetical response settings. The simulation has no calibration to observed migration rates or neuronal protection.</p>
+  <details id="comparison"><summary>Compare recruitment across 2,688 simulations</summary>
+    <p>Each value is the mean percentage of cells reaching the injury within 150 simulated minutes. Darker shading indicates more arrivals. With ATP and equal numbers of each profile, switching from open tissue to the maze reduced recruitment by 12.7 percentage points.</p>
+    <div class="refgrid"><table><caption>Open rectangle</caption><thead><tr><th>Signal</th><th>Micro1</th><th>Micro2</th><th>Micro3</th><th>Equal</th></tr></thead><tbody><tr><th scope="row">No cue</th><td style="background:rgba(17,174,146,0.044)">0.5%</td><td style="background:rgba(17,174,146,0.043)">0.3%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.043)">0.3%</td></tr><tr><th scope="row">ATP</th><td style="background:rgba(17,174,146,0.468)">57.8%</td><td style="background:rgba(17,174,146,0.359)">43.1%</td><td style="background:rgba(17,174,146,0.121)">10.9%</td><td style="background:rgba(17,174,146,0.316)">37.3%</td></tr><tr><th scope="row">CCL2</th><td style="background:rgba(17,174,146,0.220)">24.3%</td><td style="background:rgba(17,174,146,0.374)">45.1%</td><td style="background:rgba(17,174,146,0.238)">26.7%</td><td style="background:rgba(17,174,146,0.276)">31.9%</td></tr><tr><th scope="row">CX3CL1</th><td style="background:rgba(17,174,146,0.460)">56.8%</td><td style="background:rgba(17,174,146,0.370)">44.6%</td><td style="background:rgba(17,174,146,0.154)">15.5%</td><td style="background:rgba(17,174,146,0.330)">39.2%</td></tr><tr><th scope="row">All three</th><td style="background:rgba(17,174,146,0.413)">50.3%</td><td style="background:rgba(17,174,146,0.369)">44.4%</td><td style="background:rgba(17,174,146,0.177)">18.6%</td><td style="background:rgba(17,174,146,0.320)">37.8%</td></tr><tr><th scope="row">CCL2 off</th><td style="background:rgba(17,174,146,0.044)">0.5%</td><td style="background:rgba(17,174,146,0.043)">0.3%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.043)">0.3%</td></tr><tr><th scope="row">All, CCL2 off</th><td style="background:rgba(17,174,146,0.360)">43.2%</td><td style="background:rgba(17,174,146,0.240)">27.1%</td><td style="background:rgba(17,174,146,0.090)">6.8%</td><td style="background:rgba(17,174,146,0.231)">25.9%</td></tr></tbody></table><table><caption>Porous tissue</caption><thead><tr><th>Signal</th><th>Micro1</th><th>Micro2</th><th>Micro3</th><th>Equal</th></tr></thead><tbody><tr><th scope="row">No cue</th><td style="background:rgba(17,174,146,0.045)">0.7%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td></tr><tr><th scope="row">ATP</th><td style="background:rgba(17,174,146,0.368)">44.3%</td><td style="background:rgba(17,174,146,0.285)">33.2%</td><td style="background:rgba(17,174,146,0.091)">6.9%</td><td style="background:rgba(17,174,146,0.257)">29.3%</td></tr><tr><th scope="row">CCL2</th><td style="background:rgba(17,174,146,0.168)">17.4%</td><td style="background:rgba(17,174,146,0.301)">35.2%</td><td style="background:rgba(17,174,146,0.194)">20.8%</td><td style="background:rgba(17,174,146,0.216)">23.8%</td></tr><tr><th scope="row">CX3CL1</th><td style="background:rgba(17,174,146,0.369)">44.4%</td><td style="background:rgba(17,174,146,0.296)">34.5%</td><td style="background:rgba(17,174,146,0.118)">10.6%</td><td style="background:rgba(17,174,146,0.270)">31.1%</td></tr><tr><th scope="row">All three</th><td style="background:rgba(17,174,146,0.326)">38.7%</td><td style="background:rgba(17,174,146,0.298)">34.9%</td><td style="background:rgba(17,174,146,0.130)">12.2%</td><td style="background:rgba(17,174,146,0.249)">28.3%</td></tr><tr><th scope="row">CCL2 off</th><td style="background:rgba(17,174,146,0.045)">0.7%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.041)">0.2%</td></tr><tr><th scope="row">All, CCL2 off</th><td style="background:rgba(17,174,146,0.292)">34.0%</td><td style="background:rgba(17,174,146,0.188)">20.0%</td><td style="background:rgba(17,174,146,0.073)">4.5%</td><td style="background:rgba(17,174,146,0.190)">20.3%</td></tr></tbody></table><table><caption>Maze</caption><thead><tr><th>Signal</th><th>Micro1</th><th>Micro2</th><th>Micro3</th><th>Equal</th></tr></thead><tbody><tr><th scope="row">No cue</th><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.040)">0.0%</td><td style="background:rgba(17,174,146,0.040)">0.0%</td><td style="background:rgba(17,174,146,0.040)">0.0%</td></tr><tr><th scope="row">ATP</th><td style="background:rgba(17,174,146,0.328)">38.9%</td><td style="background:rgba(17,174,146,0.253)">28.8%</td><td style="background:rgba(17,174,146,0.089)">6.6%</td><td style="background:rgba(17,174,146,0.222)">24.7%</td></tr><tr><th scope="row">CCL2</th><td style="background:rgba(17,174,146,0.161)">16.3%</td><td style="background:rgba(17,174,146,0.270)">31.1%</td><td style="background:rgba(17,174,146,0.175)">18.2%</td><td style="background:rgba(17,174,146,0.201)">21.7%</td></tr><tr><th scope="row">CX3CL1</th><td style="background:rgba(17,174,146,0.334)">39.8%</td><td style="background:rgba(17,174,146,0.253)">28.8%</td><td style="background:rgba(17,174,146,0.102)">8.3%</td><td style="background:rgba(17,174,146,0.230)">25.7%</td></tr><tr><th scope="row">All three</th><td style="background:rgba(17,174,146,0.285)">33.2%</td><td style="background:rgba(17,174,146,0.258)">29.5%</td><td style="background:rgba(17,174,146,0.118)">10.6%</td><td style="background:rgba(17,174,146,0.225)">25.0%</td></tr><tr><th scope="row">CCL2 off</th><td style="background:rgba(17,174,146,0.041)">0.2%</td><td style="background:rgba(17,174,146,0.040)">0.0%</td><td style="background:rgba(17,174,146,0.040)">0.0%</td><td style="background:rgba(17,174,146,0.040)">0.0%</td></tr><tr><th scope="row">All, CCL2 off</th><td style="background:rgba(17,174,146,0.252)">28.6%</td><td style="background:rgba(17,174,146,0.163)">16.7%</td><td style="background:rgba(17,174,146,0.070)">4.0%</td><td style="background:rgba(17,174,146,0.158)">16.0%</td></tr></tbody></table></div>
+    <p>These tables are fixed reference runs. Each group of 18 started from matched positions with the default source and signal strength, using seeds 42–73. Equal means six cells per profile. The last two rows remove only the ability to sense CCL2. The mixed signal retains the original weights of ATP and CX3CL1.</p>
+  </details>
+  <details><summary>How to compare conditions and interpret the plots</summary>
+    <p><b>Compare conditions.</b> Keep the seed and group size fixed, then change just the geometry, signal or profile mix. The cells start at matched coordinates. Restart returns to those positions. A new seed samples new positions and random motion. One playback second at 1× represents six model minutes.</p>
+    <p><b>Move the source.</b> Click an open point to keep the cells where they are, move the signal and restart the clock and recruitment counts. The target stays there when you change settings, unless a wall blocks that location in the new geometry. Defaults restores the original source.</p>
+    <p><b>Recruitment.</b> Each soma center counts once when it comes within 32 µm of the source with an unobstructed line to it, including at time zero. The dashed circle marks the distance threshold. A wall can prevent a nearby cell from qualifying. The profile counts below the plot show arrivals out of all cells of that profile. Trails show up to 30 minutes of recent motion.</p>
+    <p><b>Motion and signals.</b> The 600 × 360 µm model uses a steady diffusion and loss field with impermeable boundaries. The brightness scale emphasizes weak signals. Cells respond to gradients and also explore randomly. Their 6 µm radius somata cannot overlap one another or cross walls. The branching shapes are illustrations and do not drive the motion.</p>
+    <p><b>Profile assumptions.</b> Each profile has its own speed limit and signal weights, held fixed during a run. Every gain is illustrative. CCL2 sensitivity is hypothetical because resident microglia can lack CCR2. Soluble CX3CL1 acts as a separate cue. Mixed signals combine the three cues with equal weights. Turning off the CCL2 response sets its gain to zero and preserves the other weights. The table lists the default dimensionless gains.</p>
+    <div id="notes" style="overflow-x:auto;margin-top:6px"></div>
+    <p>The signal strength slider scales a normalized field. A value of 1× sets the source to one relative unit. Brightness saturates above one. ATP represents an effective nucleotide signal without explicit conversion to ADP. The layouts differ in both free space and route length, and the profiles differ in both speed and sensing. These comparisons cannot isolate any one of those effects.</p>
+    <p>Background on <a href="https://pubmed.ncbi.nlm.nih.gov/9724801/">fractalkine and rat microglia</a> and <a href="https://pubmed.ncbi.nlm.nih.gov/22079990/">CCR2 expression in mouse microglia</a>. Both links require internet access.</p>
+  </details>
+</footer>
+<noscript>Enable JavaScript to run this simulation offline.</noscript>
+</main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),range=(x,a,b)=>Math.min(b,Math.max(a,x));
+const colors={Micro1:'#66efd2',Micro2:'#ffc469',Micro3:'#e4a8ff'};
+const shapes=['open','porous','maze'],tau=2*Math.PI;
+const field=$('field'),chart=$('curve'),view=field.getContext('2d'),plot=chart.getContext('2d');
+const scratch=()=>document.createElement('canvas');
+const background=scratch(),barrier=scratch(),heat=scratch();
+const W=600,H=360;
+let sim,metrics,geometry='porous',counts=[6,6,6],mouseSource=null;
+let trails=[],history=[],paused=false,last=0,carry=0,hintReset;
+function fit(el){
+  const box=el.getBoundingClientRect(),ratio=Math.min(2.5,window.devicePixelRatio||1);
+  el.width=Math.max(1,Math.round(box.width*ratio));
+  el.height=Math.max(1,Math.round(box.height*ratio));
+}
+function dot(g,x,y,r,fill){
+  g.beginPath();g.arc(x,y,r,0,tau);g.fillStyle=fill;g.fill();
+}
+function glow(g,x,y,r,inner,outer){
+  const grad=g.createRadialGradient(x,y,0,x,y,r);
+  grad.addColorStop(0,inner);grad.addColorStop(1,outer);
+  dot(g,x,y,r,grad);
+}
+function staticLayer(el){
+  el.width=W*3;el.height=H*3;
+  const g=el.getContext('2d');g.scale(3,3);
+  return g;
+}
+function ground(){
+  const g=staticLayer(background),{nx,ny,field,dx}=sim;
+  const show=$('gradient').checked&&$('cue').value!=='none'&&sim.strength>0;
+  $('scale').hidden=!show;
+  g.fillStyle='#091e31';g.fillRect(0,0,W,H);
+  if(show){
+    heat.width=nx;heat.height=ny;
+    const h=heat.getContext('2d'),im=h.createImageData(nx,ny);
+    for(let j=0;j<field.length;j++){
+      const p=4*j,v=Math.sqrt(range(field[j],0,1));
+      im.data[p]=9+102*v*v;
+      im.data[p+1]=30+182*v;
+      im.data[p+2]=49+182*v;
+      im.data[p+3]=255;
+    }
+    h.putImageData(im,0,0);
+    g.imageSmoothingEnabled=true;
+    g.drawImage(heat,0,0,nx*dx,ny*dx);
+  }
+  // A dim registration grid is separate from the concentration layer.
+  g.lineWidth=.4;g.strokeStyle='rgba(177,227,248,.09)';g.beginPath();
+  for(let x=0;x<W;x+=50){g.moveTo(x,0);g.lineTo(x,H)}
+  for(let y=0;y<H;y+=50){g.moveTo(0,y);g.lineTo(W,y)}
+  g.stroke();
+  for(let x=50;x<W;x+=50)for(let y=50;y<H;y+=50)dot(g,x,y,.65,'#c3edf841');
+}
+function walls(){
+  const g=staticLayer(barrier),{nx,ny,dx,walls}=sim;
+  const blocked=(x,y)=>x>=0&&x<nx&&y>=0&&y<ny&&walls[y*nx+x];
+  const fill=g.createLinearGradient(0,0,W,H);fill.addColorStop(0,'#42516c');fill.addColorStop(1,'#233851');
+  g.fillStyle=fill;g.beginPath();
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)if(blocked(x,y)){
+    const a=x*dx,b=y*dx;
+    g.fillRect(a,b,dx,dx);
+    if(!blocked(x-1,y)){g.moveTo(a,b);g.lineTo(a,b+dx)}
+    if(!blocked(x+1,y)){g.moveTo(a+dx,b);g.lineTo(a+dx,b+dx)}
+    if(!blocked(x,y-1)){g.moveTo(a,b);g.lineTo(a+dx,b)}
+    if(!blocked(x,y+1)){g.moveTo(a,b+dx);g.lineTo(a+dx,b+dx)}
+  }
+  g.lineCap='round';g.lineWidth=2.6;g.strokeStyle='#0f243bb0';g.stroke();
+  g.lineWidth=.9;g.strokeStyle='#96b1cc';g.stroke();
+}
+function cell(c,index){
+  const g=view,profile=c.profile,color=colors[profile],r=c.r;
+  const phase=index*2.398+.27,theta=sim.time*.065+phase;
+  const branches=profile==='Micro3'?6:profile==='Micro2'?7:8;
+  const speed=Math.hypot(c.vx,c.vy),heading=Math.atan2(c.vy,c.vx);
+  const reach=profile==='Micro3'?.66:profile==='Micro2'?.89:1;
+  g.save();g.translate(c.x,c.y);
+  glow(g,0,0,r*3.1,color+'30',color+'00');
+  g.lineCap='round';g.lineJoin='round';
+  for(let j=0;j<branches;j++){
+    const k=phase+j*10.4,a=phase+tau*j/branches+.14*Math.sin(k)+.08*Math.sin(theta+j);
+    const lead=.18*Math.cos(a-heading)*Math.min(speed,1);
+    const len=r+reach*(6.8+1.8*Math.cos(7*k)+.5*Math.sin(theta+j))*(1+lead);
+    const bend=.23*Math.sin(2*k+theta*.5);
+    g.save();g.rotate(a);g.strokeStyle=color;g.lineWidth=1.05;
+    g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(len*.55,bend*len,len,0);g.stroke();
+    g.lineWidth=.65;g.beginPath();
+    g.moveTo(len*.61,.47*bend*len);
+    g.quadraticCurveTo(len*.74,(bend+.17)*len,len*.93,(bend+.29)*len);
+    if(j%2===0){g.moveTo(len*.79,.35*bend*len);g.lineTo(len*1.04,(bend-.24)*len)}
+    g.stroke();dot(g,len,0,.68,color);g.restore();
+  }
+  // Decorative processes follow the simulated center. Only the soma affects motion.
+  g.beginPath();
+  for(let j=0;j<24;j++){
+    const a=tau*j/24,rho=r*(1+.081*Math.sin(3*a+phase)+.048*Math.cos(5*a+phase));
+    const x=rho*Math.cos(a),y=rho*Math.sin(a);
+    if(!j)g.moveTo(x,y);else g.lineTo(x,y);
+  }
+  g.closePath();g.fillStyle=color;g.fill();g.strokeStyle='#f4ffffb5';g.lineWidth=.6;g.stroke();
+  dot(g,-r*.1,r*.05,r*.53,'#11233cb5');dot(g,-r*.22,-r*.13,r*.16,'#ceffffc9');
+  g.restore();
+}
+function draw(){
+  const g=view;
+  g.setTransform(field.width/W,0,0,field.height/H,0,0);
+  g.drawImage(background,0,0,W,H);
+  const {x,y}=sim.target,R=metrics.contactRadius;
+  glow(g,x,y,R,'#ff745e73','#ff745e00');
+  if($('trails').checked){
+    g.lineWidth=1.3;g.lineCap='round';g.lineJoin='round';
+    trails.forEach((points,j)=>{
+      if(points.length<2)return;
+      g.strokeStyle=colors[sim.cells[j].profile];
+      for(let p=0;p<4;p++){
+        const start=Math.floor((points.length-1)*p/4),end=Math.floor((points.length-1)*(p+1)/4);
+        g.globalAlpha=.16+.15*p;g.beginPath();g.moveTo(...points[start]);
+        for(let i=start+1;i<=end;i++)g.lineTo(...points[i]);
+        g.stroke();
+      }
+    });
+    g.globalAlpha=1;
+  }
+  sim.cells.forEach(cell);
+  g.drawImage(barrier,0,0,W,H);
+  g.strokeStyle='#ffc1aa';g.lineWidth=1.1;g.setLineDash([3,3]);g.beginPath();g.arc(x,y,R,0,tau);g.stroke();g.setLineDash([]);
+  dot(g,x,y,6.6,'#f66c58');g.strokeStyle='#ffebdc';g.lineWidth=1;g.stroke();
+  dot(g,x,y,2.55,'#fff5db');
+  g.fillStyle='#071729b0';g.fillRect(8,H-30,66,24);
+  g.fillStyle='#f0faff';g.textAlign='center';g.font='600 9px system-ui';g.fillText('50 µm',41,H-17);
+  g.strokeStyle='#ecfaff';g.lineWidth=1.35;g.beginPath();g.moveTo(16,H-14);g.lineTo(16,H-10);g.lineTo(66,H-10);g.lineTo(66,H-14);g.stroke();
+}
+const horizon=150,dt=.25;
+function graph(){
+  const box=chart.getBoundingClientRect(),w=box.width,h=box.height;
+  if(!w||!h)return;
+  const g=plot,x=t=>32+(w-55)*t/horizon,y=v=>h-21-(h-32)*v;
+  g.setTransform(chart.width/w,0,0,chart.height/h,0,0);
+  g.clearRect(0,0,w,h);g.font='11px system-ui';g.fillStyle='#526c7c';
+  g.lineWidth=1;g.strokeStyle='#dae5e9';g.textAlign='right';
+  for(const pct of [0,50,100]){
+    const z=y(pct/100);
+    g.beginPath();g.moveTo(x(0),z);g.lineTo(x(horizon),z);g.stroke();
+    g.fillText(pct,24,z+3.5);
+  }
+  for(let j=0;j<=150;j+=w>330?30:50){
+    g.textAlign='center';g.fillText(j===150?'150 min':String(j),x(j),h-4);
+  }
+  g.beginPath();g.moveTo(x(0),y(history[0][1]));
+  for(let j=1;j<history.length;j++){
+    const [time,value]=history[j];
+    g.lineTo(x(time),y(history[j-1][1]));g.lineTo(x(time),y(value));
+  }
+  const [time,value]=history[history.length-1];
+  g.lineJoin='round';g.strokeStyle='#007664';g.lineWidth=2.1;g.stroke();
+  g.lineTo(x(time),y(0));g.lineTo(x(0),y(0));g.fillStyle='rgba(0,130,111,.10)';g.fill();
+  dot(g,x(time),y(value),3.5,'#007664');
+}
+function record(){
+  metrics=sim.metrics();
+  const f=metrics.arrived/metrics.count;
+  if(history.length>1&&history[history.length-2][1]===f)history.pop();
+  history.push([metrics.time,f]);
+  sim.cells.forEach((c,i)=>{
+    const q=trails[i];q.push([c.x,c.y]);if(q.length>121)q.shift();
+  });
+}
+function refresh(){
+  draw();graph();
+  const m=metrics;
+  $('clock').textContent=m.time.toFixed(1)+' / '+horizon+' min';
+  $('count').textContent=m.arrived+' / '+m.count;
+  $('percent').textContent=(100*m.arrived/m.count).toFixed(1)+'% of cells';
+  $('first').textContent=m.firstArrival===null?'—':Number(m.firstArrival.toFixed(2))+' min';
+  $('near').textContent=m.near+' in reach now';
+  const values=[0,0,0];
+  for(const cell of sim.cells)if(cell.arrived)values[+cell.profile.slice(-1)-1]++;
+  const summary=counts.map((n,j)=>n?'<span class="key"><i class="dot '+('abc'[j])+'"></i>Micro'+(j+1)+' · '+values[j]+'/'+n+'</span>':'').join('');
+  const box=$('returns');
+  if(box.dataset.summary!==summary){box.innerHTML=summary;box.dataset.summary=summary}
+}
+function message(msg,bad=false){
+  clearTimeout(hintReset);
+  $('hint').textContent=msg;$('hint').classList.toggle('alert',bad);
+  hintReset=setTimeout(()=>{$('hint').textContent='Click the tissue to move the source.';$('hint').classList.toggle('alert',false)},4000);
+}
+function setPaused(value){
+  paused=value;last=0;carry=0;
+  const done=sim.time>=horizon;
+  $('status').textContent=done?'Complete':paused?'Paused':'Running';
+  $('status').classList.toggle('idle',paused||done);
+  $('play').textContent=done?'Replay':paused?'Resume':'Pause';
+}
+function fresh(){
+  trails=sim.cells.map(()=>[]);history=[];record();ground();
+  setPaused(paused);refresh();
+}
+function refreshCounts(){
+  const size=+$('size').value;
+  $('total').textContent=size+' cells';
+  counts.forEach((count,j)=>{
+    const control=$('n'+(j+1));control.max=size;control.value=count;
+    $('c'+(j+1)).textContent=count;
+  });
+}
+function mixCounts(){
+  const size=+$('size').value,name=$('mix').value;
+  const weights={mixed:[1,1,1],1:[1,0,0],2:[0,1,0],3:[0,0,1],mostly:[1,1,6],custom:counts}[name];
+  const raw=weights.map(x=>x*size/weights.reduce((a,b)=>a+b,0));
+  counts=raw.map(x=>Math.floor(x));
+  const order=[0,1,2].sort((a,b)=>(raw[b]-counts[b])-(raw[a]-counts[a]));
+  const extra=size-counts.reduce((a,b)=>a+b,0);
+  for(let j=0;j<extra;j++)counts[order[j]]++;
+  refreshCounts();
+}
+function tune(j){
+  const size=+$('size').value,a=(j+1)%3,b=(j+2)%3;
+  const n=+$('n'+(j+1)).value,others=counts[a]+counts[b];
+  counts[j]=n;counts[a]=Math.round((size-n)*(others?counts[a]/others:.5));
+  counts[b]=size-counts[a]-n;
+  $('mix').value='custom';refreshCounts();
+}
+function profiles(){
+  const names=[],left=counts.slice();
+  while(left.some(Boolean))for(let i=0;i<3;i++)if(left[i]){
+    left[i]--;names.push('Micro'+(i+1));
+  }
+  return names;
+}
+function restart(force=false){
+  clearTimeout(hintReset);
+  $('hint').textContent='Click the tissue to move the source.';
+  $('hint').classList.remove('alert');
+  if(force||(sim&&sim.time>=horizon))paused=false;
+  const names=profiles(),cue=$('cue').value;
+  const seed=range(Math.round(+$('seed').value||1),1,999999);
+  $('seed').value=seed;
+  const opts={map:geometry==='porous'?'sponge':geometry,profile:'heterogeneous',
+    profiles:names,seed,count:names.length,strength:+$('strength').value,cue,
+    ccl2Responsive:$('cclSwitch').checked};
+  $('chemOption').hidden=cue!=='CCL2'&&cue!=='mixed';
+  for(const name of shapes)$(name).setAttribute('aria-pressed',String(name===geometry));
+  $('gain').textContent=opts.strength.toFixed(1)+'×';
+  $('strength').disabled=cue==='none';
+  const l=GroupSim.params.length;
+  $('cueInfo').textContent=cue==='none'?'Random exploration with no directional cue.':
+    cue==='mixed'?'ATP, CCL2 and CX3CL1 in equal proportions.':'Assumed diffusion length of '+l[cue]+' µm.';
+  sim=new GroupSim(opts);
+  if(mouseSource&&!sim.setTarget(...mouseSource)){
+    mouseSource=null;message('The new layout blocks that point. Source reset.',true);
+  }
+  walls();fresh();
+}
+function defaults(){
+  mouseSource=null;geometry='porous';
+  $('size').value=18;$('mix').value='mixed';$('seed').value=42;
+  $('strength').value=1;$('speed').value=1;$('cue').value='ATP';
+  $('gradient').checked=true;$('trails').checked=true;$('cclSwitch').checked=true;
+  mixCounts();restart(true);
+}
+function frame(now){
+  if(!paused&&!document.hidden){
+    if(last)carry+=Math.min(250,now-last)*.006*(+$('speed').value);
+    last=now;
+    let moved=false;
+    while(carry>=dt&&sim.time<horizon){
+      sim.step(dt);record();carry-=dt;moved=true;
+    }
+    if(moved)refresh();
+    if(sim.time>=horizon)setPaused(true);
+  }
+  requestAnimationFrame(frame);
+}
+for(const name of shapes)$(name).onclick=()=>{if(geometry!==name){geometry=name;restart()}};
+for(let j=0;j<3;j++){
+  $('n'+(j+1)).oninput=()=>tune(j);
+  $('n'+(j+1)).onchange=()=>restart();
+}
+$('size').oninput=mixCounts;
+$('size').onchange=()=>restart();
+$('strength').oninput=()=>$('gain').textContent=(+$('strength').value).toFixed(1)+'×';
+$('strength').onchange=()=>restart();
+$('seed').onchange=()=>restart();
+$('seed').onkeydown=e=>{if(e.key==='Enter')$('seed').blur()};
+$('mix').onchange=()=>{mixCounts();restart()};
+$('cue').onchange=()=>restart();
+$('cclSwitch').onchange=()=>restart();
+$('random').onclick=()=>{$('seed').value=1+Math.floor(Math.random()*999999);restart()};
+$('play').onclick=()=>{if(sim.time>=horizon)restart(true);else setPaused(!paused)};
+$('reset').onclick=()=>restart(true);
+$('defaults').onclick=defaults;
+$('gradient').onchange=()=>{ground();draw()};
+$('trails').onchange=draw;
+field.onclick=e=>{
+  const b=field.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;
+  const finished=sim.time>=horizon;
+  if(!sim.setTarget(x,y)){message('Choose open tissue outside the obstacles.',true);return}
+  mouseSource=[x,y];if(finished)paused=false;
+  fresh();message('Source moved. Recruitment restarted at the new point.');
+};
+function resize(){fit(field);fit(chart);if(sim)refresh()}
+window.addEventListener('resize',resize);
+document.addEventListener('visibilitychange',()=>{last=0});
+if(typeof ResizeObserver!=='undefined'){
+  const watch=new ResizeObserver(resize);watch.observe(field);watch.observe(chart);
+}
+const params=GroupSim.params;
+$('notes').innerHTML='<table style="text-align:left;border-spacing:12px 4px"><thead><tr><th>Profile</th><th>Speed limit (µm/min)</th><th>ATP</th><th>CCL2</th><th>CX3CL1</th></tr></thead><tbody>'+
+  Object.keys(colors).map(k=>'<tr><th>'+k+'</th><td>'+params.speed[k]+'</td>'+params.gain[k].map(v=>'<td>'+v.toFixed(2)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+resize();defaults();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

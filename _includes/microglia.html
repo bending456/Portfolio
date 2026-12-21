@@ -6,6 +6,7 @@
    <p class="intro">Can a microglial branch take the lead without being given priority? Follow a simulated cell toward an ATP source, then compare how different rules for P2Y12 receptor recycling change its behavior.</p>
    <div class="actions">
     <a class="btn" href="demos/P2Y12_demo.html"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Launch P2Y12 replay</a>
+    <a class="textlink" href="demos/obstacle-groups/">Run group simulation →</a>
     <a class="textlink" href="#studies">Papers &amp; code ↓</a>
    </div>
   </div>
@@ -34,6 +35,7 @@
 <nav aria-label="Microglia page" class="jump">
  <div class="wrap">
   <a href="#studies">Manuscripts &amp; code</a>
+  <a href="#groups">Group migration</a>
   <a href="#processes">Process dynamics</a>
   <a href="#tissue">Tissue scenarios</a>
   <a href="#related">Related work</a>
@@ -102,9 +104,17 @@
  <section class="wrap section collection">
   <div class="between">
    <div><p class="overline">Interactive collection</p><h2>Simulation library</h2></div>
-   <a class="btn line" href="files/Simulation_demos.zip" download>All 12 demos · ZIP <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+   <a class="btn line" href="files/Simulation_demos.zip" download>All 13 demos · ZIP <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
   </div>
-  <p>Open a replay to explore saved simulation results. To use the collection offline, extract the ZIP and open <strong>index.html</strong>.</p>
+  <p>Run the group simulation in your browser or explore 12 recorded simulations. To use the collection offline, extract the ZIP and open <strong>index.html</strong>.</p>
+  <div class="group" id="groups">
+   <h3>Group migration <small>01</small></h3>
+   <div class="demo-grid"><a class="demo featured" style="grid-column:1/-1" href="demos/obstacle-groups/">
+    <strong>Can microglia navigate around obstacles to reach an injury?</strong>
+    <p>Move the injury and watch a group follow ATP, CCL2 or CX3CL1 gradients through open space, porous tissue or a maze. Adjust the proportions of Micro1, Micro2 and Micro3 cells and compare 2,688 simulated runs. The layouts and cell responses are hypothetical.</p>
+    <span>Run simulation <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>53 KB</small></span>
+   </a></div>
+  </div>
   <div class="group" id="processes">
    <h3>Process dynamics <small>07</small></h3>
    <div class="demo-grid"><a class="demo featured" href="demos/P2Y12_demo.html"><strong>P2Y12 receptor recycling</strong><p>Compare the same cell under two receptor return rules. Change the dose, starting distance or cell, and export the time course.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>3.0 MB</small></span></a>
