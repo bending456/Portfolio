@@ -13,9 +13,9 @@ I use computer models to study how molecules assemble, how cells sense chemical 
 
 ## Independent research in Microglia Simulation
 
-Can a single microglial process take the lead without an assigned advantage? Two modeling studies compare receptor redistribution, local signaling and the resources shared by growing branches.
+Can a single microglial process take the lead without an assigned advantage? Two modeling studies compare receptor redistribution, local signaling and the resources shared by growing branches. A newer exploratory model follows ATP from its receptors and calcium to the movement of whole groups of cells.
 
-[Read the manuscripts and browse the code](/Portfolio/microglia/#studies) · [Explore the replays](/Portfolio/microglia/#processes)
+[Read the manuscripts and browse the code](/Portfolio/microglia/#studies) · [Explore the simulations](/Portfolio/microglia/#groups)
 
 ---
 
