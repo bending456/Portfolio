@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATP receptors and calcium · Byeong Jae Chun</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--ink:#152f41;--sub:#4f6475;--line:#d5e0e5;--green:#006f61;--a:#007d6a;--b:#c2571a;--night:#0b2233}
+body{margin:0;background:#f2f6f7;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+header,main{max-width:1160px;margin:auto;padding-inline:clamp(14px,2.6vw,32px)}
+header{display:flex;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;padding-block:20px 14px;font-size:14px;color:var(--sub)}
+header a{font-weight:650;text-decoration:none}header a:hover{text-decoration:underline}
+main{border-top:1px solid var(--line);padding-block:20px 48px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,3vw,37px);line-height:1.14;letter-spacing:-.03em;font-weight:690;max-width:26em;text-wrap:balance}
+h2{font-size:19px;line-height:1.3;letter-spacing:-.015em;font-weight:660}
+p{color:var(--sub);max-width:78ch}p b,li b{color:var(--ink);font-weight:650}
+a{color:var(--green);text-underline-offset:3px}
+.kicker{font-size:13px;font-weight:680;color:var(--green);margin-bottom:6px;max-width:none}
+.lead{font-size:17px;margin-top:9px;text-wrap:pretty}
+.chart{position:relative}
+.tip{position:absolute;z-index:2;pointer-events:none;background:#fff;border:1px solid #aebfc8;border-radius:7px;box-shadow:0 4px 14px #1230421f;padding:6px 10px;font-size:13px;color:var(--sub);white-space:nowrap}.tip b{color:var(--ink)}.tip div{display:flex;gap:7px;align-items:center}.chart .tip svg{width:20px;height:6px;margin:0;flex:none}
+.caveat{display:block;margin-top:12px;padding:9px 13px;background:#fff6e6;border:1px solid #ecd6ae;border-radius:8px;color:#62420f;font-size:14px;max-width:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 17px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-top:18px}
+.bar fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar legend,.lab{float:left;font-size:14px;font-weight:620;color:var(--sub);margin-right:4px;padding:0}
+button,select{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:7px 13px;border:1px solid #b9cad2;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
+button:hover,select:hover{border-color:var(--green);background:#f0faf7}
+[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}[aria-pressed=true]:hover{background:#0c2231}
+:focus-visible{outline:3px solid #e0862b;outline-offset:2px}
+#play{background:var(--green);border-color:var(--green);color:#fff;min-width:82px}#play:hover{background:#00564b}
+.time{display:grid;grid-template-columns:auto auto minmax(120px,1fr) auto;gap:10px 14px;align-items:center;margin-top:12px;position:sticky;top:0;z-index:3;box-shadow:0 4px 14px #12304212}
+.time output{font-weight:680;font-size:17px;min-width:7.4em}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--green);cursor:pointer}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:13px 2px 11px;font-size:14px;color:var(--sub);align-items:center}
+.key span{display:inline-flex;gap:7px;align-items:center}
+.key i{width:13px;height:13px;border-radius:50%;flex:none;border:1.5px solid #17384a}
+.key i.ramp{width:74px;height:11px;border-radius:3px;border:0}
+.key i.wall{width:5px;height:15px;border-radius:2px;border:0}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.panel{border-top:4px solid var(--a);padding:13px 14px 14px}.panel+.panel{border-top-color:var(--b)}
+.panel>p{font-size:14px;min-height:3em}.panel>p.sub{min-height:0}
+canvas{display:block;width:100%;border-radius:8px;margin-top:9px;background:var(--night)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.stats div{font-size:13px;color:var(--sub);line-height:1.35;display:flex;flex-direction:column;justify-content:space-between}
+.stats b{white-space:nowrap;display:block;font-size:20px;color:var(--ink);font-weight:660;line-height:1.3}
+.sub{font-size:14px;font-weight:640;color:var(--ink);margin-top:14px}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.charts.one{grid-template-columns:1fr}
+.chart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;margin-top:4px}
+.chart text{font:13px system-ui,-apple-system,"Segoe UI",Arial,sans-serif;fill:#566b7a}
+.now{display:flex;flex-wrap:wrap;gap:3px 16px;font-size:14px;color:var(--sub);margin-top:6px;min-height:1.5em}
+.now span{display:inline-flex;gap:7px;align-items:center}.now b{color:var(--ink)}
+.now svg{width:22px;height:6px;margin:0;flex:none}
+.findings{margin-top:30px}.findings h2{font-size:23px;margin-bottom:8px}
+.findings p+p{margin-top:.8em}
+.scroll{overflow-x:auto;margin:18px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;background:#fff;border:1px solid var(--line)}
+caption{text-align:left;font-size:14px;color:var(--sub);padding-bottom:8px}
+th,td{text-align:left;padding:10px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:13px;color:var(--sub);font-weight:640}tbody th{font-weight:640}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+summary{font-weight:660;cursor:pointer;color:var(--green)}
+details p,details ul{margin-top:10px;font-size:15px}li{color:var(--sub);margin:.3em 0;max-width:78ch}details ul{padding-left:20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:760px){
+.pair .stats b{font-size:17px}
+.pair,.charts{grid-template-columns:minmax(0,1fr)}.panel>p{min-height:0}
+.time{grid-template-columns:auto 1fr auto;padding:9px 11px}.time input{grid-area:2/1/3/-1}.time output{min-width:0}
+.scroll table{font-size:14px}.scroll thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.scroll tr{display:block;padding:9px 0;border-bottom:1px solid var(--line)}.scroll tbody th,.scroll td{display:flex;justify-content:space-between;gap:14px;border:0;padding:4px 12px;text-align:right}
+.scroll tbody th{text-align:left}.scroll td::before{content:attr(data-l);color:var(--sub);text-align:left}
+}
+@media print{.bar,.time{display:none}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><a href="https://bending456.github.io/Portfolio/microglia/">← Microglia research</a><span>Byeong Jae Chun, PhD &nbsp;/&nbsp; Interactive model</span></header>
+<main>
+<p class="kicker">From calcium to migration</p>
+<h1>How do microglia turn ATP into a calcium signal?</h1>
+<p class="lead">Set an ATP pulse, block a receptor, and watch calcium respond. The model solves its equations in your browser.</p>
+<p class="caveat"><b>Exploratory model.</b> Most receptor targets and all the calcium targets are placeholders. Use it to see how the parts interact, not to predict a measured response.</p>
+<div class="card" style="margin-top:18px">
+<div class="dose"><label for="dose">ATP during the pulse <output id="dosev" for="dose"></output></label><input id="dose" autocomplete="off" type="range" min="-1" max="3.5" step=".05" value="2">
+<div class="pre"><button type="button" data-dose="1">1 µM</button><button type="button" data-dose="10">10 µM</button><button type="button" data-dose="100">100 µM</button><button type="button" data-dose="1000">1 mM</button></div>
+<label>Pulse length <select id="len" autocomplete="off"><option value="5">5 s</option><option value="10">10 s</option><option value="30" selected>30 s</option><option value="60">60 s</option></select></label>
+<label>Pulses <select id="count" autocomplete="off"><option>1</option><option>2</option><option>3</option></select></label></div>
+<div class="bar" style="margin-top:14px"><fieldset><legend>Block</legend><button type="button" data-sw="w_p2x4" aria-pressed="false">P2X4</button><button type="button" data-sw="w_p2x7" aria-pressed="false">P2X7</button><button type="button" data-sw="w_p2y" aria-pressed="false">P2Y</button></fieldset><fieldset><legend>Remove</legend><button type="button" data-sw="ext_ca" aria-pressed="false">Outside calcium</button><button type="button" data-sw="serca_block" aria-pressed="false">ER store refilling</button></fieldset><button type="button" id="clear">Reset cell</button></div></div>
+<div class="card stats four" id="stats" style="margin-top:14px"></div>
+<div class="live"><div class="charts"><section class="card chart"><h2>Calcium in the cell</h2><div class="now" id="can"></div><div id="ca"></div></section>
+<section class="card chart"><h2>Where the calcium comes from (µM/s)</h2><div class="now" id="fln"></div><div id="fl"></div></section></div>
+<div class="card time"><button type="button" id="play">Play</button><output id="clock" for="t" aria-live="off"></output><input id="t" autocomplete="off" type="range" min="0" max="120" step=".1" value="8" aria-label="Time in seconds"><span></span></div>
+<div class="three"><article class="card chart"><h2>P2X4 <small id="P4b" hidden>Blocked</small></h2><p>A channel that opens fast, then shuts down while ATP stays.</p><div id="P4"></div></article><article class="card chart"><h2>P2X7 <small id="P7b" hidden>Blocked</small></h2><p>A channel that needs far more ATP. While ATP stays, channels turn sensitized and let in three times more current.</p><div id="P7"></div></article><article class="card chart"><h2>P2Y <small id="PYb" hidden>Blocked</small></h2><p>A receptor that releases calcium from the cell’s own store.</p><div id="PY"></div></article></div>
+<div class="key"><span><i style="background:#90a3af"></i>Closed or free</span><span><i style="background:#007d6a"></i>Open or active</span><span><i style="background:#c2571a"></i>Desensitized</span><span>Shaded bands mark ATP. Each circle fills with the share of receptors in that state. The numbers in state names count bound ATP. Click a time chart to move to that time.</span></div></div>
+<div class="charts"><section class="card chart"><h2>P2X4 answers to little ATP, P2X7 only to a lot</h2><p style="font-size:14px;margin-top:4px">Peak current during a 2-second ATP pulse, starting from rest. Click the chart to set ATP.</p><div class="now" id="drn"></div><div id="dr"></div></section>
+<section class="card try"><h2>What to try</h2>
+<p><b>Raise ATP from 100 µM to 1 mM.</b> P2X7 barely opens at 100 µM. At 1 mM most of it opens, and calcium ends a 30-second pulse near 350 nM instead of 160.</p>
+<p><b>Give three pulses of 1 mM.</b> P2X4 desensitizes, so far fewer channels open after the first pulse. P2X7 sensitizes and lets in more calcium each time.</p>
+<p><b>Remove outside calcium at 100 µM.</b> The peak falls from about 700 to 410 nM. The ER store supplies what remains.</p>
+<p>The model was tuned to estimated calcium levels, so these numbers show its behavior, not measurements.</p></section></div>
+<style>#fln{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.dose{display:grid;grid-template-columns:minmax(180px,1.5fr) auto auto auto;gap:4px 18px;align-items:end;font-size:14px;font-weight:620;color:var(--sub)}.dose>label:first-child{grid-column:1;grid-row:1}.dose #dose{grid-column:1;grid-row:2}.dose output{font-size:19px;color:var(--ink);font-weight:680;margin-left:6px}.pre{grid-column:2;grid-row:2;display:flex;gap:6px;flex-wrap:wrap}.dose select{display:block;margin-top:3px}.dose>label:not(:first-child){grid-row:1/3}.four{grid-template-columns:repeat(4,minmax(0,1fr))}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}.three p{font-size:14px;min-height:3em}.three small{font-size:13px;color:#8d3b12;font-weight:650;margin-left:6px}.three [hidden]{display:none}.try p{font-size:15px;margin-top:11px}@media(max-width:980px){.dose{grid-template-columns:1fr 1fr}.dose>label:first-child,.dose #dose,.pre{grid-column:1/-1;grid-row:auto}.dose>label:not(:first-child){grid-row:auto}}@media(max-width:860px){.three{grid-template-columns:1fr}.three p{min-height:0}.three article>div{max-width:400px;margin:auto}.four{grid-template-columns:1fr 1fr}}</style>
+<section class="findings">
+<p>In this fit, P2X4 reaches half of its largest current at <b id="ec4"></b> and P2X7 at <b id="ec7"></b>, measured with 2-second pulses. Published P2X4 values vary: about 1 to 6 µM when the channel is expressed in other cells (<a href="https://doi.org/10.1038/sj.bjp.0703059">Jones et al., 2000</a>), and 33 µM in an activated microglial cell line (<a href="https://doi.org/10.1085/jgp.200910336">Toulmé et al., 2010</a>).</p>
+</section>
+<details><summary>Model, sources and limits</summary>
+<p><b>Receptors.</b> P2X4 has 10 states and P2X7 has 12. Each binds up to three ATP molecules. In both, every loop of states obeys detailed balance, so ATP binding alone drives P2X7 sensitization. P2Y has four states and stands for all the P2Y receptors that signal through Gq.</p>
+<p><b>Calcium.</b> P2X4 and P2X7 let calcium in from outside. P2Y acts through IP3 to open the ER store, using the Li–Rinzel description of the IP3 receptor. Pumps clear calcium, and refill channels open when the store runs low.</p>
+<p><b>Sources.</b> The P2X4 dose ratio, a third as much current at 10 µM as at 100 µM, is a prediction of our earlier model (<a href="https://doi.org/10.1113/JP277377">Chun et al., 2019</a>), which was fitted to recordings at 100 µM (<a href="https://doi.org/10.1074/jbc.M111.329334">Toulmé and Khakh, 2012</a>). The slow growth of the P2X7 current and the threefold step in its conductance follow the model of <a href="https://doi.org/10.1523/JNEUROSCI.2390-10.2010">Yan et al., 2010</a>, built for rat P2X7. The amount of growth is an estimate, as are most other kinetic targets.</p>
+<p><b>Numerics.</b> Receptor states advance by matrix exponentials every 5 ms and calcium by a fourth-order Runge–Kutta step of 10 ms. Across 14 test protocols, calcium peaks matched the original Python solver within 0.1%.</p>
+<p><b>Limits.</b> The cell has one well-mixed compartment. Its membrane is held at −60 mV, as in a voltage clamp. A free cell would depolarize and let in less calcium. P2Y12, which guides movement, is absent here and appears in the migration demos. Removing “ER store refilling” blocks the ER pump from 5 minutes before ATP, as thapsigargin does, so calcium starts higher. Outside calcium is removed 35 seconds before ATP.</p></details>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,f)=>a+(b-a)*f;
+// Signed whole number, rounded before the sign is chosen.
+const sgn=(v,plus='')=>{const r=Math.round(v);return (r<0?'−':r>0?plus:'')+Math.abs(r)},dec=(v,n)=>{const r=+v.toFixed(n);return (r<0?'−':'')+Math.abs(r).toFixed(n)};
+const SER=[{color:'#007d6a',dash:''},{color:'#c2571a',dash:'7 4'}];
+// Line chart in SVG. o: {x:[],series:[{name,y,color,dash}],xmax,ymin,ymax,yticks,xticks,yfmt,xlabel,ylabel,log,pick}
+function lineChart(el,o){
+ const W=Math.round(clamp(el.clientWidth||540,280,720)),H=o.height||214,L=o.left||46,R=14,T=12,B=40,xmin=o.xmin||0;
+ const sx=v=>L+(v-xmin)/(o.xmax-xmin)*(W-L-R),yv=o.log?v=>Math.log10(Math.max(v,o.ymin)):v=>v;
+ const sy=v=>T+(yv(o.ymax)-yv(clamp(v,o.ymin,o.ymax)))/(yv(o.ymax)-yv(o.ymin))*(H-T-B);
+ let g='';
+ for(const v of o.yticks)g+=`<path d="M${L} ${sy(v).toFixed(1)}H${W-R}" stroke="${v===0&&o.ymin<0?'#91a5b0':'#dfe7eb'}"/><text x="${L-7}" y="${(sy(v)+4.5).toFixed(1)}" text-anchor="end">${esc(o.yfmt?o.yfmt(v):v)}</text>`;
+ for(const q of o.xticks){const [v,l]=Array.isArray(q)?q:[q,q];g+=`<text x="${sx(v).toFixed(1)}" y="${H-B+19}" text-anchor="middle">${esc(l)}</text>`}
+ g+=`<text x="${(L+W-R)/2}" y="${H-3}" text-anchor="middle">${esc(o.xlabel)}</text>`;
+ for(const b of o.bands||[])g+=`<rect x="${sx(b[0])}" y="${T}" width="${Math.max(1,sx(Math.min(b[1],o.xmax))-sx(b[0]))}" height="${H-T-B}" fill="#f5b04a" opacity=".17"/>`;
+ for(const s of o.series){let d='',pen=false;s.y.forEach((v,i)=>{if(v==null||!isFinite(v)){pen=false;return}d+=(pen?'L':'M')+sx((s.x||o.x)[i]).toFixed(1)+' '+sy(v).toFixed(1);pen=true});
+  g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" ${s.dash?`stroke-dasharray="${s.dash}"`:''}/>`}
+ g+=o.extra?o.extra(sx,sy):'';
+ if(!o.nocur)g+=`<path class="cur" d="M0 ${T}V${H-B}" stroke="#2b4557" stroke-width="1.3"/>`;
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${esc(o.aria)}">${g}<rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent"/></svg>`;
+ const svg=el.firstChild,cur=svg.querySelector('.cur');
+ const at=e=>{const b=svg.getBoundingClientRect();return clamp(xmin+((e.clientX-b.left)/b.width*W-L)/(W-L-R)*(o.xmax-xmin),xmin,o.xmax)};
+ if(o.pick){ // A finger that scrolls past must not change anything: touch acts on a tap or a sideways drag.
+  let x0=0;const mouse=e=>e.pointerType==='mouse';svg.style.cursor='crosshair';
+  svg.addEventListener('pointerdown',e=>{x0=e.clientX;if(mouse(e))o.pick(at(e))});svg.addEventListener('click',e=>o.pick(at(e)));
+  svg.addEventListener('pointermove',e=>{if(e.buttons&&(mouse(e)||Math.abs(e.clientX-x0)>10))o.pick(at(e))})}
+ hover(el,svg,o,at,sx,T,H-B);
+ return {set(x){cur&&cur.setAttribute('transform',`translate(${sx(x).toFixed(1)} 0)`)},sx,sy,svg};
+}
+const stroke=s=>`<svg viewBox="0 0 22 6" aria-hidden="true"><path d="M0 3H22" stroke="${s.color}" stroke-width="3" ${s.dash?`stroke-dasharray="${s.dash}"`:''}/></svg>`;
+function nowRow(el,items){el.innerHTML=items.map(([s,label,val])=>`<span>${s?stroke(s):''}${esc(label)} <b>${esc(val)}</b></span>`).join('')}
+// Hover readout: values of every series at the pointer.
+function hover(el,svg,o,at,sx,y0,y1){
+ const S=o.series.filter(s=>s.name);if(!S.length)return;
+ const tip=document.createElement('div');tip.className='tip';tip.hidden=true;el.append(tip);
+ const ln=document.createElementNS('http://www.w3.org/2000/svg','path');ln.setAttribute('stroke','#8ea1ad');ln.setAttribute('visibility','hidden');svg.insertBefore(ln,svg.lastChild);
+ const f=o.vfmt||o.yfmt||(v=>v);
+ svg.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const x=at(e),X=S[0].x||o.x;let i=0;for(let k=1;k<X.length;k++)if(Math.abs(X[k]-x)<Math.abs(X[i]-x))i=k;
+  ln.setAttribute('d',`M${sx(X[i]).toFixed(1)} ${y0}V${y1}`);ln.setAttribute('visibility','visible');
+  tip.innerHTML=`<div>${esc(o.xfmt?o.xfmt(X[i]):X[i])}</div>`+S.map(s=>{const A=s.x||o.x;let k=i;if(s.x&&s.x!==X){k=0;for(let q=1;q<A.length;q++)if(Math.abs(A[q]-X[i])<Math.abs(A[k]-X[i]))k=q}return `<div>${stroke(s)}<b>${esc(f(s.y[k]))}</b> ${esc(s.name)}</div>`}).join('');
+  tip.hidden=false;const b=el.parentNode.getBoundingClientRect(),w=tip.offsetWidth,l=e.clientX-b.left+14;tip.style.left=Math.max(6,l+w>b.width-6?l-w-28:l)+'px';tip.style.top=(e.clientY-b.top-20)+'px'});
+ svg.addEventListener('pointerleave',()=>{tip.hidden=true;ln.setAttribute('visibility','hidden')});
+}
+// P2X4, P2X7 and Gq-coupled P2Y receptors driving a whole-cell calcium model.
+// Receptor states follow dP/dt = P Q(A), Q = Q0 + A Q1, and are stepped with a matrix exponential.
+// Calcium, IP3 and ER variables use fourth-order Runge-Kutta. Units: s, uM (receptor binding in M).
+const MODEL=(()=>{
+ const F=96485.332,DT=.01,H=DT/2;
+ function channel(states,edges){
+  const n=states.length,Q0=new Float64Array(n*n),Q1=new Float64Array(n*n),ix=Object.fromEntries(states.map((s,i)=>[s,i]));
+  for(const [a,b,kf,kb,lig] of edges){const i=ix[a],j=ix[b];(lig?Q1:Q0)[i*n+j]+=kf;Q0[j*n+i]+=kb}
+  for(const Q of [Q0,Q1])for(let i=0;i<n;i++){let s=0;for(let j=0;j<n;j++)s+=Q[i*n+j];Q[i*n+i]-=s}
+  return {states,ix,n,Q0,Q1};
+ }
+ const gen=(m,A)=>m.Q0.map((v,i)=>v+A*m.Q1[i]);
+ function mul(a,b,n){const c=new Float64Array(n*n);for(let i=0;i<n;i++)for(let k=0;k<n;k++){const v=a[i*n+k];if(v)for(let j=0;j<n;j++)c[i*n+j]+=v*b[k*n+j]}return c}
+ function expm(Q,h,n){ // scaling and squaring with a Taylor series
+  let m=0;for(const v of Q)m=Math.max(m,Math.abs(v)*h);const s=Math.max(0,Math.ceil(Math.log2(m*n+1e-300))+3),f=h/2**s;
+  const X=Q.map(v=>v*f);let E=new Float64Array(n*n),T=new Float64Array(n*n);for(let i=0;i<n;i++)E[i*n+i]=T[i*n+i]=1;
+  for(let k=1;k<=12;k++){T=mul(T,X,n).map(v=>v/k);E=E.map((v,i)=>v+T[i])}
+  for(let k=0;k<s;k++)E=mul(E,E,n);return E;
+ }
+ const vec=(p,M,n)=>{const q=new Float64Array(n);for(let i=0;i<n;i++){const v=p[i];if(v)for(let j=0;j<n;j++)q[j]+=v*M[i*n+j]}return q};
+ function steady(m,A){const n=m.n;let M=expm(gen(m,A),1e3,n);for(let k=0;k<20;k++)M=mul(M,M,n).map((v,i,a)=>v);const p=new Float64Array(n);p[0]=1;const q=vec(p,M,n),s=q.reduce((a,b)=>a+b);return q.map(v=>v/s)}
+ function p2x4(p){
+  const Kc=p.kon/p.koff,E2=p.beta2/p.alpha2,E3=p.beta3/p.alpha3,Ko=Kc*E3/E2,koffo=p.kon_o/Ko,Kd=p.kon_d/p.koff_d,dr2=p.d2*Kd*p.dr3/(Ko*p.d3),rC=p.r*Kc**2*E2*(p.d2/dr2)/Kd**2;
+  const m=channel(['C0','C1','C2','C3','O2','O3','D0','D1','D2','D3'],[['C0','C1',3*p.kon,p.koff,1],['C1','C2',2*p.kon,2*p.koff,1],['C2','C3',p.kon,3*p.koff,1],['C2','O2',p.beta2,p.alpha2],['C3','O3',p.beta3,p.alpha3],['O2','O3',p.kon_o,3*koffo,1],['O2','D2',p.d2,dr2],['O3','D3',p.d3,p.dr3],['D0','D1',3*p.kon_d,p.koff_d,1],['D1','D2',2*p.kon_d,2*p.koff_d,1],['D2','D3',p.kon_d,3*p.koff_d,1],['D0','C0',p.r,rC]]);
+  m.g=new Float64Array(10);m.g[4]=m.g[5]=p.g;m.Pf=p.Pf;return m;
+ }
+ function p2x7(p){
+  const E=[],K={},T={};
+  for(const t of ['N','S']){const kon=p['kon_'+t],koff=p['koff_'+t],b2=p['beta2_'+t],a2=p['alpha2_'+t],b3=p['beta3_'+t],a3=p['alpha3_'+t],Kc=kon/koff,E2=b2/a2,E3=b3/a3,ko=p['kon_o'+t],koffo=ko/(Kc*E3/E2);T[t]={Kc,E2,E3};
+   E.push(['C0_'+t,'C1_'+t,3*kon,koff,1],['C1_'+t,'C2_'+t,2*kon,2*koff,1],['C2_'+t,'C3_'+t,kon,3*koff,1],['C2_'+t,'O2_'+t,b2,a2],['C3_'+t,'O3_'+t,b3,a3],['O2_'+t,'O3_'+t,ko,3*koffo,1])}
+  const R=T.S.Kc/T.N.Kc,Lam={C0:p.Lambda0,C1:p.Lambda0*R,C2:p.Lambda0*R**2,C3:p.Lambda0*R**3};Lam.O2=Lam.C2*T.S.E2/T.N.E2;Lam.O3=Lam.C3*T.S.E3/T.N.E3;
+  for(const x in Lam)E.push([x+'_N',x+'_S',p.lam*Lam[x]**p.phi,p.lam*Lam[x]**(p.phi-1)]);
+  const m=channel(['N','S'].flatMap(t=>['C0','C1','C2','C3','O2','O3'].map(x=>x+'_'+t)),E);
+  m.g=new Float64Array(12);m.g[4]=m.g[5]=p.g_N;m.g[10]=m.g[11]=p.g_S;m.Pf=p.Pf;return m;
+ }
+ function p2y(p){const m=channel(['R','RA','RAd','Rd'],[['R','RA',p.kon,p.koff,1],['RA','RAd',p.des,p.des_r],['Rd','RAd',p.kon_d,p.koff_d,1],['Rd','R',p.rec,p.rec_rev]]);return m}
+ function cell(P){
+  const m4=p2x4(P.P2X4),m7=p2x7(P.P2X7),my=p2y(P.P2Y),r4=steady(m4,0),r7=steady(m7,0),ry=steady(my,0);
+  function run(protocol,sw={},out=.1,tail=0){
+   const c={...P.Ca,...sw},ext=c.ext_ca>0?1:0;let xc=1; // xc: outside calcium present
+   const uptake=Ca=>c.v_serca*Ca*Ca/(c.K_serca**2+Ca*Ca),serca=Ca=>(1-c.serca_block)*uptake(Ca),pmca=Ca=>c.v_pmca*Ca*Ca/(c.K_pmca**2+Ca*Ca),sinf=e=>c.K_soce**4/(c.K_soce**4+e**4);
+   const hinf=(I,Ca)=>{const q=c.d2*(I+c.d1)/(I+c.d3);return q/(q+Ca)},ip3r=(I,Ca,e,h)=>c.v_ip3r*(I/(I+c.d1)*Ca/(Ca+c.d5)*h)**3*(e-Ca);
+   const Ca0=c.Ca_rest,I0=c.IP3_rest,h0=hinf(I0,Ca0),m3=c.v_ip3r*(I0/(I0+c.d1)*Ca0/(Ca0+c.d5)*h0)**3,e0=Ca0+uptake(Ca0)/(m3+c.v_erleak),s0=sinf(e0),leak=pmca(Ca0)-c.v_soce*s0; // rest state of the untreated cell
+   const conv=60*1e-12*1e6/(2*F*c.vol_pL*1e-12)*c.beta_free*c.ext_ca,w4=m4.g.map(v=>v*m4.Pf*conv*c.w_p2x4),w7=m7.g.map(v=>v*m7.Pf*conv*c.w_p2x7);
+   const dot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
+   const f=(y,RA,J)=>{const [G,I,x,e,h,s]=y,Ca=Math.max(x,1e-6),rel=ip3r(I,Ca,e,h),lk=c.v_erleak*(e-Ca),up=serca(Ca),q=c.d2*(I+c.d1)/(I+c.d3);
+    return [c.kG*RA*(1-G)-c.kGoff*G,c.v_plc*G*Ca/(Ca+c.K_plc_ca)-c.k_ip3*(I-I0),rel+lk-up+J+xc*(c.v_soce*s+leak)-pmca(Ca),c.beta_er*(up-rel-lk)/c.c1,c.a2*(q*(1-h)-Ca*h),(sinf(e)-s)/c.tau_soce]};
+   const add=(y,k,a)=>y.map((v,i)=>v+a*k[i]),rk=(y,h,R,J)=>{const k1=f(y,R[0],J[0]),k2=f(add(y,k1,h/2),R[1],J[1]),k3=f(add(y,k2,h/2),R[1],J[1]),k4=f(add(y,k3,h),R[2],J[2]);return y.map((v,i)=>v+h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]))};
+   let y=[0,I0,Ca0,e0,h0,s0],a=r4,b=r7,g=ry;
+   const ra=g[1]*c.w_p2y,rest=[ra,ra,ra],jr=dot(a,w4)+dot(b,w7),jrest=[jr,jr,jr];
+   // Treatments start before the record: SERCA block for 300 s, calcium-free bath for the last 30 s.
+   const hold=s=>{for(let i=0;i<s/DT;i++)y=rk(y,DT,rest,jrest)};if(c.serca_block)hold(ext?300:270);if(!ext){xc=0;hold(30)}
+   const R={t:[],Ca:[],ER:[],IP3:[],o4:[],o7:[],J4:[],J7:[],rel:[],soce:[],P4:[],P7:[],PY:[],top4:0,top7:0},every=Math.round(out/DT);let n=0;
+   const save=()=>{const Ca=y[2];R.t.push(n*DT);R.Ca.push(Ca);R.ER.push(y[3]);R.IP3.push(y[1]);R.o4.push(a[4]+a[5]);R.o7.push(b[4]+b[5]+b[10]+b[11]);R.J4.push(dot(a,w4));R.J7.push(dot(b,w7));R.rel.push(ip3r(y[1],Ca,y[3],y[4])+c.v_erleak*(y[3]-Ca)-serca(Ca));R.soce.push(xc*c.v_soce*y[5]);R.P4.push(a);R.P7.push(b);R.PY.push(g)};
+   save();
+   for(const [dur,A] of protocol){
+    const M=[m4,m7,my].map(m=>expm(gen(m,A),H,m.n));
+    for(let i=0,N=Math.round(dur/DT);i<N;i++){
+     const a1=vec(a,M[0],10),b1=vec(b,M[1],12),g1=vec(g,M[2],4),a2=vec(a1,M[0],10),b2=vec(b1,M[1],12),g2=vec(g1,M[2],4);
+     y=rk(y,DT,[g[1]*c.w_p2y,g1[1]*c.w_p2y,g2[1]*c.w_p2y],[dot(a,w4)+dot(b,w7),dot(a1,w4)+dot(b1,w7),dot(a2,w4)+dot(b2,w7)]);
+     a=a2;b=b2;g=g2;n++;R.top4=Math.max(R.top4,a[4]+a[5]);R.top7=Math.max(R.top7,b[4]+b[5]+b[10]+b[11]);if(n%every===0)save();
+    }}
+   return R;
+  }
+  // Peak current (relative) for one application of the given length
+  function peak(m,r,A,dur=2,h=.002){const M=expm(gen(m,A),h,m.n);let p=r,best=0;for(let i=0;i<dur/h;i++){p=vec(p,M,m.n);let s=0;for(let j=0;j<m.n;j++)s+=p[j]*m.g[j];if(s>best)best=s}return best*60}
+  return {run,m4,m7,my,peak4:A=>peak(m4,r4,A),peak7:A=>peak(m7,r7,A)};
+ }
+ return {cell};
+})();
+const PARAMS={"P2X4":{"kon":1251023.1518686565,"koff":22.941551186644368,"beta2":18.469781828652465,"alpha2":48.88555921731299,"beta3":221.7281241180547,"alpha3":34.38146187704776,"kon_o":2000000.0,"d2":0.17771681910023618,"d3":0.36100793990918983,"dr3":0.02,"kon_d":2000000.0,"koff_d":0.3330323502260739,"r":0.006315382951828269,"g":7.958157023875851,"Pf":0.11,"E_rev":0.0},"P2X7":{"kon_N":30000.0,"koff_N":25.517429789435294,"kon_S":30000.0,"koff_S":3.395965846482744,"beta2_N":20.0,"alpha2_N":100.0,"beta3_N":233.06336844750012,"alpha3_N":17.18761441352007,"beta2_S":20.0,"alpha2_S":20.0,"beta3_S":200.0,"alpha3_S":3.78533849941619,"kon_oN":30000.0,"kon_oS":30000.0,"Lambda0":0.002124413906912094,"lam":0.00961984883208508,"phi":1.0,"g_N":2.1109452476571207,"g_S":6.332835742971362,"Pf":0.046,"E_rev":0.0},"P2Y":{"kon":5000000.0,"koff":5.0,"des":0.1,"des_r":0.001,"kon_d":5000000.0,"koff_d":0.5,"rec":0.01,"rec_rev":0.0001},"Ca":{"kG":0.716294947131999,"kGoff":1.0,"v_plc":3.139379306571458,"K_plc_ca":0.3,"k_ip3":0.1795008432907212,"IP3_rest":0.01,"v_ip3r":2.570261249783077,"d1":0.13,"d2":1.049,"d3":0.9434,"d5":0.08234,"a2":0.9323347503986368,"v_erleak":0.11,"c1":0.185,"beta_er":0.050111604006795596,"v_serca":1.9831625500628633,"K_serca":0.1,"v_pmca":1.0279648409808908,"K_pmca":0.3,"v_soce":0.2576514130907075,"K_soce":2.0,"n_soce":4.0,"tau_soce":20.0,"Ca_rest":0.08,"vol_pL":0.75,"beta_free":0.006150849076701354,"w_p2x4":1.0,"w_p2x7":1.0,"w_p2y":1.0,"ext_ca":1.0,"serca_block":0.0}};
+const cell=MODEL.cell(PARAMS),PRE=5,GAP=40;
+let sw={w_p2x4:1,w_p2x7:1,w_p2y:1,ext_ca:1,serca_block:0},run,ctl,ctlKey='',T=120,now=8,timer=null,last=0,ch={},queued=0,cost=0;
+const conc=()=>10**(+$('dose').value),dtext=u=>u>=1000?(u/1000).toFixed(u<9950?1:0).replace('.0','')+' mM':u>=10?Math.round(u)+' µM':u.toFixed(u<1?2:1).replace(/\.0$/,'')+' µM';
+const S4=[['P2X4 channel','#c2571a',''],['P2X7 channel','#8a4fc0','7 4'],['ER store, net','#007d6a',''],['Refill channels','#2f6fb8','2 4']].map(([n,color,dash])=>({n,color,dash}));
+const CUR={color:'#007d6a',dash:''},REF={color:'#8798a3',dash:'6 4'};
+const intact=()=>Object.entries(sw).every(([k,v])=>v===(k==='serca_block'?0:1));
+function protocol(){const d=+$('len').value,n=+$('count').value,p=[[PRE,0]];for(let i=0;i<n;i++){if(i)p.push([GAP,0]);p.push([d,conc()*1e-6])}const s=p.reduce((a,b)=>a+b[0],0);T=Math.max(120,Math.ceil((s+45)/30)*30);p.push([T-s,0]);return p}
+function bands(){const d=+$('len').value,n=+$('count').value;return Array.from({length:n},(_,i)=>[PRE+i*(d+GAP),PRE+i*(d+GAP)+d])}
+const nice=m=>{const s=[.2,.5,1,2,5,10,20,50,100,200,500].find(v=>m/v<=5)||1000;return {max:Math.ceil(m/s)*s,step:s}};
+const ticks=(a,b,s)=>Array.from({length:Math.round((b-a)/s)+1},(_,i)=>+(a+i*s).toFixed(6));
+function doseLabel(){const s=dtext(conc());$('dosev').textContent=s;$('dose').setAttribute('aria-valuetext',s)}
+function compute(){
+ const t0=performance.now();
+ const p=protocol(),key=JSON.stringify(p);if(ctlKey!==key){ctl=cell.run(p);ctlKey=key}run=intact()?ctl:cell.run(p,sw);
+ now=Math.min(now,T);$('t').max=T;doseLabel();cost=performance.now()-t0;
+ const xt=ticks(0,T,T>180?60:30),bd=bands(),pick=t=>{stop();now=Math.round(t*10)/10;draw()},nM=a=>a.map(v=>v*1000);
+ const top=nice(Math.max(...run.Ca,...ctl.Ca)*1000);
+ ch.ca=lineChart($('ca'),{height:232,left:56,x:run.t,xmax:T,ymin:0,ymax:Math.max(400,top.max),yticks:ticks(0,Math.max(400,top.max),Math.max(100,top.step)),xticks:xt,xlabel:'Time (s)',bands:bd,pick,xfmt:v=>v.toFixed(1)+' s',vfmt:v=>Math.round(v)+' nM',aria:'Cytosolic calcium over time for this run and for the intact cell',series:[...(intact()?[]:[{name:'Nothing blocked',y:nM(ctl.Ca),...REF}]),{name:'This run',y:nM(run.Ca),...CUR}]});
+ const fl=[run.J4,run.J7,run.rel,run.soce],hi=Math.max(.1,...fl.map(a=>Math.max(...a))),lo=Math.min(0,...fl.map(a=>Math.min(...a))),st=[.05,.1,.2,.5,1,2].find(s=>(hi-lo)/s<=6)||5,ymax=Math.ceil(hi/st)*st,ymin=Math.floor(lo/st)*st;
+ ch.fl=lineChart($('fl'),{height:232,left:52,x:run.t,xmax:T,ymin,ymax,yticks:ticks(ymin,ymax,st),yfmt:v=>String(v).replace('-','−'),xticks:xt,xlabel:'Time (s)',bands:bd,pick,xfmt:v=>v.toFixed(1)+' s',vfmt:v=>dec(v,3)+' µM/s',aria:'Calcium flux into the cytosol from each route over time',series:fl.map((y,i)=>({name:S4[i].n,y,...S4[i]}))});
+ const i=run.Ca.reduce((b,v,j,a)=>v>a[b]?j:b,0),rest=run.Ca[0]*1000,pk=run.Ca[i]*1000;
+ const flat=pk<rest+2,tp=run.t[i],bi=bd.reduce((b,v,j)=>v[0]<=tp?j:b,0),when=(tp-bd[bi][0]).toFixed(1)+' s';$('stats').innerHTML=[['Peak calcium',Math.round(pk)+' nM'],['Time to peak',flat?'No rise':bd.length>1?`Pulse ${bi+1}, ${when}`:when],['Peak P2X4 open',sw.w_p2x4?pct(run.top4):'Blocked'],['Peak P2X7 open',sw.w_p2x7?pct(run.top7):'Blocked']].map(([l,v])=>`<div>${l}<b>${v}</b></div>`).join('');
+ $('t').setAttribute('max',T);doseMark();draw();
+}
+const pct=v=>v>=.1?Math.round(v*100)+'%':v>=.001?(v*100).toFixed(1)+'%':v>0&&v<.001?'<0.1%':'0%';
+// Receptor state diagrams -----------------------------------------------------
+const COL={c:'#90a3af',o:'#007d6a',d:'#c2571a'};
+const X=[52,132,212,292],DG={
+ P4:{name:'P2X4 receptor states',blocked:'w_p2x4',n:[['C0',X[0],34,'c'],['C1',X[1],34,'c'],['C2',X[2],34,'c'],['C3',X[3],34,'c'],['O2',X[2],110,'o'],['O3',X[3],110,'o'],['D0',X[0],186,'d'],['D1',X[1],186,'d'],['D2',X[2],186,'d'],['D3',X[3],186,'d']],e:[[0,1],[1,2],[2,3],[2,4],[3,5],[4,5],[4,8],[5,9],[6,7],[7,8],[8,9],[0,6]],h:226},
+ P7:{name:'P2X7 receptor states',blocked:'w_p2x7',n:[['C0',X[0],34,'c'],['C1',X[1],34,'c'],['C2',X[2],34,'c'],['C3',X[3],34,'c'],['O2',X[2],84,'o'],['O3',X[3],84,'o'],['C0',X[0],186,'c'],['C1',X[1],186,'c'],['C2',X[2],186,'c'],['C3',X[3],186,'c'],['O2',X[2],136,'o'],['O3',X[3],136,'o']],e:[[0,1],[1,2],[2,3],[2,4],[3,5],[4,5],[6,7],[7,8],[8,9],[8,10],[9,11],[10,11],[4,10],[5,11],[0,6],[1,7]],arc:[[2,8,-36],[3,9,36]],h:226,t:[[X[0]+40,88,'Naive'],[X[0]+40,142,'Sensitized']]},
+ PY:{name:'P2Y receptor states',blocked:'w_p2y',n:[['Free',92,56,'c'],['Active',252,56,'o'],['Bound, off',252,164,'d'],['Free, off',92,164,'d']],e:[[0,1],[1,2],[2,3],[3,0]],h:226}};
+for(const k in DG){const d=DG[k];$(k).innerHTML=`<svg viewBox="0 0 344 ${d.h}" role="img" aria-label="${d.name}"><g stroke="#b9c8d0" stroke-width="1.6" fill="none">${d.e.map(([a,b])=>`<path d="M${d.n[a][1]} ${d.n[a][2]}L${d.n[b][1]} ${d.n[b][2]}"/>`).join('')}${(d.arc||[]).map(([a,b,q])=>`<path d="M${d.n[a][1]} ${d.n[a][2]}C${d.n[a][1]+q} ${d.n[a][2]+28} ${d.n[b][1]+q} ${d.n[b][2]-28} ${d.n[b][1]} ${d.n[b][2]}"/>`).join('')}</g>${(d.t||[]).map(([x,y,s])=>`<text x="${x}" y="${y}" text-anchor="middle" style="paint-order:stroke;stroke:#fff;stroke-width:6px;font-weight:650">${s}</text>`).join('')}${d.n.map(([s,x,y,c])=>`<circle cx="${x}" cy="${y}" r="20" fill="#fff" stroke="${COL[c]}" stroke-width="1.6"/><circle class="v" cx="${x}" cy="${y}" r="0" fill="${COL[c]}" fill-opacity=".5"/><text class="p" x="${x}" y="${y+(s.length>2?4.5:4.5)}" text-anchor="middle" style="fill:#152f41;font-weight:620;font-size:12px"></text><text x="${s.length>2?x:x-24}" y="${s.length>2?y-26:y-12}" text-anchor="${s.length>2?'middle':'end'}" style="font-size:12px;paint-order:stroke;stroke:#fff;stroke-width:3px">${s}</text>`).join('')}</svg>`;d.v=[...$(k).querySelectorAll('.v')];d.p=[...$(k).querySelectorAll('.p')];d.svg=$(k).firstChild;d.lab=d.n.map(([s],j)=>k==='P7'?s+(j<6?' naive':' sensitized'):s)}
+function draw(){
+ const i=clamp(Math.round(now*10),0,run.t.length-1);$('t').value=now;$('clock').textContent=now.toFixed(1)+' s';$('t').setAttribute('aria-valuetext',now.toFixed(1)+' seconds');
+ ch.ca.set(now);ch.fl.set(now);
+ nowRow($('can'),[[CUR,'This run',Math.round(run.Ca[i]*1000)+' nM'],...(intact()?[]:[[REF,'Nothing blocked',Math.round(ctl.Ca[i]*1000)+' nM']])]);
+ nowRow($('fln'),[run.J4,run.J7,run.rel,run.soce].map((a,j)=>[S4[j],S4[j].n,(Math.abs(a[i])<.0005?'0.000':a[i].toFixed(3)).replace('-','−')]));
+ for(const k in DG){const d=DG[k],off=!sw[d.blocked];run[k][i].forEach((v,j)=>{d.v[j].setAttribute('r',v<.005?0:(20*Math.sqrt(clamp(v,0,1))).toFixed(1));d.p[j].textContent=v>=.005?Math.round(v*100)+'%':''});$(k).style.opacity=off?.35:1;$(k+'b').hidden=!off;
+  if(!timer)d.svg.setAttribute('aria-label',d.name+(off?', blocked':': '+[...run[k][i]].map((v,j)=>[v,d.lab[j]]).filter(q=>q[0]>=.05).sort((p,q)=>q[0]-p[0]).slice(0,3).map(q=>Math.round(q[0]*100)+'% '+q[1]).join(', ')))}
+}
+// Dose-response ---------------------------------------------------------------
+const LD=ticks(-1,4,.125),dr=['peak4','peak7'].map(f=>LD.map(l=>cell[f](10**l*1e-6))),mxd=dr.map(a=>Math.max(...a)),RS=[{color:'#c2571a',dash:'',n:'P2X4'},{color:'#8a4fc0',dash:'7 4',n:'P2X7'}];
+const half=dr.map((a,j)=>{const i=a.findIndex(v=>v>=mxd[j]/2),f=(mxd[j]/2-a[i-1])/(a[i]-a[i-1]);return 10**(LD[i-1]+f*.125)});
+const drawDose=()=>{ch.dr=lineChart($('dr'),{height:232,left:56,x:LD,xmin:-1,xmax:4,ymin:0,ymax:100,yticks:[0,25,50,75,100],yfmt:v=>v+'%',xticks:[[-1,'0.1'],[0,'1'],[1,'10'],[2,'100'],[3,'1,000'],[4,'10,000']],xlabel:'ATP (µM, log scale)',aria:'Peak current of P2X4 and P2X7 against ATP concentration',xfmt:v=>dtext(10**v)+' ATP',vfmt:v=>v.toFixed(v<10?1:0)+'%',series:dr.map((a,j)=>({name:RS[j].n,y:a.map(v=>v/mxd[j]*100),...RS[j]})),pick:x=>{$('dose').value=clamp(x,-1,3.5);queue()}});};drawDose();
+let w0=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w0){w0=innerWidth;drawDose();compute()}});
+function doseMark(){const l=Math.log10(conc());ch.dr.set(l);nowRow($('drn'),RS.map((s,j)=>[s,s.n+' at '+dtext(conc()),Math.round((j?cell.peak7:cell.peak4)(conc()*1e-6)/mxd[j]*100)+'% of its largest 2-second current']))}
+// Wait for the slider to rest before solving again; the label follows at once.
+const queue=()=>{doseLabel();clearTimeout(queued);queued=setTimeout(compute,clamp(cost,100,600))};
+function stop(){if(timer)cancelAnimationFrame(timer);timer=null;$('play').textContent='Play'}
+function step(ts){now+=Math.min(100,ts-last)/1000*T/15;last=ts;if(now>=T){now=T;draw();return stop()}draw();timer=requestAnimationFrame(step)}
+$('play').onclick=()=>{if(timer)return stop();if(now>=T)now=0;$('play').textContent='Pause';last=performance.now();timer=requestAnimationFrame(step)};
+$('t').oninput=()=>{stop();now=+$('t').value;draw()};$('dose').oninput=queue;$('len').onchange=$('count').onchange=queue;
+for(const b of document.querySelectorAll('[data-dose]'))b.onclick=()=>{$('dose').value=Math.log10(+b.dataset.dose);queue()};
+for(const b of document.querySelectorAll('[data-sw]'))b.onclick=()=>{const k=b.dataset.sw,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);sw={...sw,[k]:k==='serca_block'?+on:+!on};queue()};
+$('clear').onclick=()=>{for(const b of document.querySelectorAll('[data-sw]'))b.setAttribute('aria-pressed',false);sw={w_p2x4:1,w_p2x7:1,w_p2y:1,ext_ca:1,serca_block:0};queue()};
+$('ec4').textContent=Math.round(half[0])+' µM';$('ec7').textContent=(half[1]/1000).toFixed(2)+' mM';
+compute();
+
+</script>
+</body>
+</html>

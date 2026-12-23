@@ -36,6 +36,7 @@
  <div class="wrap">
   <a href="#studies">Manuscripts &amp; code</a>
   <a href="#groups">Group migration</a>
+  <a href="#calcium">Calcium</a>
   <a href="#processes">Process dynamics</a>
   <a href="#tissue">Tissue scenarios</a>
   <a href="#related">Related work</a>
@@ -67,7 +68,7 @@
    </div>
   </article>
   <article id="priority">
-   <div class="meta">Study 01 <span>Submitted manuscript</span></div>
+   <div class="meta">Study 01 <span>Research manuscript</span></div>
    <h3>Dissociation of microglial process speed and directional convergence in a model of ATP-guided motility</h3>
    <p>Similar average speeds can mask striking differences in arrival time. The original model tests what happens when a branch with a strong signal gets priority for growth.</p>
    <div class="actions">
@@ -104,9 +105,9 @@
  <section class="wrap section collection">
   <div class="between">
    <div><p class="overline">Interactive collection</p><h2>Simulation library</h2></div>
-   <a class="btn line" href="files/Simulation_demos.zip" download>All 13 demos · ZIP <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+   <a class="btn line" href="files/Simulation_demos.zip" download>All 18 demos · ZIP <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
   </div>
-  <p>Run the microglial signal relay model in your browser or explore 12 recorded simulations. To use the collection offline, extract the ZIP and open <strong>index.html</strong>.</p>
+  <p>Run two models in your browser or explore 16 recorded simulations. To use the collection offline, extract the ZIP and open <strong>index.html</strong>.</p>
   <div class="group" id="groups">
    <h3>Group migration <small>01</small></h3>
    <div class="demo-grid"><a class="demo featured" style="grid-column:1/-1" href="demos/obstacle-groups/">
@@ -114,6 +115,15 @@
     <p>Try “Follow a relay” to watch cells pass a chemical signal around obstacles. Adjust tissue width and height, cell density and the mix of Micro1, Micro2 and Micro3. Compare how many distant cells detect the signal and how many reach the injury. The signaling rules are hypothetical.</p>
     <span>Run simulation <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>100 KB</small></span>
    </a></div>
+  </div>
+  <div class="group" id="calcium">
+   <h3>From calcium to migration <small>05</small></h3>
+   <div class="demo-grid"><a class="demo featured" href="demos/receptor-calcium.html"><strong>From ATP to calcium</strong><p>Set an ATP pulse, block P2X4, P2X7 or P2Y, and see how receptor states and calcium respond.</p><span>Run simulation <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>37 KB</small></span></a>
+<a class="demo" href="demos/atp-gradient.html"><strong>Migration up an ATP gradient</strong><p>Follow 40 cells with normal, missing or lower-affinity P2Y12 and see where they lose their direction.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>915 KB</small></span></a>
+<a class="demo" href="demos/tissue-relay.html"><strong>ATP relay in crowded tissue</strong><p>Watch a calcium wave cross 80 cells that release their own ATP. Compare where the cells end up.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>2.2 MB</small></span></a>
+<a class="demo" href="demos/shape-states.html"><strong>Shape, state and direction</strong><p>Arms reach out before the cell body moves. Cells activated beforehand turn away from the source.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>2.6 MB</small></span></a>
+<a class="demo" href="demos/tnf-feedback.html"><strong>TNF feedback at a distance</strong><p>Compare injuries with and without TNF signaling, and how far ATP, ADP, adenosine and TNF spread.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>2.8 MB</small></span></a></div>
+   <p class="note">These demos build one exploratory model in steps, from ATP receptors in a single cell to groups of cells in tissue. Most parameters are placeholders and have not been fitted to microglial data. Each demo lists its sources and limits.</p>
   </div>
   <div class="group" id="processes">
    <h3>Process dynamics <small>07</small></h3>
