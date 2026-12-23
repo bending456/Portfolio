@@ -39,6 +39,7 @@
   <a href="#calcium">Calcium</a>
   <a href="#processes">Process dynamics</a>
   <a href="#tissue">Tissue scenarios</a>
+  <a href="#pathway">Pathway analysis</a>
   <a href="#related">Related work</a>
  </div>
 </nav>
@@ -105,9 +106,9 @@
  <section class="wrap section collection">
   <div class="between">
    <div><p class="overline">Interactive collection</p><h2>Simulation library</h2></div>
-   <a class="btn line" href="files/Simulation_demos.zip" download>All 18 demos · ZIP <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+   <a class="btn line" href="files/Simulation_demos.zip" download>All 21 demos · ZIP <svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
   </div>
-  <p>Run two models in your browser or explore 16 recorded simulations. To use the collection offline, extract the ZIP and open <strong>index.html</strong>.</p>
+  <p>Run five models in your browser or explore 16 recorded simulations. To use the collection offline, extract the ZIP and open <strong>index.html</strong>.</p>
   <div class="group" id="groups">
    <h3>Group migration <small>01</small></h3>
    <div class="demo-grid"><a class="demo featured" style="grid-column:1/-1" href="demos/obstacle-groups/">
@@ -144,10 +145,17 @@
 <a class="demo" href="demos/cell-states.html"><strong>Changes in microglial state</strong><p>Compare daily replays with fixed and changing cell states in the same mapped tissue section.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>1.3 MB</small></span></a></div>
    <p class="note">These exploratory simulations adapt selected cell positions, labels and plaque geometry from <a href="https://doi.org/10.5281/zenodo.7332091">Zeng et al., STARmap PLUS (2022)</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Movement and neuronal stress are simulated. The study packages cover selected analyses and omit parts of the earlier screening and tissue simulation runs.</p>
   </div>
+  <div class="group" id="pathway">
+   <h3>Macrophage pathway analysis <small>03</small></h3>
+   <div class="demo-grid"><a class="demo featured" href="demos/pathway-routes.html"><strong>Signaling routes to M1 and M2</strong><p>Pick a surface receptor and follow the cheapest route to each polarisation state, step by step. Block a protein to see what the cell would do without it.</p><span>Run analysis <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>49 KB</small></span></a>
+<a class="demo" href="demos/pathway-ranking.html"><strong>Which receptors drive the switch</strong><p>Score all 18 receptors by the cost of reaching M1 against M2, and change what the score counts.</p><span>Run analysis <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>53 KB</small></span></a>
+<a class="demo" href="demos/pathway-blocks.html"><strong>Blocking a protein in the network</strong><p>Remove any protein and see which receptors lose their route to a state and which simply pay more.</p><span>Run analysis <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>52 KB</small></span></a></div>
+   <p class="note">These demos run the scoring method from the <a href="https://bending456.github.io/Macrophage/">Pathway Analysis in Python</a> tutorial in the browser. The network is hand-curated from <a href="https://signor.uniroma2.it/">SIGNOR</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and <a href="https://www.genome.jp/kegg/">KEGG</a> pathways; step costs come from the published mouse RNA-seq subset in the <a href="https://github.com/bending456/Macrophage">tutorial repository</a>. Costs rank routes against each other and are not rates or probabilities.</p>
+  </div>
  </section>
 </div>
 <section class="wrap related" id="related">
- <div><p class="overline">Related work</p><h2>Pathway Analysis in Python</h2><p>Trace signaling paths from macrophage surface receptors to changes in gene regulation.</p></div>
+ <div><p class="overline">Related work</p><h2>Pathway Analysis in Python</h2><p>Trace signaling paths from macrophage surface receptors to changes in gene regulation. The three demos under <a href="#pathway">Macrophage pathway analysis</a> run this method in the browser.</p></div>
  <div class="actions"><a class="btn line" href="https://bending456.github.io/Macrophage/">Open tutorial <svg aria-hidden="true" class="icon"><use href="#external"/></svg></a>
  <a class="textlink" href="https://github.com/bending456/Macrophage">GitHub code ↗</a></div>
 </section>
