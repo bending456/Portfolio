@@ -47,6 +47,31 @@
  <p class="overline">Independent studies</p>
  <h2>Manuscripts &amp; source code</h2>
  <div class="papers">
+  <article id="recruitment" class="latest">
+   <div>
+    <div class="meta">Study 03 <span>Preprint</span></div>
+    <h3>Microglial recruitment to injury in models of amyloid plaque coverage and signal relay</h3>
+    <p>Can a cell keep a plaque covered and still reach an injured neuron nearby? The first model places the process rules of Study 01 in mapped mouse tissue. A second asks whether passing a chemical signal through a maze brings more cells to an injury.</p>
+    <div class="actions">
+     <a class="btn" href="files/Chun_plaque_signal_relay.pdf">Read PDF <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+     <a class="btn line" href="demos/obstacle-groups/"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Run signal relay model</a>
+    </div>
+    <details class="source">
+     <summary>How to cite this preprint</summary>
+     <p>Chun, B. J. (2026). <em>Microglial recruitment to injury in models of amyloid plaque coverage and signal relay</em> (Version 1). Zenodo. <a href="https://doi.org/10.5281/zenodo.25583769">https://doi.org/10.5281/zenodo.25583769</a></p>
+    </details>
+   </div>
+   <div class="downloads">
+    <a class="archive-doi" href="https://doi.org/10.5281/zenodo.25583769">Preprint DOI on Zenodo <span>10.5281/zenodo.25583769 ↗</span></a>
+    <a href="https://zenodo.org/records/25583769/files/Plaque_coverage_and_signal_relay_records_v1.0.0.zip?download=1">Code &amp; data on Zenodo <span>ZIP · 5.5 MB ↓</span></a>
+    <a href="demos/near-plaques.html">Injury near and far from a plaque <span>Figure 1 →</span></a>
+    <a href="demos/plaque-attachment.html">Plaque attachment during injury <span>Figure 2 →</span></a>
+    <a href="demos/plaque-maintenance.html">Restoring gaps in plaque coverage <span>Figure 3 →</span></a>
+    <a href="demos/progressive-damage.html">Plaque exposure and neuronal stress <span>Figure 4 →</span></a>
+    <a href="demos/cell-states.html">Changes in microglial state <span>Figure 5 →</span></a>
+    <a href="demos/obstacle-groups/">Signal relay through a maze <span>Figures 6–8 →</span></a>
+   </div>
+  </article>
   <article id="recycling">
    <div class="meta">Study 02 <span>Preprint</span></div>
    <h3>P2Y12 recycling and coordinated process retraction in a model of ATP-guided microglial motility</h3>
@@ -109,6 +134,8 @@
    <h3>Withdrawal varied across imaging fields</h3>
    <p>At 3 mM and 40 µm, competition for actin, membrane and motors increased simulated shortening on the far side from 1.84 to 4.47 µm at 20 minutes. In three published mouse movies, injury-facing fluorescence rose while opposite-side fluorescence fell at 2 of 3, 1 of 4 and 3 of 8 locations under both choices of soma center. Fluorescence alone cannot measure individual branch lengths.</p>
    <p>The model reproduced the speed trend in one of two hippocampal series. These comparisons leave the mechanisms open to experimental testing.</p>
+   <h3>A signal can reach more cells without bringing them to the injury</h3>
+   <p>In a simulated maze, letting cells pass on a chemical signal before they arrived raised the share of distant cells with sustained exposure from 23.6% to 37.7%. The share that reached the injury within 300 minutes changed little, from 5.4% to 5.0%. The signaling rules are hypothetical.</p>
   </div>
  </details>
 </section>
@@ -153,7 +180,7 @@
 <a class="demo" href="demos/plaque-maintenance.html"><strong>Restoring gaps in plaque coverage</strong><p>Follow a process as it redirects towards a gap in coverage and compare a cell without this rule.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>690 KB</small></span></a>
 <a class="demo" href="demos/progressive-damage.html"><strong>Plaque exposure and neuronal stress</strong><p>Explore how hypothetical stress and damage change when nearby cells adjust their plaque coverage.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>1.7 MB</small></span></a>
 <a class="demo" href="demos/cell-states.html"><strong>Changes in microglial state</strong><p>Compare daily replays with fixed and changing cell states in the same mapped tissue section.</p><span>Open replay <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>1.3 MB</small></span></a></div>
-   <p class="note">These exploratory simulations adapt selected cell positions, labels and plaque geometry from <a href="https://doi.org/10.5281/zenodo.7332091">Zeng et al., STARmap PLUS (2022)</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Movement and neuronal stress are simulated. The study packages cover selected analyses and omit parts of the earlier screening and tissue simulation runs.</p>
+   <p class="note">These exploratory simulations accompany Figures 1–5 of <a href="#recruitment">Study 03</a>. They adapt selected cell positions, labels and plaque geometry from <a href="https://doi.org/10.5281/zenodo.7332091">Zeng et al., STARmap PLUS (2022)</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Movement and neuronal stress are simulated. The study packages cover selected analyses and omit parts of the earlier screening and tissue simulation runs.</p>
   </div>
   <div class="group" id="pathway">
    <h3>Macrophage pathway analysis <small>03</small></h3>
