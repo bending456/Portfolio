@@ -180,8 +180,8 @@ This catalog covers delivered work, working pilots, and initiatives I started. E
 <article class="ci-card">
 <p class="ci-stage">Published learning tools</p>
 <h3><a href="/Portfolio/ci/projects/equipment-learning-simulators/">Equipment Learning Simulators</a></h3>
-<p>Created interactive equipment-learning modules that explain manufacturing concepts and let learners practice recognizing abnormal process behavior.</p>
-<a class="textlink" href="/Portfolio/ci/projects/equipment-learning-simulators/">Project introduction <span aria-hidden="true">→</span></a>
+<p>Explore 10 interactive process simulations with animated views, adjustable controls, fault scenarios, and detection practice.</p>
+<a class="textlink" href="/Portfolio/ci/projects/equipment-learning-simulators/">Launch training simulations <span aria-hidden="true">→</span></a>
 </article>
 <article class="ci-card">
 <p class="ci-stage">Published training app</p>
@@ -202,4 +202,3 @@ This catalog covers delivered work, working pilots, and initiatives I started. E
 <a class="textlink" href="/Portfolio/ci/projects/cross-shift-communication/">Project introduction <span aria-hidden="true">→</span></a>
 </article>
 </div>
-

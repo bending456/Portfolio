@@ -1,0 +1,3697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fluid Bed Processing | Training Simulation</title>
+  <style>
+    /* =========================================================================
+       100% SELF-CONTAINED INDUSTRIAL SCADA STYLESHEET
+       Standalone training simulator styling
+       ========================================================================= */
+    :root {
+      --bg-app: #0b1120;
+      --bg-panel: #111827;
+      --bg-card: #1a2436;
+      --bg-inset: #080e1c;
+      --border-subtle: #34465f;
+      --border-dark: #28364b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #a5b4c8;
+      --accent-sky: #38bdf8;
+      --accent-amber: #fbbf24;
+      --accent-emerald: #34d399;
+      --accent-rose: #fb7185;
+      --accent-purple: #c084fc;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      line-height: 1.45;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent-sky);
+      outline-offset: 3px;
+    }
+
+    .fullscreen-note {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      z-index: 40;
+      max-width: min(405px, calc(100vw - 24px));
+      margin: 0;
+      padding: 8px 12px;
+      border: 1px solid #306383;
+      border-radius: 6px;
+      background: #122c40;
+      color: #def3ff;
+      font-size: 12px;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top SCADA Header */
+    .scada-header {
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border-dark);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .header-inner {
+      max-width: 1712px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 24px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-sky);
+      flex-shrink: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+
+    .unit-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--accent-emerald);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .control-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-dark);
+      border-radius: 6px;
+      padding: 4px 7px;
+    }
+
+    .control-pill label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .scada-select {
+      background: transparent;
+      border: none;
+      color: #7dd3fc;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      max-width: min(245px, 62vw);
+    }
+
+    .scada-select option {
+      background: #0f172a;
+      color: #f1f5f9;
+    }
+
+    .operator-input {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid #475569;
+      border-radius: 5px;
+      color: #f8fafc;
+      font-size: 12px;
+      padding: 3px 8px;
+      width: 130px;
+      outline: none;
+    }
+
+    .operator-input:focus {
+      border-color: var(--accent-sky);
+    }
+
+    .speed-group {
+      display: inline-flex;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #334155;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-speed {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 5px 9px;
+      border-radius: 6px;
+    }
+
+    .btn-speed.active-sky {
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    .btn-speed.active-amber {
+      background: #d97706;
+      color: #ffffff;
+    }
+
+    .btn-sky {
+      background: rgba(14, 165, 233, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+
+    .btn-sky:hover {
+      background: rgba(14, 165, 233, 0.28);
+    }
+
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+    }
+
+    .btn-emerald:hover {
+      background: rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-emerald-solid {
+      background: #059669;
+      border-color: #10b981;
+      color: #ffffff;
+    }
+
+    .btn-emerald-solid:hover {
+      background: #10b981;
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fcd34d;
+    }
+
+    .btn-amber:hover {
+      background: rgba(245, 158, 11, 0.28);
+    }
+
+    .btn-rose {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: rgba(251, 113, 133, 0.45);
+      color: #fda4af;
+    }
+
+    .btn-rose:hover {
+      background: rgba(244, 63, 94, 0.3);
+    }
+
+    .btn-rose-active {
+      background: #e11d48;
+      border-color: #fda4af;
+      color: #ffffff;
+      animation: pulse-alarm 1.2s infinite ease-in-out;
+    }
+
+    /* Process, controls, and diagnosis dashboard */
+    .workspace-grid {
+      flex: 1;
+      max-width: 1712px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 15px 16px 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr) minmax(0, 1.03fr);
+      align-items: start;
+      gap: 14px;
+    }
+
+    @media (max-width: 1160px) {
+      .toolbar-group { flex-basis: 100%; }
+      .workspace-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .process-stack { grid-row: span 2; }
+      .controls-stack { grid-column: 2; grid-row: 2; }
+      .col-stack.diagnosis-stack { display: contents; }
+      .scenario-card { grid-column: 2; grid-row: 1; }
+    }
+
+    @media (max-width: 720px) {
+      .scada-header { position: relative; padding: 10px; }
+      .workspace-grid { display: flex; flex-direction: column; padding: 10px; gap: 10px; }
+      .workspace-grid > *, .diagnosis-stack > * { width: 100%; }
+      .scenario-card { order: -1; }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .panel-card {
+      min-width: 0;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-dark);
+      border-radius: 10px;
+      padding: 13px;
+      box-shadow: inset 0 1px #ffffff08, 0 3px 10px #0003;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #f1f5f9;
+    }
+
+    .panel-subtitle {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--accent-sky);
+      font-weight: 500;
+    }
+
+    .controls-stack .panel-header { flex-wrap: wrap; }
+    .mode-purpose {
+      margin: 8px 0 0;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+    .training-note {
+      width: 100%;
+      max-width: 1712px;
+      margin: 0 auto;
+      padding: 0 16px 16px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    /* Canvas Digital Twin Box */
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      height: clamp(325px, 33vw, 445px);
+      background-color: var(--bg-inset);
+      border: 1px solid var(--border-dark);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    @media (max-width: 1160px) {
+      .canvas-box { height: clamp(340px, 42vw, 454px); }
+    }
+
+    #FluidBedCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .overlay-top-left {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .overlay-bottom-right {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      pointer-events: none;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .badge-emerald {
+      background: rgba(6, 78, 59, 0.9);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    .badge-amber {
+      background: rgba(69, 26, 3, 0.92);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.5);
+    }
+
+    .badge-rose {
+      background: rgba(76, 5, 25, 0.94);
+      color: #fda4af;
+      border-color: rgba(251, 113, 133, 0.55);
+    }
+
+    .badge-purple {
+      background: rgba(59, 7, 100, 0.9);
+      color: #d8b4fe;
+      border-color: rgba(192, 132, 252, 0.45);
+    }
+
+    .badge-dark {
+      background: rgba(15, 23, 42, 0.92);
+      color: var(--text-secondary);
+      border-color: rgba(51, 65, 85, 0.85);
+      font-size: 11px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Sensor Telemetry Grids */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .sensor-card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(51, 65, 85, 0.85);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .sensor-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .sensor-val {
+      font-size: 14.5px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .sensor-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .cqa-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      text-align: center;
+    }
+
+    .cqa-card {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+      border-radius: 8px;
+      padding: 7px 4px;
+    }
+
+    @media (max-width: 380px) {
+      .telemetry-grid, .cqa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cqa-grid { text-align: left; }
+    }
+
+    /* Operator HMI Control Groups */
+    .hmi-group {
+      background: #0d1525;
+      border: 1px solid #26354b;
+      border-radius: 8px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .hmi-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hmi-group-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .slider-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 5px;
+      gap: 6px;
+    }
+
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid #475569;
+      color: var(--text-primary);
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-btn:hover {
+      background: #334155;
+    }
+
+    .slider-readout {
+      min-width: 72px;
+      text-align: right;
+      font-weight: 700;
+      font-size: 12.5px;
+    }
+
+    .slider-hint-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .hardware-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 540px) {
+      .hardware-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .full-select {
+      width: 100%;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .full-select:focus {
+      border-color: var(--accent-sky);
+    }
+
+    .full-select:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Custom Range Input */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 999px;
+      border: 1px solid #334155;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+      cursor: pointer;
+    }
+
+    /* Scenario & Objectives */
+    .scenario-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: #142f2a;
+      color: #7be3b7;
+      border: 1px solid #275747;
+      margin-bottom: 4px;
+    }
+
+    .scenario-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .scenario-desc {
+      margin: 8px 0 12px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .hint-box {
+      margin-bottom: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(69, 26, 3, 0.65);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      font-size: 12px;
+      color: #fde68a;
+    }
+
+    .obj-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: #0d1525;
+      border: 1px solid var(--border-dark);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .obj-row.passed {
+      background: rgba(6, 78, 59, 0.38);
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-card);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #10b981;
+      transition: width 0.2s ease;
+    }
+
+    .victory-banner {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(6, 78, 59, 0.85);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+    }
+
+    /* Alarms, Trend Chart & Audit Log */
+    .alarm-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 28px;
+      align-items: center;
+    }
+
+    .alarm-chip {
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .alarm-critical {
+      background: rgba(244, 63, 94, 0.22);
+      color: #fda4af;
+      border-color: rgba(251, 113, 133, 0.5);
+      animation: pulse-alarm 1.2s infinite ease-in-out;
+    }
+
+    .alarm-warn {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.5);
+    }
+
+    .trend-box {
+      width: 100%;
+      height: 145px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-dark);
+      border-radius: 8px;
+      padding: 6px;
+    }
+
+    .audit-list {
+      max-height: 120px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      padding: 6px 8px;
+      background: var(--bg-inset);
+      border-radius: 6px;
+    }
+
+    .audit-entry {
+      border-bottom: 1px solid rgba(30, 41, 59, 0.75);
+      padding-bottom: 3px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.84);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      max-width: 780px;
+      width: 100%;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-dark);
+    }
+
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .code-snippet {
+      width: 100%;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px;
+      color: #7dd3fc;
+      font-size: 11.5px;
+      resize: none;
+      outline: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Utility Color Classes */
+    .text-white { color: #ffffff; }
+    .text-sky { color: var(--accent-sky); }
+    .text-amber { color: var(--accent-amber); }
+    .text-emerald { color: var(--accent-emerald); }
+    .text-rose { color: var(--accent-rose); }
+    .text-purple { color: var(--accent-purple); }
+    .text-muted { color: var(--text-muted); }
+
+    @keyframes pulse-alarm {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+<style>
+  #dp-dialog {
+    --dp-bg: #111b2b;
+    --dp-well: #0b1422;
+    --dp-border: #32475e;
+    --dp-text: #edf5fd;
+    --dp-muted: #b0c2d6;
+    --dp-sky: #7ed9ff;
+    --dp-mint: #a1efcf;
+    --dp-warn: #ffbcbf;
+    color-scheme: dark;
+    width: min(1100px, calc(100vw - 24px));
+    max-width: none;
+    max-height: 92vh;
+    padding: 0;
+    margin: auto;
+    overflow: auto;
+    border: 1px solid #52718d;
+    border-radius: 12px;
+    background: var(--dp-bg);
+    color: var(--dp-text);
+    box-shadow: 0 12px 60px #0009;
+    font: 14px/1.45 'Segoe UI', system-ui, sans-serif;
+  }
+  #dp-dialog::backdrop { background: #020613d9; }
+  #dp-dialog *, #dp-dialog *::before, #dp-dialog *::after { box-sizing: border-box; }
+  #dp-dialog [hidden] { display: none !important; }
+  #dp-dialog h2, #dp-dialog h3, #dp-dialog p, #dp-dialog ol, #dp-dialog fieldset { margin: 0; }
+  #dp-dialog h2 { font-size: 1.55rem; line-height: 1.2; }
+  #dp-dialog h3 { font-size: .92rem; }
+  #dp-dialog button, #dp-dialog select {
+    min-height: 36px;
+    border: 1px solid var(--dp-border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    background: #172a40;
+    color: var(--dp-text);
+    font: inherit;
+  }
+  #dp-dialog button:hover:not(:disabled) { background: #26445e; }
+  #dp-dialog button:disabled, #dp-dialog select:disabled { opacity: .55; cursor: default; }
+  #dp-dialog button:focus-visible, #dp-dialog select:focus-visible { outline: 2px solid var(--dp-sky); outline-offset: 2px; }
+  #dp-dialog .dp-primary { border-color: #497c98; background: #164660; color: #f4fbff; }
+  #dp-dialog .dp-shell { padding: clamp(12px, 2.7vw, 24px); display: grid; gap: 14px; }
+  #dp-dialog .dp-head, #dp-dialog .dp-section-head, #dp-dialog .dp-transport, #dp-dialog .dp-actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
+  }
+  #dp-dialog .dp-head, #dp-dialog .dp-section-head { justify-content: space-between; }
+  #dp-dialog .dp-eyebrow { font-size: .72rem; color: var(--dp-sky); font-weight: 700; margin-bottom: 3px; }
+  #dp-dialog .dp-process, #dp-dialog .dp-muted, #dp-dialog .dp-foot { color: var(--dp-muted); }
+  #dp-dialog .dp-muted, #dp-dialog .dp-foot { font-size: .78rem; }
+  #dp-dialog .dp-transport {
+    border-block: 1px solid var(--dp-border); padding: 10px 0;
+  }
+  #dp-dialog .dp-timer { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  #dp-dialog .dp-timer span { color: var(--dp-muted); font-size: .78rem; }
+  #dp-dialog time, #dp-dialog output { font: 700 .9rem Consolas, 'Cascadia Mono', monospace; }
+  #dp-dialog .dp-state { padding: 3px 8px; border-radius: 4px; background: #23354a; font-size: .76rem; }
+  #dp-dialog .dp-speed { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; }
+  #dp-dialog .dp-dashboard { display: grid; grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  #dp-dialog .dp-trends, #dp-dialog .dp-operator, #dp-dialog .dp-review {
+    padding: 12px; border: 1px solid var(--dp-border); border-radius: 8px; background: var(--dp-well);
+  }
+  #dp-dialog .dp-trends, #dp-dialog .dp-operator, #dp-dialog .dp-review { display: grid; gap: 10px; min-width: 0; }
+  #dp-dialog .dp-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #dp-dialog .dp-metric { min-width: 0; padding: 8px; border: 1px solid #293f56; border-radius: 7px; background: #132235; }
+  #dp-dialog .dp-metric h4 { margin: 0; font-size: .76rem; color: var(--dp-muted); font-weight: 650; }
+  #dp-dialog .dp-metric output { display: block; margin-top: 3px; color: var(--dp-sky); overflow-wrap: anywhere; }
+  #dp-dialog .dp-metric.dp-limit output { color: var(--dp-warn); }
+  #dp-dialog canvas { display: block; width: 100%; height: 52px; margin-top: 5px; }
+  #dp-dialog .dp-alarm-panel { display: grid; gap: 5px; padding-top: 8px; border-top: 1px solid var(--dp-border); }
+  #dp-dialog #dp-alarms { color: var(--dp-muted); font-size: .82rem; }
+  #dp-dialog #dp-alarms.dp-active { color: var(--dp-warn); font-weight: 700; }
+  #dp-dialog .dp-actions select { flex: 1 1 150px; min-width: 0; max-width: 100%; }
+  #dp-dialog .dp-feedback:empty { display: none; }
+  #dp-dialog .dp-feedback { padding: 8px; border-radius: 5px; background: #20334a; color: #e3f0fd; font-size: .83rem; }
+  #dp-dialog fieldset { min-width: 0; border: 1px solid var(--dp-border); border-radius: 6px; padding: 8px; }
+  #dp-dialog legend { padding: 0 4px; font-weight: 650; }
+  #dp-dialog .dp-options { display: grid; gap: 6px; margin-top: 7px; }
+  #dp-dialog .dp-options button { text-align: left; }
+  #dp-dialog progress { display: block; width: 100%; height: 12px; margin-top: 6px; accent-color: var(--dp-mint); }
+  #dp-dialog .dp-review { grid-column: 1 / -1; background: #142d29; border-color: #3b685f; }
+  #dp-dialog .dp-review h3 { color: var(--dp-mint); }
+  #dp-dialog .dp-fault { font-size: 1.03rem; font-weight: 700; }
+  #dp-dialog .dp-timeline { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 7px; }
+  #dp-dialog .dp-timeline li { display: grid; gap: 5px; padding: 7px; border-top: 1px solid #42726a; font-size: .8rem; }
+  #dp-dialog .dp-timeline time { color: var(--dp-mint); }
+  @media (max-width: 880px) { #dp-dialog .dp-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 730px) { #dp-dialog .dp-dashboard { grid-template-columns: 1fr; } }
+  @media (max-width: 370px) { #dp-dialog .dp-metrics { grid-template-columns: 1fr; } }
+</style>
+
+</head>
+<body>
+<nav aria-label="Portfolio" style="padding:10px 16px;background:#09262e;color:#e4f2ee;font:14px/1.5 system-ui"><a href="/Portfolio/ci/projects/equipment-learning-simulators/" style="color:#9ce6d7">← All training simulations</a><span style="margin-left:18px">Portfolio demo · Illustrative values · For conceptual practice</span></nav>
+
+  <!-- TOP SCADA HEADER BAR -->
+  <header class="scada-header">
+    <div class="header-inner">
+      <!-- Brand & Unit Identification -->
+      <div class="brand-group">
+        <div class="brand-icon">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">Fluid Bed Processing Simulation</h1>
+            <span class="unit-pill font-mono-tech">ILLUSTRATIVE PROCESS MODEL</span>
+          </div>
+          <p class="brand-sub">Interactive Fluid Bed Troubleshooting &amp; CPP Control Trainer</p>
+        </div>
+      </div>
+
+      <!-- Scenario Selector, Operator ID, Transport & SharePoint Tools -->
+      <div class="toolbar-group">
+        <!-- Scenario Dropdown -->
+        <div class="control-pill">
+          <label for="scenarioSelect">Scenario:</label>
+          <select id="scenarioSelect" class="scada-select">
+            <option value="0">0. Free-Run Sandbox (All Modes)</option>
+            <option value="1">1. Overwetting &amp; Bed Collapse ("Bogging")</option>
+            <option value="2">2. Exhaust Filter Blinding &amp; High dP</option>
+            <option value="3">3. Premature Spray-Drying &amp; High Fines</option>
+            <option value="4">4. Nozzle Bearding &amp; Streaky Spray</option>
+            <option value="5">5. Bottom-spray Coating Twinning &amp; Gap Stall</option>
+            <option value="6">6. Air Channeling in Cohesive Feed</option>
+          </select>
+        </div>
+
+        <!-- Operator Name / ID for Training Log -->
+        <div class="control-pill">
+          <label for="operatorNameInput">Operator:</label>
+          <input id="operatorNameInput" type="text" class="operator-input" placeholder="Name or Badge ID" />
+        </div>
+
+        <!-- Speed & Pause Controls -->
+        <div class="speed-group" role="group" aria-label="Simulation Speed">
+          <button id="btnPause" class="btn btn-speed" title="Pause Simulation">Pause</button>
+          <button id="btnSpeed1" class="btn btn-speed font-mono-tech active-sky">1x</button>
+          <button id="btnSpeed2" class="btn btn-speed font-mono-tech">2x</button>
+          <button id="btnSpeed4" class="btn btn-speed font-mono-tech">4x</button>
+        </div>
+
+        <button id="btnReset" class="btn" title="Reset Current Scenario">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Reset
+        </button>
+
+        <!-- Progress Badge -->
+        <div class="control-pill">
+          <span style="font-size:11px; color:#94a3b8;">Solved:</span>
+          <span id="solvedCounter" class="font-mono-tech text-emerald" style="font-size:12px; font-weight:700;">0 / 6</span>
+        </div>
+
+        <!-- SOP Reference Guide -->
+        <button type="button" class="btn btn-sky" id="dp-launch" aria-haspopup="dialog" aria-controls="dp-dialog">Detection Practice</button>
+        <button id="btnGuide" class="btn btn-sky" title="Open CPP &amp; Troubleshooting Reference">
+          SOP Guide
+        </button>
+
+        <!-- SharePoint Embed Guide -->
+        <button id="btnSharePoint" hidden style="display:none">Hosting</button>
+
+        <!-- Fullscreen Toggle (Useful when embedded in SharePoint web parts) -->
+        <button id="btnFullscreen" class="btn" title="Expand Fullscreen">
+          Fullscreen
+        </button>
+
+        <!-- Export Training Record -->
+        <button id="btnExportRecord" class="btn btn-emerald" title="Download Operator Training Record (.txt)">
+          Export Record
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN WORKSPACE -->
+  <main class="workspace-grid">
+
+    <!-- LEFT COLUMN: LIVE FLUIDBED DIGITAL TWIN & TELEMETRY -->
+    <section class="process-stack col-stack" aria-label="Process tower and telemetry">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Fluid Bedcess Tower Mimic</h2>
+            <p id="activeInsertLabel" class="panel-subtitle">Top-Spray Granulation Insert • 40 kg Batch</p>
+          </div>
+          <div style="text-align:right;">
+            <span style="font-size:10px; text-transform:uppercase; color:#94a3b8; display:block;">Batch Time</span>
+            <span id="simClock" class="font-mono-tech" style="font-size:14px; font-weight:700;">00:00</span>
+          </div>
+        </div>
+
+        <!-- Interactive Process Tower Canvas -->
+        <div id="canvasContainer" class="canvas-box">
+          <canvas id="FluidBedCanvas" aria-label="Animated fluid bed cutaway with process airflow and the selected insert">Animated fluid bed process cutaway.</canvas>
+
+          <div class="overlay-top-left">
+            <span id="flowRegimeBadge" class="badge-pill badge-emerald">
+              <span class="dot" style="background:#34d399;"></span>
+              Smooth Bubbling Fluidization
+            </span>
+            <span id="velocityBadge" class="badge-pill badge-dark font-mono-tech">
+              v = 1.13 m/s (2.1× Umf)
+            </span>
+          </div>
+
+          <div class="overlay-bottom-right">
+            <span id="IdentityBadge" class="badge-pill badge-dark font-mono-tech" style="color:#38bdf8; border-color:rgba(56,189,248,0.35);">
+              Identity: VERIFIED
+            </span>
+          </div>
+        </div>
+        <p id="modePurpose" class="mode-purpose">Binder sprays downward onto moving powder to build granules.</p>
+
+        <!-- 6 Core Sensor Readouts -->
+        <div class="telemetry-grid">
+          <div class="sensor-card">
+            <div class="sensor-label">Inlet Air Temp</div>
+            <div id="telIAT" class="sensor-val font-mono-tech text-amber">60.0 °C</div>
+            <div id="telDew" class="sensor-sub font-mono-tech">DP: 10.0 °C</div>
+          </div>
+
+          <div class="sensor-card">
+            <div class="sensor-label">Product Bed Temp</div>
+            <div id="telProdTemp" class="sensor-val font-mono-tech text-emerald">36.4 °C</div>
+            <div id="telMoisture" class="sensor-sub font-mono-tech">LOD: 4.5 %</div>
+          </div>
+
+          <div class="sensor-card">
+            <div class="sensor-label">Exhaust Air Temp</div>
+            <div id="telExhTemp" class="sensor-val font-mono-tech text-sky">34.8 °C</div>
+            <div id="telExhRH" class="sensor-sub font-mono-tech">RH: 48 %</div>
+          </div>
+
+          <div class="sensor-card">
+            <div class="sensor-label">Delivered Airflow</div>
+            <div id="telAirflow" class="sensor-val font-mono-tech" style="color:#67e8f9;">382.6 cfm</div>
+            <div id="telEvapCap" class="sensor-sub font-mono-tech">Evap: 82 g/m</div>
+          </div>
+
+          <div class="sensor-card">
+            <div class="sensor-label">Bed Diff. Press.</div>
+            <div id="telBedDP" class="sensor-val font-mono-tech text-white">1,450 Pa</div>
+            <div class="sensor-sub">Target: 1.2–1.7k</div>
+          </div>
+
+          <div class="sensor-card">
+            <div class="sensor-label">Filter Diff. Press.</div>
+            <div id="telFilterDP" class="sensor-val font-mono-tech text-white">680 Pa</div>
+            <div id="telPulseCountdown" class="sensor-sub font-mono-tech">Pulse in: 12s</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inline PAT & CQA Panel -->
+      <div class="panel-card">
+        <div class="panel-header" style="margin-bottom:8px;">
+          <h3 class="panel-title" style="font-size:12px;">Inline PAT &amp; Critical Quality Attributes (CQAs)</h3>
+          <span class="font-mono-tech" style="font-size:10px; color:#818cf8;">Parsum IPP70 / Tews MWR</span>
+        </div>
+        <div class="cqa-grid">
+          <div class="cqa-card">
+            <div class="sensor-label">Mean D50</div>
+            <div id="cqaD50" class="sensor-val font-mono-tech text-white" style="font-size:13px;">420 µm</div>
+          </div>
+          <div class="cqa-card">
+            <div class="sensor-label">Fines &lt;80m</div>
+            <div id="cqaFines" class="sensor-val font-mono-tech text-emerald" style="font-size:13px;">6.2 %</div>
+          </div>
+          <div class="cqa-card">
+            <div class="sensor-label">Twinning</div>
+            <div id="cqaTwinning" class="sensor-val font-mono-tech text-emerald" style="font-size:13px;">1.4 %</div>
+          </div>
+          <div class="cqa-card">
+            <div class="sensor-label">Bearding</div>
+            <div id="cqaBearding" class="sensor-val font-mono-tech text-emerald" style="font-size:13px;">0 %</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER COLUMN: OPERATOR CPP CONTROLS -->
+    <section class="controls-stack col-stack" aria-label="Operator process controls">
+      <div class="panel-card" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="panel-header" style="border-bottom:1px solid #1e293b; padding-bottom:8px; margin-bottom:0;">
+          <div>
+            <h2 class="panel-title">Operator CPP Control Panel</h2>
+            <p class="brand-sub">Adjust process parameters &amp; hardware configuration</p>
+          </div>
+          <select id="modeSelect" class="full-select" style="width:auto; color:#7dd3fc; font-weight:600;">
+            <option value="topspray">Top-Spray Granulation</option>
+            <option value="BottomSpray">HS Bottom-spray Coating</option>
+            <option value="drying">Fluid Bed Drying</option>
+          </select>
+        </div>
+
+        <!-- GROUP 1: AHU & FLUIDIZATION AIR -->
+        <div class="hmi-group">
+          <div class="hmi-group-header">
+            <span class="hmi-group-title text-amber">1. AHU &amp; Fluidization Air</span>
+            <span id="ahuStatusText" class="font-mono-tech text-muted" style="font-size:11px;">Heater + Dehumidifier Active</span>
+          </div>
+
+          <!-- Inlet Air Temp -->
+          <div>
+            <div class="slider-row-top">
+              <label for="sliderIAT">Inlet Air Temperature (IAT)</label>
+              <div class="slider-controls">
+                <button data-target="sliderIAT" data-step="-2" class="step-btn">-</button>
+                <span id="valIAT" class="slider-readout font-mono-tech text-amber">60 °C</span>
+                <button data-target="sliderIAT" data-step="2" class="step-btn">+</button>
+              </div>
+            </div>
+            <input id="sliderIAT" type="range" min="30" max="95" step="1" value="60" />
+          </div>
+
+          <!-- Process Air Volume -->
+          <div>
+            <div class="slider-row-top">
+              <label for="sliderAirflow">Process Airflow Setpoint (cfm)</label>
+              <div class="slider-controls">
+                <button data-target="sliderAirflow" data-step="-25" class="step-btn" aria-label="Decrease airflow setpoint">-</button>
+                <span id="valAirflow" class="slider-readout font-mono-tech" style="color:#67e8f9;">382.6 cfm</span>
+                <button data-target="sliderAirflow" data-step="25" class="step-btn" aria-label="Increase airflow setpoint">+</button>
+              </div>
+            </div>
+            <input id="sliderAirflow" type="range" min="117.71555573829528" max="676.8644454951979" step="5.8857777869147645" value="382.57555614945966" aria-valuetext="382.6 cfm" />
+          </div>
+
+          <!-- Inlet Dew Point -->
+          <div>
+            <div class="slider-row-top">
+              <label for="sliderDewPoint">Inlet Air Dew Point (±1°C)</label>
+              <div class="slider-controls">
+                <button data-target="sliderDewPoint" data-step="-1" class="step-btn">-</button>
+                <span id="valDewPoint" class="slider-readout font-mono-tech text-sky">10 °C</span>
+                <button data-target="sliderDewPoint" data-step="1" class="step-btn">+</button>
+              </div>
+            </div>
+            <input id="sliderDewPoint" type="range" min="2" max="22" step="1" value="10" />
+          </div>
+        </div>
+
+        <!-- GROUP 2: SPRAY PUMP & BINARY ATOMIZATION -->
+        <div class="hmi-group">
+          <div class="hmi-group-header">
+            <span class="hmi-group-title text-sky">2. Spray Pump &amp; Binary Atomization</span>
+            <button id="btnStopSprayTest" class="btn btn-rose" style="font-size:11px; padding:4px 8px;">
+              Stop-Spray Test: OFF
+            </button>
+          </div>
+
+          <!-- Spray Rate -->
+          <div>
+            <div class="slider-row-top">
+              <label for="sliderSpray">Binder / Coating Spray Rate</label>
+              <div class="slider-controls">
+                <button data-target="sliderSpray" data-step="-5" class="step-btn">-</button>
+                <span id="valSpray" class="slider-readout font-mono-tech text-sky">48 g/min</span>
+                <button data-target="sliderSpray" data-step="5" class="step-btn">+</button>
+              </div>
+            </div>
+            <input id="sliderSpray" type="range" min="0" max="120" step="1" value="48" />
+          </div>
+
+          <!-- Atomizing Air Pressure -->
+          <div>
+            <div class="slider-row-top">
+              <label for="sliderAtom">Atomizing Air Pressure</label>
+              <div class="slider-controls">
+                <button data-target="sliderAtom" data-step="-0.1" class="step-btn">-</button>
+                <span id="valAtom" class="slider-readout font-mono-tech" style="color:#a5b4fc;">1.8 bar</span>
+                <button data-target="sliderAtom" data-step="0.1" class="step-btn">+</button>
+              </div>
+            </div>
+            <input id="sliderAtom" type="range" min="0.5" max="4.0" step="0.1" value="1.8" />
+            <div class="slider-hint-row">
+              <span>Coarse Droplets</span>
+              <span id="dropletEst" class="font-mono-tech" style="color:#cbd5e1;">Est. D32: ~46 µm</span>
+              <span>Fine Mist</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- GROUP 3: FILTRATION & MECHANICAL HARDWARE -->
+        <div class="hmi-group">
+          <div class="hmi-group-header">
+            <span class="hmi-group-title text-emerald">3. Filtration &amp; Hardware Setup</span>
+            <button id="btnManualPulse" class="btn btn-emerald" style="font-size:11px; padding:4px 8px;">
+              Manual Blow-Back Pulse
+            </button>
+          </div>
+
+          <!-- Blow-Back Interval -->
+          <div>
+            <div class="slider-row-top">
+              <label for="sliderPulse">Filter Blow-Back Interval</label>
+              <div class="slider-controls">
+                <button data-target="sliderPulse" data-step="-2" class="step-btn">-</button>
+                <span id="valPulse" class="slider-readout font-mono-tech text-emerald">15 s</span>
+                <button data-target="sliderPulse" data-step="2" class="step-btn">+</button>
+              </div>
+            </div>
+            <input id="sliderPulse" type="range" min="5" max="60" step="1" value="15" />
+          </div>
+
+          <!-- Hardware Selectors -->
+          <div class="hardware-grid">
+            <div>
+              <label for="plateSelect" class="field-label">Distributor Bottom Plate</label>
+              <select id="plateSelect" class="full-select">
+                <option value="sieve">100 µm Metal Sieve</option>
+                <option value="Directional">Directional Inflow Plate</option>
+                <option value="wedge">Wedge-Wire CIP Screen</option>
+                <option value="adp">Bottom-spray Dual-Zone ADP</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="nozzleCapSelect" class="field-label">Nozzle Air Cap Design</label>
+              <select id="nozzleCapSelect" class="full-select">
+                <option value="abc">Air Shield Anti-Bearding</option>
+                <option value="standard">Standard Conical Air Cap</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Bottom-spray Partition Gap -->
+          <div id="BottomSprayGapWrapper" style="border-top:1px solid rgba(51,65,85,0.65); padding-top:8px;">
+            <div class="slider-row-top">
+              <label for="sliderBottomSprayGap">Bottom-spray Partition Gap Height</label>
+              <div class="slider-controls">
+                <button data-target="sliderBottomSprayGap" data-step="-5" class="step-btn">-</button>
+                <span id="valBottomSprayGap" class="slider-readout font-mono-tech text-purple">40 mm</span>
+                <button data-target="sliderBottomSprayGap" data-step="5" class="step-btn">+</button>
+              </div>
+            </div>
+            <input id="sliderBottomSprayGap" type="range" min="10" max="60" step="5" value="40" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: SCENARIO BRIEFING, ALARMS, TREND CHART & AUDIT LOG -->
+    <section class="diagnosis-stack col-stack" aria-label="Scenario, alarms, and trends">
+
+      <!-- Scenario Briefing & Stabilization Targets -->
+      <div class="panel-card scenario-card">
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+          <div>
+            <span id="scenarioTag" class="scenario-tag">FAULT SCENARIO 1 OF 6</span>
+            <h2 id="scenarioTitle" class="scenario-title">Overwetting &amp; Bed Collapse ("Bogging")</h2>
+          </div>
+          <button id="btnHint" class="btn btn-amber" style="flex-shrink:0;">Diagnostic Hint</button>
+        </div>
+
+        <p id="scenarioDesc" class="scenario-desc"></p>
+
+        <div id="hintBox" class="hint-box hidden">
+          <strong class="text-amber" style="display:block; margin-bottom:2px;">Engineering Tip:</strong>
+          <span id="hintText"></span>
+        </div>
+
+        <div id="objectivesContainer">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:700; text-transform:uppercase; color:#94a3b8;">
+            <span>Troubleshooting Stabilization Targets</span>
+            <span id="stabilityProgressText" class="font-mono-tech text-sky">Adjust CPPs</span>
+          </div>
+          <div id="objectivesList"></div>
+          <div id="stabilityBarWrap" class="progress-track">
+            <div id="stabilityBar" class="progress-fill" style="width:0%;"></div>
+          </div>
+        </div>
+
+        <!-- Victory Banner -->
+        <div id="victoryBanner" class="victory-banner hidden">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+            <span class="text-emerald" style="font-size:12px; font-weight:700; text-transform:uppercase;">
+              ✓ Process Stabilized • Fault Resolved!
+            </span>
+            <button id="btnNextScenario" class="btn btn-emerald-solid" style="padding:4px 10px;">
+              Next Scenario →
+            </button>
+          </div>
+          <p id="victoryExplanation" style="margin:0; font-size:12px; color:#d1fae5; line-height:1.45;"></p>
+        </div>
+      </div>
+
+      <!-- Active SCADA Alarms -->
+      <div class="panel-card" style="padding:11px 14px;">
+        <div class="panel-header" style="margin-bottom:6px;">
+          <h3 class="panel-title" style="font-size:12px;">SCADA Alarm Annunciator</h3>
+          <span id="alarmCountBadge" class="font-mono-tech" style="padding:2px 7px; border-radius:5px; font-size:10px; font-weight:700; background:rgba(16,185,129,0.16); color:#34d399;">
+            0 ACTIVE
+          </span>
+        </div>
+        <div id="alarmList" class="alarm-list">
+          <span class="text-muted" style="font-size:12px; font-style:italic;">No active process alarms — system within normal operating envelope.</span>
+        </div>
+      </div>
+
+      <!-- 60s Live Process Trend Chart -->
+      <div class="panel-card">
+        <div class="panel-header" style="margin-bottom:8px;">
+          <h3 class="panel-title" style="font-size:12px;">Live Process Trend (60s Window)</h3>
+          <div class="font-mono-tech" style="display:flex; gap:10px; font-size:10px;">
+            <span class="text-amber">● IAT</span>
+            <span class="text-emerald">● Prod T</span>
+            <span class="text-sky">● Bed dP</span>
+            <span class="text-rose">● Filter dP</span>
+          </div>
+        </div>
+        <div class="trend-box">
+          <svg id="trendSvg" width="100%" height="100%" viewBox="0 0 400 130" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+
+      <!-- Practice event log -->
+      <div class="panel-card" style="flex:1; display:flex; flex-direction:column;">
+        <div class="panel-header" style="margin-bottom:6px;">
+          <h3 class="panel-title" style="font-size:12px;">Practice Event Log</h3>
+        </div>
+        <div id="auditLog" class="audit-list font-mono-tech"></div>
+      </div>
+
+    </section>
+  </main>
+  <p class="training-note">Simulation for operator practice. On production equipment, follow the approved site procedure and batch record.</p>
+  <p id="fullscreenNote" class="fullscreen-note" role="status" hidden></p>
+
+  <!-- MODAL 1: SOP & TROUBLESHOOTING REFERENCE MATRIX -->
+  <div id="guideModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 style="margin:0; font-size:16px; font-weight:700; color:#ffffff;">Fluid Bed Troubleshooting &amp; CPP Reference Matrix</h2>
+          <p class="brand-sub">Quick engineering guide for fluid bed stabilization and scale-up principles</p>
+        </div>
+        <button id="btnCloseGuide" class="btn">Close ✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="hardware-grid">
+          <div class="sensor-card">
+            <h3 class="text-sky" style="margin:0 0 4px; font-size:13px;">1. Overwetting &amp; Bed Collapse ("Bogging")</h3>
+            <p style="margin:0;"><strong>Symptoms:</strong> Moisture &gt;11%, clumping, erratic/dropping Bed dP, Product Temp falling near Dew Point.<br><strong>Fix:</strong> Run a <em>Stop-Spray Test</em> (pause spray 2–3 min), raise fluidization velocity to 1.5–2.0× Umf and increase IAT to evaporate excess liquid, then resume at a balanced spray rate.</p>
+          </div>
+          <div class="sensor-card">
+            <h3 class="text-rose" style="margin:0 0 4px; font-size:13px;">2. Exhaust Filter Blinding</h3>
+            <p style="margin:0;"><strong>Symptoms:</strong> Filter dP &gt;2,000 Pa, choked exhaust flow causing fluidization loss.<br><strong>Fix:</strong> Fire manual blow-back pulses, shorten automated pulse interval (10–15 s), and raise IAT so exhaust air stays well above dew point (preventing damp dust caking).</p>
+          </div>
+          <div class="sensor-card">
+            <h3 class="text-amber" style="margin:0 0 4px; font-size:13px;">3. Spray-Drying &amp; High Fines (&lt;80 mesh)</h3>
+            <p style="margin:0;"><strong>Symptoms:</strong> Fines &gt;15%, fragile porous granules that fail to grow.<br><strong>Fix:</strong> Lower Atomizing Air Pressure (1.4–1.8 bar) for larger droplets and reduce excessive IAT so binder droplets wet powder before drying mid-air.</p>
+          </div>
+          <div class="sensor-card">
+            <h3 class="text-purple" style="margin:0 0 4px; font-size:13px;">4. Nozzle Bearding &amp; Bottom-spray Twinning</h3>
+            <p style="margin:0;"><strong>Symptoms:</strong> Polymer buildup on tip (bearding) or paired pellets in Bottom-spray coating.<br><strong>Fix:</strong> Equip <em>Air Shield</em> air caps, ensure proper atomization (2.0–2.5 bar), and set Bottom-spray partition gap to ~35–45 mm to maintain Bernoulli solid circulation.</p>
+          </div>
+        </div>
+        <div class="sensor-card" style="background:#020617;">
+          <h3 class="text-emerald" style="margin:0 0 6px; font-size:13px;">Core FLUIDBED Thermodynamic &amp; Hydrodynamic Balance</h3>
+          <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px;">
+            <li><strong>Evaporative Cooling:</strong> During active spraying, Product Temp stays near the adiabatic wet-bulb temperature. When spraying stops (Drying Endpoint), Product Temp inflects sharply upward toward IAT.</li>
+            <li><strong>Distributor Plates:</strong> Use <em>Directional Inflow Plates</em> for damp, sticky feeds prone to channeling; use <em>Bottom-spray Dual-Zone ADP</em> for bottom-spray coating; use <em>Wedge-Wire</em> for CIP lines.</li>
+            <li><strong>Learning scope:</strong> Safety systems are not modeled. All operating values are illustrative.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: SHAREPOINT PAGE DEPLOYMENT & EMBED GUIDE -->
+  <div id="spModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 style="margin:0; font-size:16px; font-weight:700; color:#ffffff;">Hosting &amp; Embedding on a SharePoint Page</h2>
+          <p class="brand-sub">Launch options for a modern SharePoint training page</p>
+        </div>
+        <button id="btnCloseSp" class="btn">Close ✕</button>
+      </div>
+      <div class="modal-body"><p>Open this learning tool directly from the portfolio.</p><button id="btnCopyEmbed" hidden>Copy</button><textarea id="spEmbedCode" hidden></textarea><div id="copyFeedback" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // =========================================================================
+      // 1. DOM ELEMENT HELPERS & REFERENCES
+      // =========================================================================
+      const el = (id) => document.getElementById(id);
+
+      const scenarioSelect = el("scenarioSelect");
+      const operatorNameInput = el("operatorNameInput");
+      const modeSelect = el("modeSelect");
+      const sliderIAT = el("sliderIAT");
+      const sliderAirflow = el("sliderAirflow");
+      const sliderDewPoint = el("sliderDewPoint");
+      const sliderSpray = el("sliderSpray");
+      const sliderAtom = el("sliderAtom");
+      const sliderPulse = el("sliderPulse");
+      const plateSelect = el("plateSelect");
+      const nozzleCapSelect = el("nozzleCapSelect");
+      const sliderBottomSprayGap = el("sliderBottomSprayGap");
+
+      const canvasContainer = el("canvasContainer");
+      const canvas = el("FluidBedCanvas");
+      const ctx = canvas.getContext("2d");
+
+      // Keep the process model and its control grid in cubic meters per hour.
+      const AIRFLOW_CFM_PER_M3H = 1 / 0.3048 ** 3 / 60;
+      const AIRFLOW_MIN_M3H = 200;
+      const AIRFLOW_MAX_M3H = 1150;
+      const AIRFLOW_STEP_M3H = 10;
+      const airflowInCfm = (value) => value * AIRFLOW_CFM_PER_M3H;
+      const formatAirflow = (value) => `${airflowInCfm(value).toFixed(1)} cfm`;
+      const formatAirflowRange = (min, max) => `${airflowInCfm(min).toFixed(1)}–${airflowInCfm(max).toFixed(1)} cfm`;
+
+      function snapAirflowM3h(value) {
+        const bounded = Math.min(AIRFLOW_MAX_M3H, Math.max(AIRFLOW_MIN_M3H, value));
+        const steps = Math.round((bounded - AIRFLOW_MIN_M3H) / AIRFLOW_STEP_M3H);
+        return AIRFLOW_MIN_M3H + steps * AIRFLOW_STEP_M3H;
+      }
+
+      // =========================================================================
+      // 2. SCENARIO DEFINITIONS (SANDBOX + 6 REALISTIC cGMP FAULT SCENARIOS)
+      // =========================================================================
+      const SCENARIOS = [
+        {
+          id: 0,
+          tag: "SANDBOX MODE",
+          title: "Free-Run Process Exploration",
+          desc: "Operate the FLUID BED in Top-Spray Granulation, HS Bottom-spray Coating, or Fluid Bed Drying mode. Experiment freely with Airflow, Inlet Temp, Spray Rate, Atomizing Pressure, and Distributor Hardware.",
+          hint: "Try switching between Top-Spray Granulation, HS Bottom-spray Coating, and Fluid Bed Drying using the mode dropdown on the CPP Control Panel.",
+          victoryText: "",
+          initial: {
+            mode: "topspray",
+            iat: 60,
+            airflow: 650,
+            dewPoint: 10,
+            sprayRate: 48,
+            atomPressure: 1.8,
+            pulseInterval: 15,
+            plate: "sieve",
+            nozzleCap: "abc",
+            BottomSprayGap: 40,
+            moisture: 4.5,
+            prodTemp: 36.4,
+            exhTemp: 34.8,
+            exhRH: 48,
+            bedDP: 1450,
+            filterDP: 680,
+            d50: 420,
+            fines: 6.2,
+            twinning: 1.4,
+            bearding: 0,
+            isBogged: false,
+            channeling: 0
+          },
+          objectives: []
+        },
+        {
+          id: 1,
+          tag: "FAULT SCENARIO 1 OF 6",
+          title: "Overwetting & Bed Collapse (\"Bogging\")",
+          desc: "Alarm active! During top-spray granulation, excessive binder delivery at low inlet heat has overwetted the batch (LOD >14%), collapsing fluidization into heavy wet clumps and dropping Bed dP.",
+          hint: `Run a Stop-Spray Test first to halt liquid addition, raise Airflow (${formatAirflowRange(650, 800)}) and Inlet Temp (60–70 °C) to re-fluidize and evaporate excess moisture below 8.5%, then resume spraying at 35–50 g/min.`,
+          victoryText: "By halting spray addition and increasing thermal/airflow drying capacity, you re-fluidized the collapsed bed and restored a balanced evaporative steady state without batch loss.",
+          initial: {
+            mode: "topspray",
+            iat: 48,
+            airflow: 440,
+            dewPoint: 14,
+            sprayRate: 88,
+            atomPressure: 1.4,
+            pulseInterval: 20,
+            plate: "sieve",
+            nozzleCap: "abc",
+            BottomSprayGap: 40,
+            moisture: 14.2,
+            prodTemp: 26.5,
+            exhTemp: 25.2,
+            exhRH: 78,
+            bedDP: 780,
+            filterDP: 820,
+            d50: 610,
+            fines: 4.5,
+            twinning: 14.5,
+            bearding: 6,
+            isBogged: true,
+            channeling: 0.12
+          },
+          objectives: [
+            {
+              id: "fluid",
+              label: "Restore Smooth Fluidization (Bed dP 1.2–1.8k Pa)",
+              check: (s) => !s.isBogged && s.bedDP >= 1200 && s.bedDP <= 1850,
+              val: (s) => `${Math.round(s.bedDP)} Pa`
+            },
+            {
+              id: "lod",
+              label: "Reduce Bed Moisture LOD (3.5–8.5%)",
+              check: (s) => s.moisture >= 3.5 && s.moisture <= 8.5,
+              val: (s) => `${s.moisture.toFixed(1)}%`
+            },
+            {
+              id: "spray",
+              label: "Resume Balanced Spraying (25–55 g/min)",
+              check: (s) => s.effectiveSpray >= 25 && s.effectiveSpray <= 55,
+              val: (s) => `${s.effectiveSpray} g/m`
+            },
+            {
+              id: "ptemp",
+              label: "Product Temp in Safe Window (32–44 °C)",
+              check: (s) => s.prodTemp >= 32 && s.prodTemp <= 44,
+              val: (s) => `${s.prodTemp.toFixed(1)}°C`
+            }
+          ]
+        },
+        {
+          id: 2,
+          tag: "FAULT SCENARIO 2 OF 6",
+          title: "Exhaust Filter Blinding & High dP",
+          desc: "Filter differential pressure has spiked above 2,350 Pa, choking process airflow! Long intervals between pneumatic blow-back pulses and high exhaust humidity have caked damp fines onto the filter bags.",
+          hint: "Fire 2–3 Manual Blow-Back Pulses immediately, shorten the automated Blow-Back Interval to 10–15 s, and raise Inlet Air Temp (60–68 °C) to keep exhaust RH well below 65%.",
+          victoryText: "Frequent pneumatic blow-back pulses combined with warmer, drier exhaust air cleared the filter cake and restored full fluidization airflow through the product bed.",
+          initial: {
+            mode: "topspray",
+            iat: 44,
+            airflow: 750,
+            dewPoint: 16,
+            sprayRate: 62,
+            atomPressure: 2.1,
+            pulseInterval: 55,
+            plate: "sieve",
+            nozzleCap: "abc",
+            BottomSprayGap: 40,
+            moisture: 7.8,
+            prodTemp: 27.0,
+            exhTemp: 25.8,
+            exhRH: 82,
+            bedDP: 1420,
+            filterDP: 2380,
+            d50: 380,
+            fines: 14.0,
+            twinning: 3.2,
+            bearding: 4,
+            isBogged: false,
+            channeling: 0
+          },
+          objectives: [
+            {
+              id: "fdp",
+              label: "Clear Filter Blinding (Filter dP ≤ 1,150 Pa)",
+              check: (s) => s.filterDP <= 1150,
+              val: (s) => `${Math.round(s.filterDP)} Pa`
+            },
+            {
+              id: "pint",
+              label: "Set Blow-Back Interval (≤ 16 s)",
+              check: (s) => s.pulseInterval <= 16,
+              val: (s) => `${s.pulseInterval} s`
+            },
+            {
+              id: "exhrh",
+              label: "Prevent Condensation (Exhaust RH ≤ 65%)",
+              check: (s) => s.exhRH <= 65,
+              val: (s) => `${Math.round(s.exhRH)}%`
+            },
+            {
+              id: "flow",
+              label: `Restore Delivered Airflow (≥ ${formatAirflow(600)})`,
+              check: (s) => s.deliveredAirflow >= 600,
+              val: (s) => formatAirflow(s.deliveredAirflow)
+            }
+          ]
+        },
+        {
+          id: 3,
+          tag: "FAULT SCENARIO 3 OF 6",
+          title: "Premature Spray-Drying & Excessive Fines",
+          desc: "Inline Parsum PAT detects 24.5% fines (<80 mesh) and stalled granule growth (D50 = 175 µm). Overly aggressive atomizing pressure and excessive inlet heat are evaporating droplets mid-air before they wet the powder.",
+          hint: `Lower Atomizing Air Pressure to 1.3–1.8 bar for larger droplets, reduce Inlet Temp (58–65 °C) and Airflow (${formatAirflowRange(600, 680)}), and raise Spray Rate (48–60 g/min) to promote liquid bridging.`,
+          victoryText: "Larger atomized droplets and moderated evaporative heat allowed the binder to wet primary particles effectively, driving granule coalescence and cutting fines below 10%.",
+          initial: {
+            mode: "topspray",
+            iat: 86,
+            airflow: 880,
+            dewPoint: 6,
+            sprayRate: 32,
+            atomPressure: 3.6,
+            pulseInterval: 15,
+            plate: "sieve",
+            nozzleCap: "abc",
+            BottomSprayGap: 40,
+            moisture: 2.1,
+            prodTemp: 52.0,
+            exhTemp: 49.5,
+            exhRH: 22,
+            bedDP: 1460,
+            filterDP: 980,
+            d50: 175,
+            fines: 24.5,
+            twinning: 0.8,
+            bearding: 2,
+            isBogged: false,
+            channeling: 0
+          },
+          objectives: [
+            {
+              id: "fines",
+              label: "Reduce Unbound Fines (<80 mesh ≤ 10.0%)",
+              check: (s) => s.fines <= 10.0,
+              val: (s) => `${s.fines.toFixed(1)}%`
+            },
+            {
+              id: "d50",
+              label: "Grow Mean Granule D50 (≥ 320 µm)",
+              check: (s) => s.d50 >= 320,
+              val: (s) => `${Math.round(s.d50)} µm`
+            },
+            {
+              id: "atom",
+              label: "Optimize Atomizing Pressure (1.2–2.0 bar)",
+              check: (s) => s.atomPressure >= 1.2 && s.atomPressure <= 2.0,
+              val: (s) => `${s.atomPressure.toFixed(1)} bar`
+            },
+            {
+              id: "lod3",
+              label: "Maintain Granulation Moisture (3.8–7.5%)",
+              check: (s) => s.moisture >= 3.8 && s.moisture <= 7.5,
+              val: (s) => `${s.moisture.toFixed(1)}%`
+            }
+          ]
+        },
+        {
+          id: 4,
+          tag: "FAULT SCENARIO 4 OF 6",
+          title: "Nozzle Bearding & Streaky Spray Distribution",
+          desc: "Polymer buildup ('bearding') on the spray nozzle tip is deflecting the liquid plume off-center, creating localized wet spots and over 11% granule twinning.",
+          hint: "Switch the Nozzle Air Cap Design to Air Shield Anti-Bearding, raise Atomizing Air Pressure to 2.0–2.6 bar, and moderate the Spray Rate to 45–55 g/min.",
+          victoryText: "The Air Shield micro-climate air shield and proper atomization energy eliminated polymer tip buildup and restored a symmetrical, uniform spray cone.",
+          initial: {
+            mode: "topspray",
+            iat: 64,
+            airflow: 660,
+            dewPoint: 10,
+            sprayRate: 74,
+            atomPressure: 1.0,
+            pulseInterval: 15,
+            plate: "sieve",
+            nozzleCap: "standard",
+            BottomSprayGap: 40,
+            moisture: 6.4,
+            prodTemp: 37.5,
+            exhTemp: 36.0,
+            exhRH: 46,
+            bedDP: 1490,
+            filterDP: 740,
+            d50: 460,
+            fines: 6.8,
+            twinning: 11.2,
+            bearding: 68,
+            isBogged: false,
+            channeling: 0
+          },
+          objectives: [
+            {
+              id: "beard",
+              label: "Clear Nozzle Tip Bearding (≤ 10%)",
+              check: (s) => s.bearding <= 10,
+              val: (s) => `${Math.round(s.bearding)}%`
+            },
+            {
+              id: "cap",
+              label: "Equip Air Shield Anti-Bearding Cap",
+              check: (s) => s.nozzleCap === "abc",
+              val: (s) => (s.nozzleCap === "abc" ? "ABC Cap ✓" : "Standard")
+            },
+            {
+              id: "twin4",
+              label: "Reduce Clumping / Twinning (≤ 4.5%)",
+              check: (s) => s.twinning <= 4.5,
+              val: (s) => `${s.twinning.toFixed(1)}%`
+            },
+            {
+              id: "spray4",
+              label: "Maintain Active Spray Rate (40–60 g/min)",
+              check: (s) => s.effectiveSpray >= 40 && s.effectiveSpray <= 60,
+              val: (s) => `${s.effectiveSpray} g/m`
+            }
+          ]
+        },
+        {
+          id: 5,
+          tag: "FAULT SCENARIO 5 OF 6",
+          title: "Bottom-spray Coating Twinning & Partition Gap Stall",
+          desc: "In bottom-spray HS Bottom-spray pellet coating, pellets are stalling in the outer down-bed annulus and sticking together (Twinning >16%). The partition gap is choked too low and the wrong bottom plate is installed.",
+          hint: `Install the Bottom-spray Dual-Zone ADP distributor plate, raise the Bottom-spray Partition Gap to 35–45 mm, increase Airflow (${formatAirflowRange(680, 800)}) and Atomizing Pressure (2.2–2.8 bar), and set Spray Rate to 38–48 g/min.`,
+          victoryText: "Opening the partition gap to 35–45 mm with the Bottom-spray Dual-Zone ADP restored high-velocity Bernoulli circulation through the coating zone and eliminated pellet twinning.",
+          initial: {
+            mode: "BottomSpray",
+            iat: 62,
+            airflow: 540,
+            dewPoint: 10,
+            sprayRate: 64,
+            atomPressure: 1.6,
+            pulseInterval: 15,
+            plate: "sieve",
+            nozzleCap: "abc",
+            BottomSprayGap: 15,
+            moisture: 5.8,
+            prodTemp: 38.0,
+            exhTemp: 36.5,
+            exhRH: 45,
+            bedDP: 1380,
+            filterDP: 710,
+            d50: 440,
+            fines: 4.1,
+            twinning: 16.5,
+            bearding: 12,
+            isBogged: false,
+            channeling: 0
+          },
+          objectives: [
+            {
+              id: "gap",
+              label: "Set Bottom-spray Partition Gap (35–45 mm)",
+              check: (s) => s.BottomSprayGap >= 35 && s.BottomSprayGap <= 45,
+              val: (s) => `${s.BottomSprayGap} mm`
+            },
+            {
+              id: "adp",
+              label: "Install Bottom-spray Dual-Zone ADP Plate",
+              check: (s) => s.plate === "adp",
+              val: (s) => (s.plate === "adp" ? "Dual-Zone ADP ✓" : s.plate.toUpperCase())
+            },
+            {
+              id: "twin5",
+              label: "Reduce Pellet Twinning (≤ 4.0%)",
+              check: (s) => s.twinning <= 4.0,
+              val: (s) => `${s.twinning.toFixed(1)}%`
+            },
+            {
+              id: "spray5",
+              label: "Maintain Coating Spray Rate (35–50 g/min)",
+              check: (s) => s.effectiveSpray >= 35 && s.effectiveSpray <= 50,
+              val: (s) => `${s.effectiveSpray} g/m`
+            }
+          ]
+        },
+        {
+          id: 6,
+          tag: "FAULT SCENARIO 6 OF 6",
+          title: "Air Channeling (\"Rat-Holing\") in Cohesive Feed",
+          desc: "During fluid bed drying of a damp, cohesive wet-granulated batch (LOD 9.8%), process air has bored vertical channels through the powder. Bed dP has dropped to ~580 Pa and Exhaust Air Temp is abnormally high due to air bypass.",
+          hint: `Switch the Distributor Bottom Plate to the Directional Inflow Plate (which imparts directional tangential shear) and increase Process Airflow (${formatAirflowRange(680, 850)}) and IAT (65–72 °C) to break up dead zones and dry the batch.`,
+          victoryText: "The Directional directional inflow plate and higher fluidization velocity broke up stagnant powder dead zones, restoring full Bed dP and uniform batch drying.",
+          initial: {
+            mode: "drying",
+            iat: 55,
+            airflow: 420,
+            dewPoint: 12,
+            sprayRate: 0,
+            atomPressure: 1.8,
+            pulseInterval: 15,
+            plate: "sieve",
+            nozzleCap: "abc",
+            BottomSprayGap: 40,
+            moisture: 9.8,
+            prodTemp: 35.0,
+            exhTemp: 46.5,
+            exhRH: 34,
+            bedDP: 580,
+            filterDP: 690,
+            d50: 310,
+            fines: 8.5,
+            twinning: 2.1,
+            bearding: 0,
+            isBogged: false,
+            channeling: 0.78
+          },
+          objectives: [
+            {
+              id: "chan",
+              label: "Eliminate Air Channeling (≤ 12%)",
+              check: (s) => s.channeling <= 0.12,
+              val: (s) => `${Math.round(s.channeling * 100)}%`
+            },
+            {
+              id: "Directional",
+              label: "Install Directional Inflow Plate",
+              check: (s) => s.plate === "Directional",
+              val: (s) => (s.plate === "Directional" ? "Directional ✓" : s.plate.toUpperCase())
+            },
+            {
+              id: "bdp6",
+              label: "Restore Uniform Bed dP (1,300–1,750 Pa)",
+              check: (s) => s.bedDP >= 1300 && s.bedDP <= 1750,
+              val: (s) => `${Math.round(s.bedDP)} Pa`
+            },
+            {
+              id: "dry6",
+              label: "Dry Batch Toward Target LOD (≤ 5.5%)",
+              check: (s) => s.moisture <= 5.5,
+              val: (s) => `${s.moisture.toFixed(1)}%`
+            }
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // 3. CENTRAL SIMULATION STATE & PARTICLE INITIALIZATION
+      // =========================================================================
+      const state = {
+        scenarioId: 0,
+        paused: false,
+        simSpeed: 1,
+        simTime: 0,
+        scenarioResolved: false,
+        stabilityTimer: 0,
+        solvedSet: new Set(),
+
+        // Controlled CPPs
+        mode: "topspray",
+        iat: 60,
+        airflow: 650,
+        dewPoint: 10,
+        sprayRate: 48,
+        stopSprayTest: false,
+        effectiveSpray: 48,
+        atomPressure: 1.8,
+        pulseInterval: 15,
+        plate: "sieve",
+        nozzleCap: "abc",
+        BottomSprayGap: 40,
+
+        // Dynamic Process Variables & CQAs
+        deliveredAirflow: 650,
+        superficialVel: 1.13,
+        umf: 0.54,
+        evapCapacity: 82,
+        moisture: 4.5,
+        prodTemp: 36.4,
+        exhTemp: 34.8,
+        exhRH: 48,
+        bedDP: 1450,
+        filterDP: 680,
+        d50: 420,
+        fines: 6.2,
+        twinning: 1.4,
+        bearding: 0,
+        isBogged: false,
+        channeling: 0,
+
+        // Pulse & History Buffers
+        pulseTimer: 0,
+        pulseFlash: 0,
+        alarms: [],
+        history: []
+      };
+
+      let sandboxSprayRate = SCENARIOS[0].initial.sprayRate;
+      let sandboxNonBottomSprayPlate = SCENARIOS[0].initial.plate;
+
+      const particles = [];
+      const PARTICLE_COUNT = 150;
+
+      function initParticles() {
+        particles.length = 0;
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          particles.push({
+            nx: (Math.random() - 0.5) * 1.4,
+            ny: 0.05 + Math.random() * 0.45,
+            vx: 0,
+            phase: Math.random() * Math.PI * 2,
+            size: 2.1 + Math.random() * 1.5
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        if (!canvasContainer || !canvas || !ctx) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = canvasContainer.clientWidth || 360;
+        const h = canvasContainer.clientHeight || 410;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.resizeCanvas = resizeCanvas;
+
+      // =========================================================================
+      // 4. AUDIT LOG, PERSISTENCE & UI SYNC HELPERS
+      // =========================================================================
+      const STORAGE_KEY = "Process_FluidBed_solved_scenarios_v1";
+      const OPERATOR_KEY = "Process_FluidBed_operator_name_v1";
+
+      function loadSavedProgress() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          if (Array.isArray(saved)) {
+            saved.forEach((id) => state.solvedSet.add(Number(id)));
+            el("solvedCounter").textContent = `${state.solvedSet.size} / 6`;
+          }
+          const savedOp = localStorage.getItem(OPERATOR_KEY);
+          if (savedOp) operatorNameInput.value = savedOp;
+        } catch (err) {
+          // Ignore storage restrictions inside locked-down SharePoint iframes
+        }
+      }
+
+      function saveSolvedProgress() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(state.solvedSet)));
+        } catch (err) {
+          // Ignore storage restrictions inside locked-down SharePoint iframes
+        }
+      }
+
+      function exportTrainingRecord() {
+        const timestamp = new Date().toISOString();
+        const operatorName = (operatorNameInput.value || "").trim() || "Unspecified Operator";
+        const solvedList = Array.from(state.solvedSet).sort((a, b) => a - b);
+        const solvedNames = solvedList.map((id) => {
+          const sc = SCENARIOS.find((s) => s.id === id);
+          return sc ? `  [PASSED] ${sc.title}` : `  [PASSED] Scenario ${id}`;
+        });
+
+        const auditLines = Array.from(el("auditLog").children)
+          .reverse()
+          .map((node) => `  ${node.textContent}`);
+
+        const report = [
+          "====================================================================",
+          "FLUID BED FLUID BED SIMULATOR - PRACTICE SUMMARY",
+          "====================================================================",
+          `Operator Name/ID : ${operatorName}`,
+          `Export Timestamp : ${timestamp}`,
+          `Completed Modules: ${state.solvedSet.size} of 6`,
+          "",
+          "COMPLETED TROUBLESHOOTING SCENARIOS:",
+          ...(solvedNames.length ? solvedNames : ["  (No fault scenarios completed yet)"]),
+          "",
+          "CURRENT SESSION TELEMETRY SNAPSHOT:",
+          `  Active Mode    : ${state.mode.toUpperCase()}`,
+          `  Inlet Temp     : ${state.iat.toFixed(1)} C | Dew Point: ${state.dewPoint.toFixed(1)} C`,
+          `  Product Temp   : ${state.prodTemp.toFixed(1)} C | Moisture (LOD): ${state.moisture.toFixed(1)} %`,
+          `  Airflow        : ${formatAirflow(state.deliveredAirflow)} (${state.superficialVel.toFixed(2)} m/s)`,
+          `  Bed dP         : ${Math.round(state.bedDP)} Pa | Filter dP: ${Math.round(state.filterDP)} Pa`,
+          "",
+          "PRACTICE EVENT LOG:",
+          ...(auditLines.length ? auditLines : ["  (No events logged)"]),
+          "===================================================================="
+        ].join("\n");
+
+        const blob = new Blob([report], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `FLUIDBED_Training_Record_${operatorName.replace(/[^a-zA-Z0-9_-]/g, "_")}_${new Date().toISOString().slice(0, 10)}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        logEvent(`Exported training record for ${operatorName} (.txt)`, "success");
+      }
+
+      function logEvent(msg, type = "info") {
+        const logContainer = el("auditLog");
+        const mins = String(Math.floor(state.simTime / 60)).padStart(2, "0");
+        const secs = String(Math.floor(state.simTime % 60)).padStart(2, "0");
+        const colorClass =
+          type === "alarm" ? "text-rose" :
+          type === "success" ? "text-emerald" :
+          type === "action" ? "text-sky" : "text-muted";
+
+        const entry = document.createElement("div");
+        entry.className = `audit-entry ${colorClass}`;
+        entry.textContent = `[${mins}:${secs}] ${msg}`;
+        logContainer.prepend(entry);
+        while (logContainer.children.length > 40) {
+          logContainer.removeChild(logContainer.lastChild);
+        }
+      }
+
+      function syncControlsFromState() {
+        modeSelect.value = state.mode;
+        sliderIAT.value = state.iat;
+        sliderAirflow.value = String(airflowInCfm(state.airflow));
+        sliderDewPoint.value = state.dewPoint;
+        sliderSpray.value = state.sprayRate;
+        sliderAtom.value = state.atomPressure;
+        sliderPulse.value = state.pulseInterval;
+        plateSelect.value = state.plate;
+        nozzleCapSelect.value = state.nozzleCap;
+        sliderBottomSprayGap.value = state.BottomSprayGap;
+
+        el("valIAT").textContent = `${state.iat} °C`;
+        const airflowSetpointText = formatAirflow(state.airflow);
+        el("valAirflow").textContent = airflowSetpointText;
+        sliderAirflow.setAttribute("aria-valuetext", airflowSetpointText);
+        el("valDewPoint").textContent = `${state.dewPoint} °C`;
+        el("valSpray").textContent = `${state.sprayRate} g/min`;
+        el("valAtom").textContent = `${state.atomPressure.toFixed(1)} bar`;
+        el("valPulse").textContent = `${state.pulseInterval} s`;
+        el("valBottomSprayGap").textContent = `${state.BottomSprayGap} mm`;
+
+        const btnStop = el("btnStopSprayTest");
+        if (state.stopSprayTest) {
+          btnStop.textContent = "Stop-Spray Test: ACTIVE";
+          btnStop.className = "btn btn-rose-active";
+          btnStop.style.fontSize = "11px";
+          btnStop.style.padding = "4px 8px";
+        } else {
+          btnStop.textContent = "Stop-Spray Test: OFF";
+          btnStop.className = "btn btn-rose";
+          btnStop.style.fontSize = "11px";
+          btnStop.style.padding = "4px 8px";
+        }
+
+        const d32 = Math.round(24 + (state.sprayRate * 0.35) / Math.pow(state.atomPressure, 0.85));
+        el("dropletEst").textContent = `Est. D32: ~${d32} µm`;
+
+        const modeTitles = {
+          topspray: "Top-Spray Granulation Insert • 40 kg Batch",
+          BottomSpray: "Bottom-Spray HS Bottom-spray Insert • 40 kg Batch",
+          drying: "Fluid Bed Drying Mode (No Spray) • 40 kg Batch"
+        };
+        const modePurposes = {
+          topspray: "Binder sprays downward onto moving powder to build granules.",
+          BottomSpray: "Spray travels up through the partition. Pellets dry on the outer return path and reenter below the tube.",
+          drying: "Upward process air removes moisture from wet granules. The spray nozzle is idle."
+        };
+        el("activeInsertLabel").textContent = modeTitles[state.mode];
+        el("modePurpose").textContent = modePurposes[state.mode];
+        el("BottomSprayGapWrapper").style.opacity = state.mode === "BottomSpray" ? "1" : "0.45";
+        modeSelect.disabled = state.scenarioId !== 0;
+      }
+
+      function loadScenario(id) {
+        const sc = SCENARIOS.find((s) => s.id === Number(id)) || SCENARIOS[0];
+        state.scenarioId = sc.id;
+        scenarioSelect.value = String(sc.id);
+        state.simTime = 0;
+        state.scenarioResolved = false;
+        state.stabilityTimer = 0;
+        state.stopSprayTest = false;
+        state.pulseTimer = 0;
+        state.pulseFlash = 0;
+        state.history = [];
+
+        Object.assign(state, JSON.parse(JSON.stringify(sc.initial)));
+        if (state.mode === "drying") state.sprayRate = 0;
+        if (sc.id === 0) {
+          sandboxSprayRate = state.sprayRate;
+          sandboxNonBottomSprayPlate = state.plate;
+        }
+
+        el("scenarioTag").textContent = sc.tag;
+        el("scenarioTitle").textContent = sc.title;
+        el("scenarioDesc").textContent = sc.desc;
+        el("hintText").textContent = sc.hint;
+        el("hintBox").classList.add("hidden");
+        el("victoryBanner").classList.add("hidden");
+
+        const objList = el("objectivesList");
+        objList.innerHTML = "";
+        if (sc.objectives.length === 0) {
+          el("stabilityProgressText").textContent = "Sandbox";
+          el("stabilityBarWrap").classList.add("hidden");
+          objList.innerHTML = `<div class="obj-row text-muted">No fixed fault targets in Sandbox Mode. Select Scenarios 1–6 to practice guided troubleshooting.</div>`;
+        } else {
+          el("stabilityBarWrap").classList.remove("hidden");
+          sc.objectives.forEach((obj) => {
+            const row = document.createElement("div");
+            row.id = `obj-row-${obj.id}`;
+            row.className = "obj-row";
+            row.innerHTML = `
+              <span style="display:flex; align-items:center; gap:8px;">
+                <span id="obj-dot-${obj.id}" class="dot" style="background:#fbbf24;"></span>
+                <span>${obj.label}</span>
+              </span>
+              <span id="obj-val-${obj.id}" class="font-mono-tech" style="font-weight:700;">--</span>
+            `;
+            objList.appendChild(row);
+          });
+        }
+
+        el("auditLog").innerHTML = "";
+        logEvent(`Loaded ${sc.title}`, "info");
+        syncControlsFromState();
+        initParticles();
+        stepPhysics(0.05);
+      }
+
+      // =========================================================================
+      // 5. REAL-TIME FLUIDBED THERMODYNAMIC & HYDRODYNAMIC PHYSICS ENGINE
+      // =========================================================================
+      function stepPhysics(dt) {
+        state.simTime += dt;
+
+        // 1. Filter backpressure throttling on delivered airflow
+        const filterThrottle = Math.max(0.42, 1 - Math.max(0, state.filterDP - 900) / 3800);
+        state.deliveredAirflow = state.airflow * filterThrottle;
+
+        // Cross-sectional area ~ 0.16 m^2 (FLUID BED equivalent distributor)
+        const area = 0.16;
+        state.superficialVel = (state.deliveredAirflow / 3600) / area;
+
+        // Minimum fluidization velocity Umf increases with moisture & granule size
+        state.umf = 0.34 + Math.max(0, state.moisture - 3) * 0.045 + Math.max(0, state.d50 - 200) * 0.00035;
+        if (state.plate === "Directional") state.umf *= 0.88;
+
+        const velRatio = state.superficialVel / state.umf;
+
+        // 2. Bogging (bed collapse) & Air Channeling dynamics
+        if (state.moisture > 11.5 && velRatio < 1.35) {
+          state.isBogged = true;
+        } else if (state.moisture < 8.5 && velRatio >= 1.25) {
+          state.isBogged = false;
+        }
+
+        const channelingTendency =
+          state.plate !== "Directional" && state.moisture > 6.5 && velRatio < 1.35
+            ? (1.35 - velRatio) * 0.45
+            : -0.35;
+        state.channeling = Math.max(0, Math.min(1, state.channeling + channelingTendency * dt * 0.25));
+
+        // 3. Evaporative capacity & Moisture mass balance (40 kg batch = 40,000 g)
+        const wetBulb = state.dewPoint + 0.36 * (state.iat - state.dewPoint);
+        const thermalDelta = Math.max(0, state.iat - wetBulb);
+        const contactEfficiency = state.isBogged ? 0.35 : (1 - state.channeling * 0.55) * 0.56;
+        state.evapCapacity = (state.deliveredAirflow / 60) * 1.1 * 1.005 * (thermalDelta / 2.4) * contactEfficiency;
+
+        state.effectiveSpray = (state.mode === "drying" || state.stopSprayTest) ? 0 : state.sprayRate;
+        const actualEvap = Math.min(state.evapCapacity, state.effectiveSpray + Math.max(0, state.moisture - 0.8) * 14);
+
+        const netMoistureRate = (state.effectiveSpray - actualEvap) / 450;
+        state.moisture = Math.max(0.5, Math.min(22.0, state.moisture + netMoistureRate * dt));
+
+        // 4. Product Bed Temperature & Exhaust Temperature / RH
+        const evapCoolingFactor = Math.min(1, actualEvap / Math.max(12, state.evapCapacity * 0.85));
+        const targetProdTemp =
+          state.iat - evapCoolingFactor * (state.iat - (wetBulb + 6.5)) - (state.isBogged ? 3.5 : 0);
+        state.prodTemp += (targetProdTemp - state.prodTemp) * Math.min(1, dt * 0.45);
+
+        const bypassFactor = state.channeling * 0.45;
+        const targetExhTemp = state.prodTemp * (1 - bypassFactor) + state.iat * bypassFactor - 1.4;
+        state.exhTemp += (targetExhTemp - state.exhTemp) * Math.min(1, dt * 0.55);
+
+        const satVaporExh = 6.11 * Math.exp((17.27 * state.exhTemp) / (state.exhTemp + 237.3));
+        const satVaporDew = 6.11 * Math.exp((17.27 * state.dewPoint) / (state.dewPoint + 237.3));
+        const addedVapor = (actualEvap / Math.max(150, state.deliveredAirflow)) * 280;
+        state.exhRH = Math.max(8, Math.min(99, ((satVaporDew + addedVapor) / satVaporExh) * 100));
+
+        // 5. Differential Pressures (Bed dP & Exhaust Filter dP)
+        const nominalBedDP = 1480 + (state.moisture - 4) * 18;
+        if (state.isBogged) {
+          const swing = Math.sin(state.simTime * 5.5) * 320;
+          state.bedDP += (850 + swing - state.bedDP) * Math.min(1, dt * 1.5);
+        } else if (state.channeling > 0.25) {
+          const targetChanDP = nominalBedDP * (1 - state.channeling * 0.68);
+          state.bedDP += (targetChanDP - state.bedDP) * Math.min(1, dt * 0.8);
+        } else {
+          const gentleRipple = Math.sin(state.simTime * 8) * 28;
+          state.bedDP += (nominalBedDP + gentleRipple - state.bedDP) * Math.min(1, dt * 1.2);
+        }
+
+        // Filter dP accumulation & Pneumatic Blow-Back Pulses
+        state.pulseTimer += dt;
+        if (state.pulseFlash > 0) state.pulseFlash = Math.max(0, state.pulseFlash - dt * 2.5);
+
+        const condensationFactor = state.exhRH > 72 ? 1 + (state.exhRH - 72) * 0.08 : 1.0;
+        const dustLoadRate = (3.5 + state.fines * 1.1 + (state.superficialVel > 1.6 ? (state.superficialVel - 1.6) * 25 : 0)) * condensationFactor;
+        state.filterDP = Math.min(3400, state.filterDP + dustLoadRate * dt);
+
+        if (state.pulseTimer >= state.pulseInterval) {
+          state.pulseTimer = 0;
+          triggerFilterPulse(false);
+        }
+
+        // 6. Nozzle Bearding, Droplet Mechanics & Product CQAs
+        const capFactor = state.nozzleCap === "abc" ? 0.08 : 1.0;
+        const beardTendency =
+          state.effectiveSpray > 0
+            ? ((state.effectiveSpray / 55) * (1.7 / Math.max(0.7, state.atomPressure)) * capFactor - 0.38) * 6.5
+            : -4.0;
+        state.bearding = Math.max(0, Math.min(100, state.bearding + beardTendency * dt));
+
+        const dropletSize = 24 + (state.effectiveSpray * 0.35) / Math.pow(state.atomPressure, 0.85);
+        const prematureDryFactor =
+          state.effectiveSpray > 0 && state.mode === "topspray"
+            ? Math.max(0, (state.iat - 68) * 0.025 + (state.atomPressure - 2.2) * 0.45 - (dropletSize - 36) * 0.02)
+            : 0;
+
+        if (state.mode === "topspray") {
+          const targetFines = Math.max(2.5, Math.min(38, 5.5 + prematureDryFactor * 16 + (state.superficialVel > 1.55 ? (state.superficialVel - 1.55) * 14 : 0) - (state.moisture - 4) * 0.9));
+          state.fines += (targetFines - state.fines) * Math.min(1, dt * 0.18);
+
+          const targetD50 = Math.max(140, Math.min(950, 210 + state.moisture * 48 - prematureDryFactor * 140));
+          state.d50 += (targetD50 - state.d50) * Math.min(1, dt * 0.16);
+        } else if (state.mode === "BottomSpray") {
+          state.fines += (3.8 - state.fines) * Math.min(1, dt * 0.2);
+          state.d50 += (445 - state.d50) * Math.min(1, dt * 0.1);
+        }
+
+        let targetTwinning = 1.2 + Math.max(0, state.moisture - 6.8) * 2.4 + state.bearding * 0.14;
+        if (state.mode === "BottomSpray") {
+          const gapPenalty = state.BottomSprayGap < 30 ? (30 - state.BottomSprayGap) * 0.65 : (state.BottomSprayGap > 50 ? (state.BottomSprayGap - 50) * 0.4 : 0);
+          targetTwinning += gapPenalty + Math.max(0, state.effectiveSpray - 46) * 0.25;
+        }
+        state.twinning += (Math.min(40, targetTwinning) - state.twinning) * Math.min(1, dt * 0.22);
+
+        // 7. Evaluate Alarms & Scenario Objectives
+        evaluateAlarms();
+        evaluateScenarioObjectives(dt);
+
+        if (state.history.length === 0 || state.simTime - state.history[state.history.length - 1].t >= 1.0) {
+          state.history.push({
+            t: state.simTime,
+            iat: state.iat,
+            prodTemp: state.prodTemp,
+            bedDP: state.bedDP,
+            filterDP: state.filterDP
+          });
+          if (state.history.length > 60) state.history.shift();
+        }
+      }
+
+      function triggerFilterPulse(isManual) {
+        state.pulseFlash = 1.0;
+        const cleanEffectiveness = state.exhRH > 75 ? 0.28 : 0.58;
+        const drop = Math.max(180, (state.filterDP - 420) * cleanEffectiveness);
+        state.filterDP = Math.max(420, state.filterDP - drop);
+        if (isManual) {
+          state.pulseTimer = 0;
+          logEvent(`Manual pneumatic blow-back pulse triggered (Filter dP → ${Math.round(state.filterDP)} Pa)`, "action");
+        }
+      }
+
+      function evaluateAlarms() {
+        const alarms = [];
+        if (state.isBogged || state.moisture > 11.0) {
+          alarms.push({ level: "critical", text: "BED BOGGING / OVERWETTING" });
+        }
+        if (state.filterDP > 1950) {
+          alarms.push({ level: "critical", text: "HIGH FILTER dP (BLINDING)" });
+        } else if (state.filterDP > 1450) {
+          alarms.push({ level: "warn", text: "FILTER dP ELEVATED" });
+        }
+        if (state.channeling > 0.30) {
+          alarms.push({ level: "critical", text: "LOW BED dP / AIR CHANNELING" });
+        }
+        if (state.fines > 15.0) {
+          alarms.push({ level: "warn", text: "HIGH FINES / SPRAY-DRYING" });
+        }
+        if (state.bearding > 25) {
+          alarms.push({ level: "warn", text: "NOZZLE TIP BEARDING" });
+        }
+        if (state.twinning > 8.0) {
+          alarms.push({ level: "warn", text: "HIGH TWINNING / CLUMPING" });
+        }
+        if (state.mode === "BottomSpray" && (state.BottomSprayGap < 25 || state.BottomSprayGap > 50)) {
+          alarms.push({ level: "warn", text: "BOTTOM-SPRAY GAP OUT OF SPEC" });
+        }
+        state.alarms = alarms;
+      }
+
+      function evaluateScenarioObjectives(dt) {
+        const sc = SCENARIOS.find((s) => s.id === state.scenarioId);
+        if (!sc || sc.objectives.length === 0) return;
+
+        let allMet = true;
+        sc.objectives.forEach((obj) => {
+          const passed = obj.check(state);
+          if (!passed) allMet = false;
+
+          const dot = el(`obj-dot-${obj.id}`);
+          const val = el(`obj-val-${obj.id}`);
+          const row = el(`obj-row-${obj.id}`);
+          if (dot && val && row) {
+            val.textContent = obj.val(state);
+            if (passed) {
+              dot.style.background = "#34d399";
+              val.className = "font-mono-tech text-emerald";
+              row.className = "obj-row passed";
+            } else {
+              dot.style.background = "#fbbf24";
+              val.className = "font-mono-tech text-amber";
+              row.className = "obj-row";
+            }
+          }
+        });
+
+        const REQUIRED_HOLD_SEC = 8.0;
+        if (allMet) {
+          state.stabilityTimer = Math.min(REQUIRED_HOLD_SEC, state.stabilityTimer + dt);
+        } else {
+          state.stabilityTimer = Math.max(0, state.stabilityTimer - dt * 1.5);
+        }
+
+        const pct = Math.round((state.stabilityTimer / REQUIRED_HOLD_SEC) * 100);
+        el("stabilityBar").style.width = `${pct}%`;
+        el("stabilityProgressText").textContent = state.scenarioResolved
+          ? "STABILIZED ✓"
+          : allMet
+          ? `Holding Steady: ${pct}%`
+          : "Adjust CPPs to Meet Targets";
+
+        if (state.stabilityTimer >= REQUIRED_HOLD_SEC && !state.scenarioResolved) {
+          state.scenarioResolved = true;
+          state.solvedSet.add(state.scenarioId);
+          saveSolvedProgress();
+          el("solvedCounter").textContent = `${state.solvedSet.size} / 6`;
+          el("victoryExplanation").textContent = sc.victoryText;
+          el("victoryBanner").classList.remove("hidden");
+          logEvent(`SCENARIO ${sc.id} RESOLVED: Process stabilized within cGMP targets!`, "success");
+        }
+      }
+
+      // =========================================================================
+      // 6. RENDERING: FLUIDBED TOWER CANVAS, TELEMETRY & SVG TREND CHART
+      // =========================================================================
+      function renderCanvas(dt) {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        if (w < 160 || h < 150) return;
+
+        ctx.fillStyle = "#0b1525";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "rgba(109, 138, 167, 0.11)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let gx = 16; gx < w; gx += 32) {
+          ctx.moveTo(gx, 0);
+          ctx.lineTo(gx, h);
+        }
+        for (let gy = 16; gy < h; gy += 32) {
+          ctx.moveTo(0, gy);
+          ctx.lineTo(w, gy);
+        }
+        ctx.stroke();
+
+        const cx = w * 0.5;
+        const yTop = 38;
+        const yFilterBottom = h * 0.28;
+        const yBowlTop = h * 0.62;
+        const yPlate = h * 0.80;
+        const yPlenumBottom = h - 20;
+
+        const wFilter = Math.min(w * 0.64, 230);
+        const wExpansion = Math.min(w * 0.68, 245);
+        const wPlate = Math.min(w * 0.42, 150);
+        const BottomSprayColW = wPlate * 0.42;
+        const yBottomSprayTop = yFilterBottom + h * 0.115;
+        const isBottomSpray = state.mode === "BottomSpray";
+        const isDrying = state.mode === "drying";
+        const modeHeading = isBottomSpray ? "BOTTOM-SPRAY COATING" : isDrying ? "FLUID BED DRYING" : "TOP-SPRAY GRANULATION";
+        const airColor = "#78d9ee";
+        const pelletColor = "#c3adf7";
+
+        function label(text, x, y, color, align = "left", size = 10) {
+          ctx.save();
+          ctx.fillStyle = color;
+          ctx.font = "700 " + size + "px system-ui, sans-serif";
+          ctx.textAlign = align;
+          ctx.fillText(text, x, y);
+          ctx.restore();
+        }
+
+        function trace(points, color, width = 1) {
+          ctx.beginPath();
+          ctx.moveTo(points[0][0], points[0][1]);
+          for (let index = 1; index < points.length; index++) {
+            ctx.lineTo(points[index][0], points[index][1]);
+          }
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.stroke();
+        }
+
+        function dot(x, y, radius, color) {
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+        }
+
+        label(modeHeading, 12, 23, isBottomSpray ? pelletColor : airColor, "left", 10);
+
+        // Helper to draw crisp directional airflow arrowheads
+        const drawFlowArrow = (ax, ay, angle, size, color, alpha) => {
+          ctx.save();
+          ctx.translate(ax, ay);
+          ctx.rotate(angle);
+          ctx.fillStyle = color;
+          ctx.globalAlpha = Math.max(0.15, Math.min(1, alpha));
+          ctx.beginPath();
+          ctx.moveTo(size, 0);
+          ctx.lineTo(-size * 0.75, -size * 0.65);
+          ctx.lineTo(-size * 0.35, 0);
+          ctx.lineTo(-size * 0.75, size * 0.65);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        };
+
+        const flowSpeedNorm = Math.max(0.25, Math.min(2.0, state.deliveredAirflow / 650));
+        const heatRatio = Math.max(0, Math.min(1, (state.iat - 30) / 65));
+
+        // 0A. INLET AIR DUCT (ENTERING LOWER PLENUM FROM BOTTOM-LEFT)
+        const inletStartX = 12;
+        const inletEndX = cx - wPlate * 0.45;
+        const inletCenterY = (yPlate + yPlenumBottom) * 0.5;
+        const inletHalfH = 11;
+
+        const inletGrad = ctx.createLinearGradient(inletStartX, 0, inletEndX, 0);
+        inletGrad.addColorStop(0, "rgba(245, 158, 11, 0.12)");
+        inletGrad.addColorStop(1, `rgba(245, 158, 11, ${0.22 + heatRatio * 0.35})`);
+
+        ctx.fillStyle = inletGrad;
+        ctx.fillRect(inletStartX, inletCenterY - inletHalfH, inletEndX - inletStartX, inletHalfH * 2);
+
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(inletStartX, inletCenterY - inletHalfH);
+        ctx.lineTo(inletEndX, inletCenterY - inletHalfH);
+        ctx.moveTo(inletStartX, inletCenterY + inletHalfH);
+        ctx.lineTo(inletEndX, inletCenterY + inletHalfH);
+        ctx.moveTo(inletStartX, inletCenterY - inletHalfH - 4);
+        ctx.lineTo(inletStartX, inletCenterY + inletHalfH + 4);
+        ctx.stroke();
+
+        // Animated warm inlet airflow arrows entering plenum
+        const inletSpan = Math.max(24, inletEndX - inletStartX - 14);
+        for (let i = 0; i < 3; i++) {
+          const prog = ((state.simTime * 0.85 * flowSpeedNorm) + i / 3) % 1;
+          const ax = inletStartX + 8 + prog * inletSpan;
+          drawFlowArrow(ax, inletCenterY, 0, 5.5, "#fbbf24", 0.45 + Math.sin(prog * Math.PI) * 0.55);
+        }
+
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "700 10px sans-serif";
+        ctx.fillText("INLET AIR →", inletStartX + 2, inletCenterY - inletHalfH - 5);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 9.5px monospace";
+        ctx.fillText(`${Math.round(state.iat)}°C IN`, inletStartX + 2, inletCenterY + inletHalfH + 12);
+
+        // 0B. EXHAUST AIR DUCT (EXITING TOP FILTER HOOD TO TOP-RIGHT)
+        const exhaustLeftX = cx + wFilter * 0.08;
+        const exhaustRightX = w - 12;
+        const exhaustTopY = 11;
+        const exhaustBotY = 29;
+        const exhaustMidY = (exhaustTopY + exhaustBotY) * 0.5;
+
+        const exhaustGrad = ctx.createLinearGradient(exhaustLeftX, 0, exhaustRightX, 0);
+        exhaustGrad.addColorStop(0, "rgba(56, 189, 248, 0.24)");
+        exhaustGrad.addColorStop(1, "rgba(56, 189, 248, 0.08)");
+
+        ctx.beginPath();
+        ctx.moveTo(exhaustLeftX, yTop);
+        ctx.lineTo(exhaustLeftX, exhaustTopY);
+        ctx.lineTo(exhaustRightX, exhaustTopY);
+        ctx.lineTo(exhaustRightX, exhaustBotY);
+        ctx.lineTo(exhaustLeftX + 24, exhaustBotY);
+        ctx.lineTo(exhaustLeftX + 24, yTop);
+        ctx.closePath();
+        ctx.fillStyle = exhaustGrad;
+        ctx.fill();
+
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(exhaustLeftX, yTop);
+        ctx.lineTo(exhaustLeftX, exhaustTopY);
+        ctx.lineTo(exhaustRightX, exhaustTopY);
+        ctx.moveTo(exhaustLeftX + 24, yTop);
+        ctx.lineTo(exhaustLeftX + 24, exhaustBotY);
+        ctx.lineTo(exhaustRightX, exhaustBotY);
+        ctx.moveTo(exhaustRightX, exhaustTopY - 4);
+        ctx.lineTo(exhaustRightX, exhaustBotY + 4);
+        ctx.stroke();
+
+        // Animated cool exhaust airflow arrows exiting out the top-right duct
+        const exhaustSpan = Math.max(24, exhaustRightX - (exhaustLeftX + 16));
+        for (let i = 0; i < 3; i++) {
+          const prog = ((state.simTime * 0.85 * flowSpeedNorm) + i / 3) % 1;
+          const ax = exhaustLeftX + 12 + prog * exhaustSpan;
+          drawFlowArrow(ax, exhaustMidY, 0, 5.5, "#38bdf8", 0.45 + Math.sin(prog * Math.PI) * 0.55);
+        }
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "700 10px sans-serif";
+        const exhaustLabel = "EXHAUST AIR →";
+        ctx.fillText(exhaustLabel, exhaustRightX - ctx.measureText(exhaustLabel).width, exhaustBotY + 13);
+
+        // 1. LOWER INLET AIR PLENUM & HEATING GLOW
+        const plenumGrad = ctx.createLinearGradient(0, yPlenumBottom, 0, yPlate);
+        plenumGrad.addColorStop(0, `rgba(245, 158, 11, ${0.12 + heatRatio * 0.35})`);
+        plenumGrad.addColorStop(1, `rgba(239, 68, 68, ${0.18 + heatRatio * 0.42})`);
+
+        ctx.beginPath();
+        ctx.moveTo(cx - wPlate * 0.42, yPlenumBottom);
+        ctx.lineTo(cx + wPlate * 0.42, yPlenumBottom);
+        ctx.lineTo(cx + wPlate * 0.5, yPlate);
+        ctx.lineTo(cx - wPlate * 0.5, yPlate);
+        ctx.closePath();
+        ctx.fillStyle = plenumGrad;
+        ctx.fill();
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Heater coil symbol
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.4 + heatRatio * 0.6})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const coilY = (yPlate + yPlenumBottom) * 0.5;
+        for (let i = -3; i <= 3; i++) {
+          const px = cx + i * 11;
+          if (i === -3) ctx.moveTo(px, coilY);
+          else ctx.lineTo(px, coilY + (i % 2 === 0 ? -5 : 5));
+        }
+        ctx.stroke();
+
+        // Upward air arrows crossing from plenum through distributor plate
+        [-0.24, 0.24].forEach((offset, idx) => {
+          const upProg = ((state.simTime * 0.9 * flowSpeedNorm) + idx * 0.5) % 1;
+          const ay = yPlate + 10 - upProg * 22;
+          drawFlowArrow(cx + wPlate * offset, ay, -Math.PI / 2, 4.5, "#fbbf24", 0.35 + Math.sin(upProg * Math.PI) * 0.55);
+        });
+
+        // 2. Vessel shell and rising process air.
+        const vesselFill = ctx.createLinearGradient(0, yTop, 0, yPlate);
+        vesselFill.addColorStop(0, "#182b41");
+        vesselFill.addColorStop(1, "#111e31");
+        ctx.fillStyle = vesselFill;
+        ctx.strokeStyle = "#74869c";
+        ctx.lineWidth = 1.75;
+        ctx.beginPath();
+        ctx.moveTo(cx - wFilter * 0.5, yTop);
+        ctx.lineTo(cx + wFilter * 0.5, yTop);
+        ctx.lineTo(cx + wExpansion * 0.5, yFilterBottom);
+        ctx.lineTo(cx + wExpansion * 0.5, yBowlTop);
+        ctx.lineTo(cx + wPlate * 0.5, yPlate);
+        ctx.lineTo(cx - wPlate * 0.5, yPlate);
+        ctx.lineTo(cx - wExpansion * 0.5, yBowlTop);
+        ctx.lineTo(cx - wExpansion * 0.5, yFilterBottom);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        const airLanes = isBottomSpray ? [-0.1, 0.1] : [-0.31, 0, 0.31];
+        airLanes.forEach((offset, index) => {
+          const x = cx + wPlate * offset;
+          const top = isBottomSpray ? yBowlTop : yBowlTop - h * 0.04;
+          const progress = (state.simTime * 0.55 * flowSpeedNorm + index * 0.39) % 1;
+          trace([[x, yPlate - 3], [x, top]], "rgba(120, 217, 238, 0.22)");
+          drawFlowArrow(x, yPlate - 7 - progress * (yPlate - top - 7), -Math.PI / 2, 5, airColor, 0.58);
+        });
+
+        // 3. DISTRIBUTOR BOTTOM PLATE GEOMETRY
+        ctx.lineWidth = 3;
+        if (state.plate === "Directional") {
+          ctx.strokeStyle = "#34d399";
+          ctx.beginPath();
+          ctx.moveTo(cx - wPlate * 0.5, yPlate);
+          ctx.lineTo(cx + wPlate * 0.5, yPlate);
+          ctx.stroke();
+          // Angled directional inflow slots
+          ctx.lineWidth = 1.5;
+          for (let sx = -wPlate * 0.42; sx <= wPlate * 0.42; sx += 14) {
+            ctx.beginPath();
+            ctx.moveTo(cx + sx - 3, yPlate + 2);
+            ctx.lineTo(cx + sx + 4, yPlate - 3);
+            ctx.stroke();
+          }
+        } else if (state.plate === "adp") {
+          // High-open-area center zone + lower-open-area annulus
+          ctx.strokeStyle = "#94a3b8";
+          ctx.beginPath();
+          ctx.moveTo(cx - wPlate * 0.5, yPlate);
+          ctx.lineTo(cx + wPlate * 0.5, yPlate);
+          ctx.stroke();
+          ctx.strokeStyle = "#c084fc";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - BottomSprayColW * 0.55, yPlate);
+          ctx.lineTo(cx + BottomSprayColW * 0.55, yPlate);
+          ctx.stroke();
+        } else if (state.plate === "wedge") {
+          ctx.strokeStyle = "#38bdf8";
+          ctx.setLineDash([6, 3]);
+          ctx.beginPath();
+          ctx.moveTo(cx - wPlate * 0.5, yPlate);
+          ctx.lineTo(cx + wPlate * 0.5, yPlate);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          // 100 um Metal Sieve
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(cx - wPlate * 0.5, yPlate);
+          ctx.lineTo(cx + wPlate * 0.5, yPlate);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 4. Distinguish the Bottom-spray insert from an open fluidized bed.
+        const gapPx = Math.max(7, (state.BottomSprayGap / 60) * 26);
+        const yBottomSprayBot = yPlate - gapPx;
+        const tubeHalf = BottomSprayColW * 0.5;
+        const returnLane = wPlate * 0.43;
+        const gapColor = state.BottomSprayGap >= 35 && state.BottomSprayGap <= 45 ? pelletColor : "#f5b66c";
+
+        if (isBottomSpray) {
+          ctx.fillStyle = "rgba(194, 173, 247, 0.10)";
+          ctx.fillRect(cx - tubeHalf, yBottomSprayTop, BottomSprayColW, yBottomSprayBot - yBottomSprayTop);
+          for (const direction of [-1, 1]) {
+            const wallX = cx + direction * tubeHalf;
+            const outerX = cx + direction * returnLane;
+            const down = (state.simTime * 0.2 * flowSpeedNorm + (direction === 1 ? 0.47 : 0)) % 1;
+            trace([[wallX, yBottomSprayTop], [wallX, yBottomSprayBot]], pelletColor, 1.9);
+            trace([[outerX, yBottomSprayTop + 8], [outerX, yBowlTop + 6]], "rgba(194, 173, 247, 0.29)");
+            drawFlowArrow(outerX, yBottomSprayTop + 9 + down * (yBowlTop - yBottomSprayTop), Math.PI / 2, 5.8, pelletColor, 0.92);
+            drawFlowArrow(wallX + direction * 10, yPlate - gapPx * 0.44, direction < 0 ? 0 : Math.PI, 4.5, gapColor, 0.87);
+          }
+          label("PARTITION TUBE", cx, yBottomSprayTop - 9, pelletColor, "center", 9);
+          label("Pellet return", cx - returnLane - 7, yBottomSprayTop + 14, pelletColor, "right", 9);
+          label("Pellet return", cx + returnLane + 7, yBottomSprayTop + 14, pelletColor, "left", 9);
+
+          const bracketX = cx + tubeHalf + 8;
+          trace([[bracketX - 3, yBottomSprayBot], [bracketX + 3, yBottomSprayBot]], gapColor);
+          trace([[bracketX, yBottomSprayBot], [bracketX, yPlate]], gapColor);
+          trace([[bracketX - 3, yPlate], [bracketX + 3, yPlate]], gapColor);
+          label("Gap " + state.BottomSprayGap + " mm", bracketX + 7, yBottomSprayBot - 5, gapColor, "left", 9);
+        } else if (isDrying) {
+          label("AIRFLOW ONLY", cx, yBottomSprayTop - 7, airColor, "center", 10);
+          label("Modeled moisture " + state.moisture.toFixed(1) + "%", cx, yBottomSprayTop + 8, "#c8d6e6", "center", 9);
+        } else {
+          label("OPEN POWDER BED", cx, yPlate + 17, "#c8d6e6", "center", 9);
+        }
+
+        function BottomSprayPelletPosition(particle, index) {
+          const gapFactor = Math.max(0.2, Math.min(1.15, state.BottomSprayGap / 38));
+          const lane = (index * 0.754877666) % 1;
+          const side = index % 2 ? -1 : 1;
+          const centralX = cx + (lane - 0.5) * tubeHalf * 1.45;
+          const outerX = cx + side * returnLane * (0.74 + lane * 0.22);
+          const phase = (particle.phase / (Math.PI * 2) + state.simTime * (0.045 + 0.17 * flowSpeedNorm) * gapFactor) % 1;
+
+          if (state.BottomSprayGap < 22 && index % 4 !== 0) {
+            return [outerX, yPlate - 5 - lane * 12];
+          }
+          if (phase < 0.4) {
+            return [centralX, yBottomSprayBot - phase / 0.4 * (yBottomSprayBot - yBottomSprayTop + 3)];
+          }
+          if (phase < 0.53) {
+            const across = (phase - 0.4) / 0.13;
+            return [centralX + across * (outerX - centralX), yBottomSprayTop - 3 - Math.sin(across * Math.PI) * 9];
+          }
+          if (phase < 0.88) {
+            return [outerX, yBottomSprayTop - 3 + (phase - 0.53) / 0.35 * (yPlate - yBottomSprayTop - 3)];
+          }
+
+          const reentry = (phase - 0.88) / 0.12;
+          return [outerX + reentry * (centralX - outerX), yPlate - 6 - reentry * (gapPx - 6)];
+        }
+
+        // 5. FLUIDIZED BED PARTICLES & CHANNELING VISUALIZATION
+        const velRatio = state.superficialVel / state.umf;
+        const bedHeightSpan = yPlate - yFilterBottom - 26;
+        const moistureTint = Math.min(1, Math.max(0, (state.moisture - 2) / 13));
+
+        // Channeling air-jet streaks
+        if (state.channeling > 0.25 && !state.isBogged) {
+          ctx.fillStyle = `rgba(251, 191, 36, ${state.channeling * 0.28})`;
+          [-0.18, 0.16].forEach((offset) => {
+            ctx.fillRect(cx + wPlate * offset - 6, yFilterBottom + 24, 12, yPlate - yFilterBottom - 24);
+          });
+        }
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (!state.paused && (!isBottomSpray || state.isBogged)) {
+            if (state.isBogged) {
+              // Collapsed heavy wet bed at bottom
+              p.ny += (0.04 + (i % 7) * 0.015 - p.ny) * Math.min(1, dt * 4);
+              p.nx += Math.sin(state.simTime * 2 + p.phase) * 0.02 * dt;
+            } else if (state.channeling > 0.30) {
+              const inChannel = Math.abs(p.nx + 0.18) < 0.12 || Math.abs(p.nx - 0.16) < 0.12;
+              if (inChannel) {
+                p.ny = (p.ny + 0.95 * flowSpeedNorm * dt) % 0.68;
+              } else {
+                p.ny += (0.08 + (i % 9) * 0.022 - p.ny) * Math.min(1, dt * 3);
+              }
+            } else {
+              // Smooth bubbling fluidization
+              const expansion = Math.min(0.76, Math.max(0.18, 0.24 + (velRatio - 1.0) * 0.22));
+              const targetY = 0.06 + ((Math.sin(state.simTime * 3.2 * flowSpeedNorm + p.phase) + 1) * 0.5) * expansion;
+              p.ny += (targetY - p.ny) * Math.min(1, dt * 3.5);
+              p.nx += Math.cos(state.simTime * 2.4 + p.phase) * 0.35 * dt;
+              if (p.nx > 0.85) p.nx = 0.85;
+              if (p.nx < -0.85) p.nx = -0.85;
+            }
+          }
+
+          const bedY = yPlate - 5 - p.ny * bedHeightSpan;
+          const levelT = Math.max(0, Math.min(1, (yPlate - bedY) / Math.max(1, yPlate - yBowlTop)));
+          const halfWidthAtY = (wPlate * 0.5) * (1 - levelT) + (wExpansion * 0.5) * levelT - 6;
+          const [px, py] = isBottomSpray && !state.isBogged
+            ? BottomSprayPelletPosition(p, i)
+            : [cx + p.nx * halfWidthAtY, bedY];
+
+          // Wet granules start blue and brighten as the modeled bed dries.
+          const wetColor = isDrying ? 118 : 89;
+          const r = Math.round(233 - moistureTint * wetColor);
+          const g = Math.round(242 - moistureTint * 22);
+          const b = Math.round(252 - moistureTint * 4);
+          const particleColor = isBottomSpray ? "#c5b1f4" : "rgb(" + r + "," + g + "," + b + ")";
+          const radius = p.size * (isBottomSpray ? 0.76 : 0.76 + Math.min(0.6, state.d50 / 900));
+          dot(px, py, radius, state.isBogged ? "#c78144" : particleColor);
+        }
+
+        // 6. Molded nozzle hardware and spray follow the active insert.
+        if (!isDrying) {
+          const nozzleY = isBottomSpray ? yPlate - 3 : yFilterBottom + 30;
+          const direction = isBottomSpray ? -1 : 1;
+          const spraying = state.effectiveSpray > 0;
+          const sprayColor = spraying ? "#78d9ee" : "#96abc3";
+          if (isBottomSpray) {
+            trace([[cx - 5, yPlate + 5], [cx - 5, nozzleY + 2], [cx, nozzleY - 3], [cx + 5, nozzleY + 2], [cx + 5, yPlate + 5]], sprayColor, 1.5);
+          } else {
+            trace([[cx - wExpansion * 0.4, nozzleY - 5], [cx, nozzleY - 5], [cx, nozzleY]], sprayColor, 1.7);
+          }
+
+          if (spraying) {
+            const intensity = Math.min(1, state.effectiveSpray / 90);
+            const pressure = Math.max(0.8, state.atomPressure);
+            const coneHalf = isBottomSpray
+              ? tubeHalf * Math.max(0.40, Math.min(0.84, 1.06 - pressure * 0.14))
+              : Math.min(wExpansion * 0.37, 32 + 18 / pressure);
+            const coneEnd = isBottomSpray ? yBottomSprayTop + 17 : yBowlTop + h * 0.05;
+            const skew = Math.min(coneHalf * 0.55, state.bearding * 0.26) * Math.sin(state.simTime * 3);
+            const plume = ctx.createLinearGradient(cx, nozzleY, cx, coneEnd);
+            plume.addColorStop(0, "rgba(120, 217, 238, " + (0.45 + intensity * 0.32) + ")");
+            plume.addColorStop(1, "rgba(120, 217, 238, 0.05)");
+            ctx.beginPath();
+            ctx.moveTo(cx, nozzleY);
+            ctx.lineTo(cx - coneHalf + skew, coneEnd);
+            ctx.lineTo(cx + coneHalf + skew, coneEnd);
+            ctx.closePath();
+            ctx.fillStyle = plume;
+            ctx.fill();
+
+            for (let index = 0; index < 9; index++) {
+              const progress = (state.simTime * 1.05 + index * 0.137) % 1;
+              const spread = ((index * 7 % 13) / 6 - 1) * 0.76;
+              dot(cx + progress * (spread * coneHalf + skew),
+                nozzleY + progress * (coneEnd - nozzleY),
+                0.85 + (1 - progress) * 0.95,
+                "rgba(120, 217, 238, " + (0.3 + intensity * 0.5) + ")");
+            }
+            const arrowY = nozzleY + (coneEnd - nozzleY) * 0.37;
+            drawFlowArrow(cx, arrowY, direction * Math.PI / 2, 6, airColor, 0.9);
+          }
+          if (state.bearding > 10) {
+            dot(cx + 3, nozzleY, 2.1 + Math.min(100, state.bearding) * 0.041, "#f5b66c");
+          }
+
+          if (isBottomSpray) {
+            label(spraying ? "UPWARD SPRAY" : "BOTTOM NOZZLE OFF", cx + wPlate * 0.55, yPlate + 16, sprayColor, "left", 9);
+          } else {
+            label(spraying ? "DOWNWARD SPRAY" : "TOP NOZZLE OFF", cx + 8, nozzleY - 7, sprayColor, "left", 9);
+          }
+        } else if (state.moisture > 0.8) {
+          // Subtle vapor strokes fade with modeled moisture in air-only operation.
+          const opacity = Math.min(0.55, Math.max(0.13, moistureTint * 0.8));
+          for (let index = 0; index < 4; index++) {
+            const progress = (state.simTime * 0.38 * flowSpeedNorm + index * 0.26) % 1;
+            const x = cx + ((index * 3 % 7) - 3) * wPlate * 0.09;
+            const y = yBowlTop + 13 - progress * h * 0.12;
+            trace([[x - 3, y + 5], [x + 2, y], [x - 1, y - 5]],
+              "rgba(187, 215, 240, " + opacity * (1 - progress) + ")", 1.6);
+          }
+        }
+
+        // 7. TWIN-CHAMBER FILTER BAGS & PNEUMATIC BLOW-BACK PULSE
+        const dustDarkness = Math.min(0.85, Math.max(0, (state.filterDP - 450) / 2200));
+        const bagW = wFilter * 0.24;
+        const bagH = (yFilterBottom - yTop) * 0.68;
+        [-1, 1].forEach((side) => {
+          const bx = cx + side * (wFilter * 0.22) - bagW * 0.5;
+          const by = yTop + 14;
+          ctx.fillStyle = state.pulseFlash > 0.1
+            ? `rgba(52, 211, 153, ${0.35 + state.pulseFlash * 0.5})`
+            : `rgba(148, 163, 184, ${0.22 + dustDarkness * 0.55})`;
+          ctx.strokeStyle = state.filterDP > 1950 ? "#f43f5e" : "#94a3b8";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(bx, by, bagW, bagH, [0, 0, 8, 8]);
+          } else {
+            ctx.rect(bx, by, bagW, bagH);
+          }
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 10px sans-serif";
+        ctx.fillText("TWIN-CHAMBER FILTER", cx - wFilter * 0.46, yTop + 11);
+        ctx.fillText("EXPANSION COLUMN", cx - wExpansion * 0.44, yFilterBottom + 16);
+        ctx.fillText("PLENUM / HEATER", cx - wPlate * 0.36, yPlenumBottom - 5);
+      }
+
+      function updateTelemetryDOM() {
+        const mins = String(Math.floor(state.simTime / 60)).padStart(2, "0");
+        const secs = String(Math.floor(state.simTime % 60)).padStart(2, "0");
+        el("simClock").textContent = `${mins}:${secs}`;
+
+        el("telIAT").textContent = `${state.iat.toFixed(1)} °C`;
+        el("telDew").textContent = `DP: ${state.dewPoint.toFixed(1)} °C`;
+
+        el("telProdTemp").textContent = `${state.prodTemp.toFixed(1)} °C`;
+        const elMoist = el("telMoisture");
+        elMoist.textContent = `LOD: ${state.moisture.toFixed(1)} %`;
+        elMoist.className = state.moisture > 10.5
+          ? "sensor-sub font-mono-tech text-rose"
+          : "sensor-sub font-mono-tech";
+
+        el("telExhTemp").textContent = `${state.exhTemp.toFixed(1)} °C`;
+        el("telExhRH").textContent = `RH: ${Math.round(state.exhRH)} %`;
+
+        el("telAirflow").textContent = formatAirflow(state.deliveredAirflow);
+        el("telEvapCap").textContent = `Evap: ${Math.round(state.evapCapacity)} g/m`;
+
+        const elBedDP = el("telBedDP");
+        elBedDP.textContent = `${Math.round(state.bedDP).toLocaleString()} Pa`;
+        elBedDP.className = (state.bedDP < 1050 || state.bedDP > 1950)
+          ? "sensor-val font-mono-tech text-rose"
+          : "sensor-val font-mono-tech text-white";
+
+        const elFilterDP = el("telFilterDP");
+        elFilterDP.textContent = `${Math.round(state.filterDP).toLocaleString()} Pa`;
+        elFilterDP.className = state.filterDP > 1950
+          ? "sensor-val font-mono-tech text-rose"
+          : state.filterDP > 1450
+          ? "sensor-val font-mono-tech text-amber"
+          : "sensor-val font-mono-tech text-white";
+
+        el("telPulseCountdown").textContent = `Pulse in: ${Math.max(0, Math.ceil(state.pulseInterval - state.pulseTimer))}s`;
+
+        const velRatio = state.superficialVel / state.umf;
+        el("velocityBadge").textContent = `v = ${state.superficialVel.toFixed(2)} m/s (${velRatio.toFixed(1)}× Umf)`;
+
+        const regimeBadge = el("flowRegimeBadge");
+        if (state.isBogged) {
+          regimeBadge.className = "badge-pill badge-rose";
+          regimeBadge.innerHTML = `<span class="dot" style="background:#fb7185;"></span>BED COLLAPSED (BOGGING)`;
+        } else if (state.channeling > 0.30) {
+          regimeBadge.className = "badge-pill badge-amber";
+          regimeBadge.innerHTML = `<span class="dot" style="background:#fbbf24;"></span>AIR CHANNELING / STAGNANT`;
+        } else if (state.mode === "BottomSpray") {
+          const goodGap = state.BottomSprayGap >= 30 && state.BottomSprayGap <= 48;
+          regimeBadge.className = goodGap ? "badge-pill badge-purple" : "badge-pill badge-amber";
+          regimeBadge.innerHTML = `<span class="dot" style="background:${goodGap ? "#c084fc" : "#fbbf24"};"></span>${goodGap ? "Bottom-spray Cyclic Circulation" : "Bottom-spray Gap Starved"}`;
+        } else {
+          regimeBadge.className = "badge-pill badge-emerald";
+          regimeBadge.innerHTML = `<span class="dot" style="background:#34d399;"></span>Smooth Bubbling Fluidization`;
+        }
+
+        el("cqaD50").textContent = `${Math.round(state.d50)} µm`;
+        el("cqaFines").textContent = `${state.fines.toFixed(1)} %`;
+        el("cqaFines").className = state.fines > 12 ? "sensor-val font-mono-tech text-amber" : "sensor-val font-mono-tech text-emerald";
+
+        el("cqaTwinning").textContent = `${state.twinning.toFixed(1)} %`;
+        el("cqaTwinning").className = state.twinning > 5 ? "sensor-val font-mono-tech text-rose" : "sensor-val font-mono-tech text-emerald";
+
+        el("cqaBearding").textContent = `${Math.round(state.bearding)} %`;
+        el("cqaBearding").className = state.bearding > 15 ? "sensor-val font-mono-tech text-amber" : "sensor-val font-mono-tech text-emerald";
+
+        const alarmCountBadge = el("alarmCountBadge");
+        const alarmList = el("alarmList");
+        if (state.alarms.length === 0) {
+          alarmCountBadge.textContent = "0 ACTIVE";
+          alarmCountBadge.style.background = "rgba(16,185,129,0.16)";
+          alarmCountBadge.style.color = "#34d399";
+          alarmList.innerHTML = `<span class="text-muted" style="font-size:12px; font-style:italic;">No active process alarms — system within normal operating envelope.</span>`;
+        } else {
+          alarmCountBadge.textContent = `${state.alarms.length} ACTIVE`;
+          alarmCountBadge.style.background = "rgba(244,63,94,0.22)";
+          alarmCountBadge.style.color = "#fda4af";
+          alarmList.innerHTML = state.alarms
+            .map((a) => {
+              const cls = a.level === "critical" ? "alarm-chip alarm-critical" : "alarm-chip alarm-warn";
+              return `<span class="font-mono-tech ${cls}">${a.text}</span>`;
+            })
+            .join("");
+        }
+      }
+
+      function renderTrendChart() {
+        const svg = el("trendSvg");
+        const pts = state.history;
+        if (pts.length < 2) return;
+
+        const W = 400;
+        const H = 130;
+        const mapX = (i) => (i / Math.max(1, pts.length - 1)) * W;
+        const mapTempY = (t) => H - ((Math.max(15, Math.min(100, t)) - 15) / 85) * H;
+        const mapDPY = (dp) => H - (Math.max(0, Math.min(3000, dp)) / 3000) * H;
+
+        const buildPath = (fn) => pts.map((p, i) => `${i === 0 ? "M" : "L"}${mapX(i).toFixed(1)},${fn(p).toFixed(1)}`).join(" ");
+
+        svg.innerHTML = `
+          <line x1="0" y1="${H * 0.25}" x2="${W}" y2="${H * 0.25}" stroke="#1e293b" stroke-width="1" />
+          <line x1="0" y1="${H * 0.50}" x2="${W}" y2="${H * 0.50}" stroke="#1e293b" stroke-width="1" />
+          <line x1="0" y1="${H * 0.75}" x2="${W}" y2="${H * 0.75}" stroke="#1e293b" stroke-width="1" />
+          <path d="${buildPath((p) => mapTempY(p.iat))}" fill="none" stroke="#fbbf24" stroke-width="1.8" />
+          <path d="${buildPath((p) => mapTempY(p.prodTemp))}" fill="none" stroke="#34d399" stroke-width="2" />
+          <path d="${buildPath((p) => mapDPY(p.bedDP))}" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4 2" />
+          <path d="${buildPath((p) => mapDPY(p.filterDP))}" fill="none" stroke="#fb7185" stroke-width="1.8" />
+        `;
+      }
+
+      // =========================================================================
+      // 7. EVENT LISTENERS & MAIN ANIMATION LOOP
+      // =========================================================================
+      function bindEvents() {
+        scenarioSelect.addEventListener("change", (e) => loadScenario(e.target.value));
+
+        operatorNameInput.addEventListener("input", () => {
+          try {
+            localStorage.setItem(OPERATOR_KEY, operatorNameInput.value);
+          } catch (err) {}
+        });
+
+        modeSelect.addEventListener("change", (e) => {
+          const previousMode = state.mode;
+          state.mode = e.target.value;
+          if (state.mode === "BottomSpray") {
+            sandboxNonBottomSprayPlate = state.plate;
+            state.plate = "adp";
+          } else if (previousMode === "BottomSpray") {
+            state.plate = sandboxNonBottomSprayPlate;
+          }
+          if (state.mode === "drying") {
+            sandboxSprayRate = state.sprayRate;
+            state.sprayRate = 0;
+          } else if (previousMode === "drying") {
+            state.sprayRate = sandboxSprayRate;
+          }
+          syncControlsFromState();
+          logEvent(`Switched process insert to ${state.mode.toUpperCase()}`, "action");
+        });
+
+        sliderIAT.addEventListener("input", (e) => {
+          state.iat = Number(e.target.value);
+          syncControlsFromState();
+        });
+        sliderIAT.addEventListener("change", () => logEvent(`Set Inlet Air Temp = ${state.iat} °C`, "action"));
+
+        sliderAirflow.addEventListener("input", (e) => {
+          state.airflow = snapAirflowM3h(Number(e.target.value) / AIRFLOW_CFM_PER_M3H);
+          syncControlsFromState();
+        });
+        sliderAirflow.addEventListener("change", () => logEvent(`Set Process Airflow = ${formatAirflow(state.airflow)}`, "action"));
+
+        sliderDewPoint.addEventListener("input", (e) => {
+          state.dewPoint = Number(e.target.value);
+          syncControlsFromState();
+        });
+        sliderDewPoint.addEventListener("change", () => logEvent(`Set Inlet Dew Point = ${state.dewPoint} °C`, "action"));
+
+        sliderSpray.addEventListener("input", (e) => {
+          state.sprayRate = Number(e.target.value);
+          if (state.sprayRate > 0 && state.stopSprayTest) state.stopSprayTest = false;
+          syncControlsFromState();
+        });
+        sliderSpray.addEventListener("change", () => logEvent(`Set Liquid Spray Rate = ${state.sprayRate} g/min`, "action"));
+
+        sliderAtom.addEventListener("input", (e) => {
+          state.atomPressure = Number(e.target.value);
+          syncControlsFromState();
+        });
+        sliderAtom.addEventListener("change", () => logEvent(`Set Atomizing Air = ${state.atomPressure.toFixed(1)} bar`, "action"));
+
+        sliderPulse.addEventListener("input", (e) => {
+          state.pulseInterval = Number(e.target.value);
+          syncControlsFromState();
+        });
+        sliderPulse.addEventListener("change", () => logEvent(`Set Filter Pulse Interval = ${state.pulseInterval} s`, "action"));
+
+        plateSelect.addEventListener("change", (e) => {
+          state.plate = e.target.value;
+          syncControlsFromState();
+          logEvent(`Installed distributor screen: ${plateSelect.options[plateSelect.selectedIndex].text}`, "action");
+        });
+
+        nozzleCapSelect.addEventListener("change", (e) => {
+          state.nozzleCap = e.target.value;
+          syncControlsFromState();
+          logEvent(`Installed nozzle air cap: ${nozzleCapSelect.options[nozzleCapSelect.selectedIndex].text}`, "action");
+        });
+
+        sliderBottomSprayGap.addEventListener("input", (e) => {
+          state.BottomSprayGap = Number(e.target.value);
+          syncControlsFromState();
+        });
+        sliderBottomSprayGap.addEventListener("change", () => logEvent(`Adjusted Bottom-spray Partition Gap = ${state.BottomSprayGap} mm`, "action"));
+
+        document.querySelectorAll(".step-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = el(btn.dataset.target);
+            const step = Number(btn.dataset.step);
+            if (target === sliderAirflow) {
+              // Preserve the original increment buttons and range rounding.
+              target.value = String(airflowInCfm(snapAirflowM3h(state.airflow + step)));
+            } else {
+              const nextVal = Math.min(Number(target.max), Math.max(Number(target.min), Number(target.value) + step));
+              target.value = Number.isInteger(step) ? Math.round(nextVal) : Number(nextVal.toFixed(1));
+            }
+            target.dispatchEvent(new Event("input"));
+            target.dispatchEvent(new Event("change"));
+          });
+        });
+
+        el("btnStopSprayTest").addEventListener("click", () => {
+          state.stopSprayTest = !state.stopSprayTest;
+          syncControlsFromState();
+          logEvent(state.stopSprayTest ? "Executed STOP-SPRAY TEST (liquid feed halted)" : "Resumed liquid spray delivery", "action");
+        });
+
+        el("btnManualPulse").addEventListener("click", () => triggerFilterPulse(true));
+
+        const setSpeedUI = (paused, speed) => {
+          state.paused = paused;
+          state.simSpeed = speed;
+          el("btnPause").className = paused ? "btn btn-speed active-amber" : "btn btn-speed";
+          [1, 2, 4].forEach((sp) => {
+            el(`btnSpeed${sp}`).className = !paused && speed === sp
+              ? "btn btn-speed font-mono-tech active-sky"
+              : "btn btn-speed font-mono-tech";
+          });
+        };
+
+        el("btnPause").addEventListener("click", () => setSpeedUI(!state.paused, state.simSpeed));
+        el("btnSpeed1").addEventListener("click", () => setSpeedUI(false, 1));
+        el("btnSpeed2").addEventListener("click", () => setSpeedUI(false, 2));
+        el("btnSpeed4").addEventListener("click", () => setSpeedUI(false, 4));
+
+        el("btnReset").addEventListener("click", () => loadScenario(state.scenarioId));
+        el("btnExportRecord").addEventListener("click", exportTrainingRecord);
+
+        el("btnHint").addEventListener("click", () => {
+          el("hintBox").classList.toggle("hidden");
+        });
+
+        el("btnNextScenario").addEventListener("click", () => {
+          const nextId = state.scenarioId < 6 ? state.scenarioId + 1 : 1;
+          loadScenario(nextId);
+        });
+
+        let fullscreenNoteTimer;
+        el("btnFullscreen").addEventListener("click", async () => {
+          try {
+            if (document.fullscreenElement) await document.exitFullscreen();
+            else await document.documentElement.requestFullscreen();
+          } catch {
+            const note = el("fullscreenNote");
+            note.textContent = "Use your browser fullscreen shortcut.";
+            note.hidden = false;
+            clearTimeout(fullscreenNoteTimer);
+            fullscreenNoteTimer = setTimeout(() => { note.hidden = true; }, 5500);
+          }
+        });
+        document.addEventListener("fullscreenchange", () => {
+          el("btnFullscreen").textContent = document.fullscreenElement ? "Exit Fullscreen" : "Fullscreen";
+          resizeCanvas();
+        });
+
+        // SOP Guide Modal
+        el("btnGuide").addEventListener("click", () => el("guideModal").classList.add("open"));
+        el("btnCloseGuide").addEventListener("click", () => el("guideModal").classList.remove("open"));
+        el("guideModal").addEventListener("click", (e) => {
+          if (e.target === el("guideModal")) el("guideModal").classList.remove("open");
+        });
+
+        // SharePoint Setup Modal
+        el("btnSharePoint").addEventListener("click", () => el("spModal").classList.add("open"));
+        el("btnCloseSp").addEventListener("click", () => el("spModal").classList.remove("open"));
+        el("spModal").addEventListener("click", (e) => {
+          if (e.target === el("spModal")) el("spModal").classList.remove("open");
+        });
+
+        el("btnCopyEmbed").addEventListener("click", () => {
+          const codeEl = el("spEmbedCode");
+          codeEl.select();
+          codeEl.setSelectionRange(0, 99999);
+          try {
+            document.execCommand("copy");
+            el("copyFeedback").classList.remove("hidden");
+            setTimeout(() => el("copyFeedback").classList.add("hidden"), 3000);
+          } catch (err) {}
+        });
+
+        window.addEventListener("resize", resizeCanvas);
+      }
+
+      let lastFrameTime = 0;
+      let uiThrottleAccum = 0;
+
+      function gameLoop(timestamp) {
+        if (!lastFrameTime) lastFrameTime = timestamp;
+        const rawDt = Math.min(0.1, (timestamp - lastFrameTime) / 1000);
+        lastFrameTime = timestamp;
+
+        if (!state.paused) {
+          stepPhysics(rawDt * state.simSpeed);
+        }
+
+        renderCanvas(rawDt);
+
+        uiThrottleAccum += rawDt;
+        if (uiThrottleAccum >= 0.12) {
+          uiThrottleAccum = 0;
+          updateTelemetryDOM();
+          renderTrendChart();
+        }
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      let simulatorInitialized = false;
+      function initSimulator() {
+        if (simulatorInitialized) return;
+        simulatorInitialized = true;
+        try {
+          if (typeof resizeCanvas === "function") {
+            resizeCanvas();
+          }
+          loadSavedProgress();
+          bindEvents();
+          loadScenario(0);
+          requestAnimationFrame(gameLoop);
+        } catch (err) {
+          console.error("FLUIDBED Simulator initialization error:", err);
+        }
+      }
+
+      window.onload = initSimulator;
+      if (document.readyState === "complete") {
+        initSimulator();
+      }
+    })();
+  </script>
+<dialog id="dp-dialog" aria-labelledby="dp-title">
+  <div class="dp-shell">
+    <header class="dp-head">
+      <div>
+        <p id="dp-machine" class="dp-eyebrow"></p>
+        <h2 id="dp-title">Detection Practice</h2>
+      </div>
+      <button type="button" id="dp-close">Return to simulator</button>
+    </header>
+    <p id="dp-process" class="dp-process"></p>
+    <section class="dp-transport" aria-label="Practice run controls">
+      <div class="dp-timer"><span>Run time</span><time id="dp-time">00:00.0</time></div>
+      <div id="dp-state" class="dp-state" role="status">Stopped</div>
+      <button type="button" id="dp-run" class="dp-primary">Start machine</button>
+      <label class="dp-speed">Speed
+        <select id="dp-speed" aria-label="Detection simulation speed">
+          <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option>
+        </select>
+      </label>
+      <button type="button" id="dp-reset">New random run</button>
+    </section>
+    <div class="dp-dashboard">
+      <section class="dp-trends" aria-labelledby="dp-trend-title">
+        <div class="dp-section-head"><h3 id="dp-trend-title">Live readings and trends</h3><span class="dp-muted">Last 60 simulated seconds · dashed red lines show alarm limits</span></div>
+        <div id="dp-metrics" class="dp-metrics"></div>
+        <div class="dp-alarm-panel">
+          <h3>Process alarms</h3>
+          <p id="dp-alarms" role="status">No active alarms</p>
+        </div>
+      </section>
+      <section class="dp-operator" aria-labelledby="dp-operator-title">
+        <h3 id="dp-operator-title">Operator response</h3>
+        <p class="dp-muted">Each run draws a hidden fault. Watch for a change, flag the reading you noticed, and choose a response.</p>
+        <label for="dp-signal">First reading you noticed change</label>
+        <div class="dp-actions">
+          <select id="dp-signal"></select>
+          <button type="button" id="dp-flag" class="dp-primary">Flag a change</button>
+        </div>
+        <p id="dp-notice" class="dp-feedback" role="status"></p>
+        <fieldset id="dp-response" hidden>
+          <legend>Choose a simulated response</legend>
+          <p class="dp-muted">Some actions require the machine or spray to be stopped or running.</p>
+          <div id="dp-options" class="dp-options"></div>
+        </fieldset>
+        <p id="dp-feedback" class="dp-feedback" role="status"></p>
+        <div id="dp-verification" hidden>
+          <div class="dp-section-head"><label for="dp-hold">Stable readings</label><output id="dp-hold-text"></output></div>
+          <progress id="dp-hold" value="0" max="8"></progress>
+        </div>
+      </section>
+      <section id="dp-review" class="dp-review" aria-labelledby="dp-review-title" hidden>
+        <h3 id="dp-review-title"></h3>
+        <p id="dp-fault" class="dp-fault"></p>
+        <p id="dp-debrief"></p>
+        <p id="dp-summary"></p>
+        <ol id="dp-timeline" class="dp-timeline" aria-label="Detection and recovery timeline"></ol>
+        <div><button type="button" id="dp-next" class="dp-primary">Next randomized run</button></div>
+      </section>
+    </div>
+    <p class="dp-foot">Synthetic training readings and responses. Follow the approved site procedure and batch record on production equipment.</p>
+  </div>
+</dialog>
+
+<script>
+(function mountDetectionPractice(config, pauseId, createRun, createDeck) {
+  const get = id => document.getElementById('dp-' + id);
+  const modal = get('dialog');
+  const launch = get('launch');
+  const originalPause = document.getElementById(pauseId);
+  const playback = config.runLabels ?? { start: 'Start machine', stop: 'Stop machine', running: 'Running', stopped: 'Stopped' };
+  const drawScenario = createDeck(config.scenarios);
+  let scenario;
+  let pausedOriginal = false;
+  let run;
+  let history = [];
+  let lastSample = -1;
+  let lastFrame;
+  let animation = null;
+  let reviewShown = false;
+  const number = (metric, value) => value.toFixed(metric.digits);
+  const format = (metric, value) => number(metric, value) + (metric.unit === '%' ? '%' : ' ' + metric.unit);
+  const clock = elapsed => {
+    const tenths = Math.max(0, Math.round(elapsed * 10));
+    const minutes = String(Math.floor(tenths / 600)).padStart(2, '0');
+    const seconds = String(Math.floor(tenths / 10) % 60).padStart(2, '0');
+    return minutes + ':' + seconds + '.' + (tenths % 10);
+  };
+  function write(element, value) {
+    if (element.textContent !== value) element.textContent = value;
+  }
+  function node(tag, text, className) {
+    const element = document.createElement(tag);
+    if (text) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+
+  write(get('machine'), config.name);
+  write(get('process'), config.process);
+  const signal = get('signal');
+  signal.add(new Option('Choose a reading', ''));
+  const cards = config.metrics.map(metric => {
+    signal.add(new Option(metric.label, metric.id));
+    const card = node('article', '', 'dp-metric');
+    const title = node('h4', metric.label);
+    const reading = node('output');
+    reading.setAttribute('aria-label', metric.label);
+    reading.setAttribute('aria-live', 'off');
+    const curve = node('canvas');
+    curve.setAttribute('aria-hidden', 'true');
+    card.append(title, reading, curve);
+    get('metrics').append(card);
+    const endpoints = config.scenarios.map(fault => fault.changes[metric.id]?.to ?? metric.baseline);
+    const low = Math.min(metric.baseline, metric.low ?? metric.baseline, ...endpoints);
+    const high = Math.max(metric.baseline, metric.high ?? metric.baseline, ...endpoints);
+    return { metric, card, reading, curve, low, high, drawing: curve.getContext('2d') };
+  });
+  const choices = config.actions.map(action => {
+    const control = node('button', action.label);
+    control.type = 'button';
+    control.addEventListener('click', () => recordResponse(action));
+    get('options').append(control);
+    return control;
+  });
+
+  function reset() {
+    scenario = drawScenario();
+    run = createRun(config, scenario, 12 + Math.random() * 8);
+    history = [];
+    lastSample = -1;
+    lastFrame = undefined;
+    reviewShown = false;
+    signal.value = '';
+    get('speed').value = '1';
+    write(get('notice'), '');
+    write(get('feedback'), '');
+    write(get('fault'), '');
+    write(get('debrief'), '');
+    write(get('summary'), '');
+    get('timeline').replaceChildren();
+    get('review').hidden = true;
+    // Rotate the options so learners choose a response based on the readings.
+    const order = choices.map(control => ({ control, order: Math.random() })).sort((a, b) => a.order - b.order);
+    get('options').replaceChildren(...order.map(item => item.control));
+    render(run.snapshot());
+  }
+
+  function drawCard(entry, time) {
+    const { metric, curve, low, high, drawing: ctx } = entry;
+    const width = curve.clientWidth;
+    const height = curve.clientHeight;
+    if (!ctx || !width || !height) return;
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    const pixelsWide = Math.round(width * ratio);
+    const pixelsHigh = Math.round(height * ratio);
+    if (curve.width !== pixelsWide || curve.height !== pixelsHigh) {
+      curve.width = pixelsWide;
+      curve.height = pixelsHigh;
+    }
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const span = Math.max(10 ** -metric.digits * 4, high - low);
+    const minimum = low - span * .18;
+    const maximum = high + span * .18;
+    const leftTime = Math.max(0, time - 60);
+    const timeSpan = Math.max(25, time - leftTime);
+    const x = at => 3 + (at - leftTime) / timeSpan * (width - 6);
+    const y = value => 4 + (1 - (value - minimum) / (maximum - minimum)) * (height - 8);
+
+    function horizontal(level, color, dash) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(3, y(level));
+      ctx.lineTo(width - 3, y(level));
+      ctx.stroke();
+    }
+    horizontal(metric.baseline, '#405772', [2, 4]);
+    if (metric.low != null) horizontal(metric.low, '#ce7280', [4, 4]);
+    if (metric.high != null) horizontal(metric.high, '#ce7280', [4, 4]);
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#7ed9ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const [index, point] of history.entries()) {
+      if (index) ctx.lineTo(x(point.time), y(point.readings[metric.id]));
+      else ctx.moveTo(x(point.time), y(point.readings[metric.id]));
+    }
+    ctx.stroke();
+  }
+
+  function render(state) {
+    if (state.elapsed - lastSample >= .5) {
+      history.push({ time: state.elapsed, readings: state.readings });
+      while (history.length > 1 && history[0].time < state.elapsed - 60) history.shift();
+      lastSample = state.elapsed;
+    }
+    write(get('time'), clock(state.elapsed));
+    const { observation, marks } = state;
+    const corrected = marks.correctedAt != null;
+    const complete = marks.stableAt != null;
+    const completedLabel = scenario.outcome === 'hold' ? 'Material held' : 'Recovery verified';
+    write(get('state'), complete ? completedLabel : state.running ? playback.running : playback.stopped);
+    const runButton = get('run');
+    runButton.disabled = complete;
+    write(runButton, state.running ? playback.stop : playback.start);
+    write(get('alarms'), state.alarms.length ? state.alarms.join(' · ') : 'No active alarms');
+    get('alarms').classList.toggle('dp-active', state.alarms.length > 0);
+    for (const entry of cards) {
+      const { metric, reading, card } = entry;
+      const value = state.readings[metric.id];
+      write(reading, format(metric, value));
+      const alarmed = value < (metric.low ?? -Infinity) || value > (metric.high ?? Infinity);
+      card.classList.toggle('dp-limit', alarmed);
+      drawCard(entry, state.elapsed);
+    }
+    signal.disabled = Boolean(observation);
+    get('flag').disabled = !signal.value || Boolean(observation);
+    get('response').hidden = !observation || corrected;
+    get('verification').hidden = !corrected || scenario.outcome === 'hold';
+    get('hold').value = state.stableFor;
+    write(get('hold-text'), state.stableFor.toFixed(1) + ' / 8 s');
+    if (complete && !reviewShown) {
+      reviewShown = true;
+      showReview(state);
+    }
+  }
+
+  function showReview(state) {
+    const { observation, marks } = state;
+    const metric = config.metrics.find(item => item.id === observation.id);
+    const noticeDelay = (marks.noticedAt - marks.onsetAt).toFixed(1);
+    const retrySummary = state.unsuccessful ? ' Other responses tried ' + state.unsuccessful + '.' : '';
+    const alarmTiming = marks.alarmAt == null ? 'No process alarm occurred.'
+      : marks.noticedAt < marks.alarmAt ? 'You flagged the change before the first alarm.'
+      : 'The first alarm had already occurred when you flagged the change.';
+    const containment = scenario.outcome === 'hold';
+    write(get('review-title'), containment ? 'Containment verified' : 'Recovery verified');
+    write(get('fault'), scenario.name);
+    write(get('debrief'), scenario.debrief);
+    write(get('summary'), metric.label + ' moved from ' + format(metric, Number(observation.start))
+      + ' to ' + format(metric, Number(observation.value)) + '. You flagged it ' + noticeDelay
+      + ' simulated seconds after the drift began. ' + alarmTiming + retrySummary);
+    const timeline = [
+      ['Drift began', marks.onsetAt],
+      ['Change flagged', marks.noticedAt],
+      ['First alarm', marks.alarmAt],
+      ['First response', marks.responseAt],
+      [containment ? 'Material held and verified' : 'Corrective action applied', marks.correctedAt],
+      ['Recovery verified', containment ? null : marks.stableAt]
+    ].filter(([, at]) => at != null).sort((a, b) => a[1] - b[1]);
+    get('timeline').replaceChildren(...timeline.map(([label, at]) => {
+      const step = node('li');
+      step.append(node('span', label), node('time', clock(at)));
+      return step;
+    }));
+    get('review').hidden = false;
+  }
+
+  function recordResponse(action) {
+    const result = run.respond(action.id);
+    const state = run.snapshot();
+    if (result === 'interlocked') {
+      const required = action.mode === 'running' ? playback.start : playback.stop;
+      write(get('feedback'), 'Select “' + required + '” before applying that action.');
+    } else if (result === 'retry') {
+      write(get('feedback'), 'That action did not correct the fault. Compare the readings that changed and choose another response.');
+    } else if (result === 'corrected') {
+      const message = scenario.outcome === 'hold' ? 'The simulated material is held for review.'
+        : state.running ? 'Watch the readings recover and hold steady.'
+        : 'Select “' + playback.start + '” and check that the readings recover and hold steady.';
+      write(get('feedback'), message);
+    }
+    render(state);
+  }
+
+  signal.addEventListener('change', () => render(run.snapshot()));
+  get('flag').addEventListener('click', () => {
+    const result = run.flag(signal.value);
+    const state = run.snapshot();
+    if (result === 'unchanged') write(get('notice'), 'That reading still matches its starting value. Keep watching the readings and trends.');
+    if (result === 'flagged') write(get('notice'), 'Change flagged at ' + clock(state.marks.noticedAt) + '. Choose a response and verify the result.');
+    render(state);
+  });
+  get('run').addEventListener('click', () => {
+    run.toggle();
+    render(run.snapshot());
+  });
+  get('reset').addEventListener('click', reset);
+  get('next').addEventListener('click', () => { reset(); get('run').focus(); });
+  get('close').addEventListener('click', () => modal.close());
+
+  function animate(now) {
+    if (!modal.open) return;
+    if (lastFrame != null) run.step(Math.min((now - lastFrame) / 1000, .12) * Number(get('speed').value));
+    lastFrame = now;
+    render(run.snapshot());
+    animation = requestAnimationFrame(animate);
+  }
+  launch.addEventListener('click', () => {
+    if (modal.open) return;
+    modal.showModal();
+    const originalAlreadyPaused = !originalPause || originalPause.getAttribute('aria-pressed') === 'true'
+      || originalPause.classList.contains('active-amber');
+    pausedOriginal = !originalAlreadyPaused;
+    if (pausedOriginal) originalPause.click();
+    if (!run) reset();
+    lastFrame = undefined;
+    animation = requestAnimationFrame(animate);
+  });
+  modal.addEventListener('close', () => {
+    cancelAnimationFrame(animation);
+    lastFrame = undefined;
+    if (pausedOriginal) originalPause.click();
+    pausedOriginal = false;
+  });
+})({"name":"Fluid Bed Fluid Bed","process":"A top-spray practice batch is granulating. Watch air delivery, bed conditions, and particle readings as binder is applied.","runLabels":{"start":"Resume spray","stop":"Stop spray","running":"Spraying","stopped":"Spray stopped"},"metrics":[{"id":"airflow","label":"Process airflow setpoint","unit":"cfm","digits":1,"baseline":441.4},{"id":"deliveredAirflow","label":"Delivered airflow","unit":"cfm","digits":1,"baseline":441.4,"low":350,"alarm":"Low delivered airflow"},{"id":"filterDP","label":"Filter dP","unit":"Pa","digits":0,"baseline":840,"high":1950,"alarm":"High filter dP"},{"id":"bedDP","label":"Bed dP","unit":"Pa","digits":0,"baseline":1450,"low":1050,"alarm":"Low bed dP"},{"id":"exhRH","label":"Exhaust air RH","unit":"%","digits":0,"baseline":52},{"id":"moisture","label":"Bed moisture (LOD)","unit":"%","digits":1,"baseline":5.5,"high":11,"alarm":"High bed moisture"},{"id":"atomPressure","label":"Atomizing air pressure","unit":"bar","digits":1,"baseline":1.8,"high":2.8,"alarm":"High atomizing pressure"},{"id":"fines","label":"Unbound fines","unit":"%","digits":1,"baseline":6.2,"high":15,"alarm":"High fines"}],"actions":[{"id":"filterPulse","label":"Use a simulated manual blow-back pulse","mode":"running"},{"id":"restoreDrying","label":"Give the stopped-spray bed time to dry","mode":"stopped"},{"id":"rebalanceAtomization","label":"Moderate simulated atomization and drying","mode":"running"}],"scenarios":[{"id":"filterBlinding","name":"Exhaust Filter Blinding","changes":{"filterDP":{"to":2440,"delay":2},"deliveredAirflow":{"to":262.5,"delay":6},"exhRH":{"to":74,"delay":6}},"correctAction":"filterPulse","outcome":"recover","debrief":"Filter dP climbed while delivered airflow fell against a steady setpoint. The manual blow-back pulse addresses filter loading in this exercise. Check that both pressure and airflow improve."},{"id":"overwetBed","name":"Overwetting and Bed Collapse","changes":{"moisture":{"to":14.2,"delay":3},"bedDP":{"to":780,"delay":8},"exhRH":{"to":78,"delay":6}},"correctAction":"restoreDrying","outcome":"recover","debrief":"Moisture rose and bed dP fell while filter dP and delivered airflow stayed steady. Stopping binder spray gives the simulated bed time to dry and regain fluidization before spray resumes."},{"id":"prematureDrying","name":"Premature Droplet Drying","changes":{"atomPressure":{"to":3.6,"delay":5},"fines":{"to":24.5,"delay":9},"moisture":{"to":2.1,"delay":7},"exhRH":{"to":28,"delay":4}},"correctAction":"rebalanceAtomization","outcome":"recover","debrief":"Atomizing pressure and fines climbed as the bed dried. In this simulation, moderating atomizing air and drying gives droplets more opportunity to reach the powder and form granules."}]}, "btnPause", function createDetectionRun(config, scenario, onsetAt) {
+  const rampTime = 27;
+  const holdTime = 8;
+  const baseline = Object.fromEntries(config.metrics.map(metric => [metric.id, metric.baseline]));
+  const readings = { ...baseline };
+  const changed = {};
+  const marks = { onsetAt, alarmAt: null, noticedAt: null, responseAt: null, correctedAt: null, stableAt: null };
+  let running = false;
+  let elapsed = 0;
+  let stableFor = 0;
+  let observation = null;
+  let unsuccessful = 0;
+
+  function alarms() {
+    return config.metrics.filter(metric => readings[metric.id] < (metric.low ?? -Infinity)
+      || readings[metric.id] > (metric.high ?? Infinity));
+  }
+
+  function toggle() {
+    if (marks.stableAt != null) return false;
+    if (running && elapsed > onsetAt && marks.responseAt == null) marks.responseAt = elapsed;
+    running = !running;
+    return running;
+  }
+
+  function step(dt) {
+    if (!running || !Number.isFinite(dt) || dt <= 0) return;
+    elapsed += dt;
+    for (const [id, effect] of Object.entries(scenario.changes)) {
+      const exposure = Math.min(1, Math.max(0, (elapsed - onsetAt - (effect.delay || 0)) / rampTime));
+      const target = baseline[id] + (marks.correctedAt == null ? (effect.to - baseline[id]) * exposure : 0);
+      readings[id] += (target - readings[id]) * (1 - Math.exp(-dt / 2.7));
+      if (Math.abs(readings[id] - baseline[id]) > Math.abs((changed[id] ?? baseline[id]) - baseline[id])) {
+        changed[id] = readings[id];
+      }
+    }
+    if (marks.alarmAt == null && alarms().length) marks.alarmAt = elapsed;
+    if (marks.correctedAt == null || scenario.outcome === 'hold') return;
+
+    const healthy = !alarms().length && config.metrics.every(metric => {
+      const span = Math.abs((scenario.changes[metric.id]?.to ?? metric.baseline) - metric.baseline);
+      const tolerance = Math.max(10 ** -metric.digits, span * 0.1);
+      return Math.abs(readings[metric.id] - metric.baseline) <= tolerance;
+    });
+    stableFor = healthy ? Math.min(holdTime, stableFor + dt) : 0;
+    if (stableFor >= holdTime) {
+      marks.stableAt = elapsed;
+      running = false;
+    }
+  }
+
+  function flag(id) {
+    if (observation) return 'recorded';
+    const metric = config.metrics.find(item => item.id === id);
+    if (!metric) return 'missing';
+    const current = readings[id].toFixed(metric.digits);
+    const start = metric.baseline.toFixed(metric.digits);
+    const previous = (changed[id] ?? metric.baseline).toFixed(metric.digits);
+    if (elapsed <= onsetAt || (current === start && previous === start)) return 'unchanged';
+    observation = { id, start, value: current === start ? previous : current };
+    marks.noticedAt = elapsed;
+    return 'flagged';
+  }
+
+  function respond(id) {
+    if (!observation || marks.correctedAt != null) return 'unavailable';
+    const action = config.actions.find(item => item.id === id);
+    if (!action) return 'unavailable';
+    if (action.mode !== 'either' && running !== (action.mode === 'running')) return 'interlocked';
+    if (marks.responseAt == null) marks.responseAt = elapsed;
+    if (id !== scenario.correctAction) {
+      unsuccessful += 1;
+      return 'retry';
+    }
+    marks.correctedAt = elapsed;
+    if (scenario.outcome === 'hold') {
+      marks.stableAt = elapsed;
+      running = false;
+    }
+    return 'corrected';
+  }
+
+  function snapshot() {
+    return {
+      running, elapsed, stableFor, unsuccessful, readings: { ...readings }, marks: { ...marks },
+      alarms: [...new Set(alarms().map(metric => metric.alarm || metric.label))],
+      observation: observation && { ...observation }
+    };
+  }
+
+  return { toggle, step, flag, respond, snapshot };
+}, function createScenarioDeck(scenarios, random = Math.random) {
+  let pending = [];
+  let previous;
+  return function draw() {
+    if (!pending.length) {
+      pending = [...scenarios];
+      for (let index = pending.length - 1; index > 0; index -= 1) {
+        const swap = Math.floor(random() * (index + 1));
+        [pending[index], pending[swap]] = [pending[swap], pending[index]];
+      }
+      if (pending.length > 1 && pending.at(-1) === previous) {
+        [pending[0], pending[pending.length - 1]] = [pending.at(-1), pending[0]];
+      }
+    }
+    previous = pending.pop();
+    return previous;
+  };
+});
+</script>
+</body>
+</html>

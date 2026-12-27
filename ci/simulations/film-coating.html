@@ -1,0 +1,1964 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Film Coating | Training Simulation</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --app: #0b1120;
+      --panel: #111827;
+      --well: #0d1525;
+      --surface: #1a2436;
+      --border: #28364b;
+      --text: #f1f5f9;
+      --muted: #a5b4c8;
+      --sky: #38bdf8;
+      --amber: #fbbf24;
+      --green: #34d399;
+      --rose: #fb7185;
+      --violet: #c084fc;
+      --mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--app);
+      color: var(--text);
+      font: 14px/1.45 Inter, 'Segoe UI', system-ui, sans-serif;
+    }
+    h1, h2, h3, p, figure { margin: 0; }
+    button, input, select { font: inherit; }
+    button, select, input[type='range'] { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; }
+    a { color: var(--sky); }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .sky { color: var(--sky); }
+    .amber { color: var(--amber); }
+    .green { color: var(--green); }
+    .rose { color: var(--rose); }
+    .violet { color: var(--violet); }
+
+    .scada-header {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: #111827;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 5px 18px #0005;
+    }
+    .header-inner {
+      max-width: 1712px;
+      margin: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 24px;
+    }
+    .brand, .toolbar, .title-line { display: flex; align-items: center; gap: 8px; }
+    .brand { gap: 11px; }
+    .toolbar, .title-line { flex-wrap: wrap; }
+    .toolbar { flex: 1; }
+    .brand-icon {
+      display: grid;
+      flex: 0 0 40px;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid #276180;
+      background: #11334a;
+      color: var(--sky);
+    }
+    h1 { font-size: 1.1rem; line-height: 1.15; letter-spacing: -.02em; }
+    .eyebrow, .metric-label { font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; }
+    .unit, .badge {
+      border: 1px solid #275747;
+      background: #142f2a;
+      color: #7be3b7;
+      font: 700 .68rem/1.3 var(--mono);
+      padding: 3px 6px;
+      border-radius: 5px;
+    }
+    .brand p { margin-top: 4px; font-size: .75rem; }
+    .pill {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: .72rem;
+    }
+    .pill label { color: var(--muted); font-weight: 700; }
+    .pill select, .pill input {
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--well);
+      color: var(--text);
+      min-height: 24px;
+      padding: 2px 5px;
+    }
+    .pill select { color: #9ee2ff; max-width: min(245px, 64vw); }
+    .pill input { width: 112px; }
+    .button, .step {
+      padding: 5px 9px;
+      min-height: 30px;
+      border: 1px solid #34465f;
+      border-radius: 6px;
+      background: #1d293c;
+      color: var(--text);
+      font-size: .75rem;
+      font-weight: 650;
+    }
+    .button:hover, .step:hover { filter: brightness(1.24); }
+    .button:disabled { cursor: default; opacity: .45; filter: none; }
+    .button.sky { border-color: #2b6880; background: #123044; color: #7ad5fd; }
+    .button.amber { border-color: #76591e; background: #352b17; color: #ffd16b; }
+    .button.green { border-color: #1e6855; background: #11392e; color: #81ebc5; }
+    .button.rose { border-color: #633443; background: #361f2a; color: #ff9aab; }
+    .speed-group { display: inline-flex; gap: 2px; }
+    .speed-group .button { padding-inline: 7px; }
+    .speed-group .button[aria-pressed='true'] { background: #1170a5; border-color: #54c7f9; color: white; }
+    .workspace {
+      max-width: 1712px;
+      margin: auto;
+      padding: 15px 16px 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr) minmax(0, 1.03fr);
+      align-items: start;
+      gap: 14px;
+    }
+    .stack { display: grid; gap: 12px; min-width: 0; }
+    .panel {
+      min-width: 0;
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel);
+      box-shadow: inset 0 1px #ffffff08, 0 3px 10px #0003;
+    }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .panel-title { font-size: .83rem; line-height: 1.25; font-weight: 750; text-transform: uppercase; letter-spacing: .025em; }
+    .subtitle { color: var(--muted); font-size: .73rem; margin-top: 3px; }
+    .clock { text-align: right; white-space: nowrap; }
+    .phase-line { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+    .clock time { font-weight: 700; font-size: .91rem; }
+    .stage {
+      position: relative;
+      overflow: hidden;
+      height: clamp(318px, 33vw, 445px);
+      border-radius: 8px;
+      border: 1px solid #243047;
+      background: #070d1a;
+    }
+    #mimic { display: block; width: 100%; height: 100%; }
+    .mimic-legend { display: flex; flex-wrap: wrap; gap: 5px 13px; margin: 8px 0 10px; font-size: .71rem; }
+    .telemetry { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    #telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .metric {
+      min-width: 0;
+      padding: 7px 8px;
+      border: 1px solid #2b3a50;
+      border-radius: 7px;
+      background: var(--surface);
+    }
+    .metric-label { color: var(--muted); line-height: 1.22; }
+    .metric output { display: block; font-weight: 750; font-size: .9rem; margin-top: 3px; white-space: nowrap; }
+    .controls-panel { display: grid; gap: 10px; }
+    .controls-panel .panel-head { margin-bottom: 0; }
+    .control-group { display: grid; gap: 10px; padding: 10px; border: 1px solid #26354b; border-radius: 8px; background: var(--well); }
+    .control-group-fields { display: grid; gap: 9px; }
+    .control-group h3 { font-size: .72rem; letter-spacing: .035em; text-transform: uppercase; }
+    .range-top { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+    .range-top label { color: #d7e1ef; font-size: .75rem; font-weight: 550; }
+    .range-values { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .range-values output { min-width: 55px; text-align: center; font-weight: 700; font-size: .73rem; }
+    .step { padding: 1px 5px; width: 23px; min-height: 23px; }
+    input[type='range'] { display: block; width: 100%; margin: 3px 0 0; accent-color: #41b6f2; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .action-status { color: var(--muted); font-size: .72rem; }
+    .scenario-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 7px; margin-bottom: 7px; }
+    .scenario-head button { flex-shrink: 0; }
+    #scenarioTitle { font-size: 1.05rem; margin-top: 5px; line-height: 1.2; }
+    #scenarioBrief { margin: 8px 0; color: #cbd5e1; font-size: .83rem; }
+    .hint, .success { margin: 8px 0; border: 1px solid #614d23; border-radius: 6px; background: #322714; padding: 8px; font-size: .79rem; }
+    .success { border-color: #25634c; background: #102e26; color: #d1fae5; }
+    .success p { margin: 5px 0 7px; }
+    .goal-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; align-items: baseline; }
+    .goals { list-style: none; margin: 6px 0 8px; padding: 0; display: grid; gap: 5px; }
+    .goal { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; padding: 6px 7px; border-radius: 6px; background: var(--well); border: 1px solid var(--border); font-size: .76rem; }
+    .goal strong { white-space: nowrap; font-size: .73rem; color: var(--amber); }
+    .goal-mark { color: var(--amber); }
+    .goal.met { border-color: #285542; }
+    .goal.met .goal-mark, .goal.met strong { color: var(--green); }
+    progress { display: block; width: 100%; height: 10px; accent-color: var(--green); }
+    .alarm-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .alarm { font-size: .68rem; padding: 3px 5px; background: #3b202b; color: #fda4af; border: 1px solid #693441; border-radius: 4px; }
+    .trend-legend { display: flex; flex-wrap: wrap; gap: 4px 9px; margin-top: 6px; font-size: .69rem; }
+    #trend { width: 100%; height: 122px; display: block; background: #080e1c; border: 1px solid #243047; border-radius: 7px; }
+    .event-log { min-height: 64px; max-height: 130px; overflow: auto; margin: 0; padding: 6px 8px; list-style: none; border-radius: 6px; background: #080e1c; font-size: .72rem; color: #b7cce3; }
+    .event-log li + li { margin-top: 4px; }
+    .bottom-note { max-width: 1712px; margin: 0 auto; padding: 0 16px 16px; font-size: .73rem; color: var(--muted); }
+    #toast { position: fixed; right: 12px; bottom: 12px; max-width: min(420px, calc(100vw - 24px)); z-index: 5; padding: 8px 12px; border-radius: 6px; border: 1px solid #306383; background: #122c40; color: #def3ff; font-size: .8rem; }
+    dialog { width: min(560px, calc(100vw - 24px)); max-height: 88dvh; overflow: auto; color: var(--text); background: var(--panel); border: 1px solid #3b506a; border-radius: 10px; padding: 18px; }
+    dialog::backdrop { background: #040911bd; }
+    dialog p, dialog ol { margin: 9px 0; }
+    dialog ol { padding-left: 22px; }
+    dialog li + li { margin-top: 4px; }
+    .dialog-actions { text-align: right; }
+
+    @media (max-width: 1160px) {
+      .toolbar { flex-basis: 100%; }
+      .workspace { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .workspace > section:first-child { grid-row: span 2; }
+      .diagnosis { display: contents; }
+      .scenario-panel { grid-column: 2; grid-row: 1; }
+      .controls-panel { grid-column: 2; grid-row: 2; }
+      .stage { height: clamp(340px, 42vw, 454px); }
+    }
+    @media (max-width: 720px) {
+      .scada-header { position: relative; }
+      .header-inner, .workspace { padding: 10px; }
+      .workspace { display: flex; flex-direction: column; gap: 10px; }
+      .workspace > *, .diagnosis > * { width: 100%; }
+      .scenario-panel { order: -1; }
+      .stage { height: clamp(325px, 88vw, 425px); }
+    }
+    @media (max-width: 360px) {
+      .telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .panel { padding: 9px; }
+    }
+  </style>
+<style>
+  #dp-dialog {
+    --dp-bg: #111b2b;
+    --dp-well: #0b1422;
+    --dp-border: #32475e;
+    --dp-text: #edf5fd;
+    --dp-muted: #b0c2d6;
+    --dp-sky: #7ed9ff;
+    --dp-mint: #a1efcf;
+    --dp-warn: #ffbcbf;
+    color-scheme: dark;
+    width: min(1100px, calc(100vw - 24px));
+    max-width: none;
+    max-height: 92vh;
+    padding: 0;
+    margin: auto;
+    overflow: auto;
+    border: 1px solid #52718d;
+    border-radius: 12px;
+    background: var(--dp-bg);
+    color: var(--dp-text);
+    box-shadow: 0 12px 60px #0009;
+    font: 14px/1.45 'Segoe UI', system-ui, sans-serif;
+  }
+  #dp-dialog::backdrop { background: #020613d9; }
+  #dp-dialog *, #dp-dialog *::before, #dp-dialog *::after { box-sizing: border-box; }
+  #dp-dialog [hidden] { display: none !important; }
+  #dp-dialog h2, #dp-dialog h3, #dp-dialog p, #dp-dialog ol, #dp-dialog fieldset { margin: 0; }
+  #dp-dialog h2 { font-size: 1.55rem; line-height: 1.2; }
+  #dp-dialog h3 { font-size: .92rem; }
+  #dp-dialog button, #dp-dialog select {
+    min-height: 36px;
+    border: 1px solid var(--dp-border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    background: #172a40;
+    color: var(--dp-text);
+    font: inherit;
+  }
+  #dp-dialog button:hover:not(:disabled) { background: #26445e; }
+  #dp-dialog button:disabled, #dp-dialog select:disabled { opacity: .55; cursor: default; }
+  #dp-dialog button:focus-visible, #dp-dialog select:focus-visible { outline: 2px solid var(--dp-sky); outline-offset: 2px; }
+  #dp-dialog .dp-primary { border-color: #497c98; background: #164660; color: #f4fbff; }
+  #dp-dialog .dp-shell { padding: clamp(12px, 2.7vw, 24px); display: grid; gap: 14px; }
+  #dp-dialog .dp-head, #dp-dialog .dp-section-head, #dp-dialog .dp-transport, #dp-dialog .dp-actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
+  }
+  #dp-dialog .dp-head, #dp-dialog .dp-section-head { justify-content: space-between; }
+  #dp-dialog .dp-eyebrow { font-size: .72rem; color: var(--dp-sky); font-weight: 700; margin-bottom: 3px; }
+  #dp-dialog .dp-process, #dp-dialog .dp-muted, #dp-dialog .dp-foot { color: var(--dp-muted); }
+  #dp-dialog .dp-muted, #dp-dialog .dp-foot { font-size: .78rem; }
+  #dp-dialog .dp-transport {
+    border-block: 1px solid var(--dp-border); padding: 10px 0;
+  }
+  #dp-dialog .dp-timer { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  #dp-dialog .dp-timer span { color: var(--dp-muted); font-size: .78rem; }
+  #dp-dialog time, #dp-dialog output { font: 700 .9rem Consolas, 'Cascadia Mono', monospace; }
+  #dp-dialog .dp-state { padding: 3px 8px; border-radius: 4px; background: #23354a; font-size: .76rem; }
+  #dp-dialog .dp-speed { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; }
+  #dp-dialog .dp-dashboard { display: grid; grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  #dp-dialog .dp-trends, #dp-dialog .dp-operator, #dp-dialog .dp-review {
+    padding: 12px; border: 1px solid var(--dp-border); border-radius: 8px; background: var(--dp-well);
+  }
+  #dp-dialog .dp-trends, #dp-dialog .dp-operator, #dp-dialog .dp-review { display: grid; gap: 10px; min-width: 0; }
+  #dp-dialog .dp-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #dp-dialog .dp-metric { min-width: 0; padding: 8px; border: 1px solid #293f56; border-radius: 7px; background: #132235; }
+  #dp-dialog .dp-metric h4 { margin: 0; font-size: .76rem; color: var(--dp-muted); font-weight: 650; }
+  #dp-dialog .dp-metric output { display: block; margin-top: 3px; color: var(--dp-sky); overflow-wrap: anywhere; }
+  #dp-dialog .dp-metric.dp-limit output { color: var(--dp-warn); }
+  #dp-dialog canvas { display: block; width: 100%; height: 52px; margin-top: 5px; }
+  #dp-dialog .dp-alarm-panel { display: grid; gap: 5px; padding-top: 8px; border-top: 1px solid var(--dp-border); }
+  #dp-dialog #dp-alarms { color: var(--dp-muted); font-size: .82rem; }
+  #dp-dialog #dp-alarms.dp-active { color: var(--dp-warn); font-weight: 700; }
+  #dp-dialog .dp-actions select { flex: 1 1 150px; min-width: 0; max-width: 100%; }
+  #dp-dialog .dp-feedback:empty { display: none; }
+  #dp-dialog .dp-feedback { padding: 8px; border-radius: 5px; background: #20334a; color: #e3f0fd; font-size: .83rem; }
+  #dp-dialog fieldset { min-width: 0; border: 1px solid var(--dp-border); border-radius: 6px; padding: 8px; }
+  #dp-dialog legend { padding: 0 4px; font-weight: 650; }
+  #dp-dialog .dp-options { display: grid; gap: 6px; margin-top: 7px; }
+  #dp-dialog .dp-options button { text-align: left; }
+  #dp-dialog progress { display: block; width: 100%; height: 12px; margin-top: 6px; accent-color: var(--dp-mint); }
+  #dp-dialog .dp-review { grid-column: 1 / -1; background: #142d29; border-color: #3b685f; }
+  #dp-dialog .dp-review h3 { color: var(--dp-mint); }
+  #dp-dialog .dp-fault { font-size: 1.03rem; font-weight: 700; }
+  #dp-dialog .dp-timeline { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 7px; }
+  #dp-dialog .dp-timeline li { display: grid; gap: 5px; padding: 7px; border-top: 1px solid #42726a; font-size: .8rem; }
+  #dp-dialog .dp-timeline time { color: var(--dp-mint); }
+  @media (max-width: 880px) { #dp-dialog .dp-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 730px) { #dp-dialog .dp-dashboard { grid-template-columns: 1fr; } }
+  @media (max-width: 370px) { #dp-dialog .dp-metrics { grid-template-columns: 1fr; } }
+</style>
+
+</head>
+<body>
+<nav aria-label="Portfolio" style="padding:10px 16px;background:#09262e;color:#e4f2ee;font:14px/1.5 system-ui"><a href="/Portfolio/ci/projects/equipment-learning-simulators/" style="color:#9ce6d7">← All training simulations</a><span style="margin-left:18px">Portfolio demo · Illustrative values · For conceptual practice</span></nav>
+  <header class="scada-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM7 7l3 3m-1-4 3 3m-5 6 4 2 4-1 2-3"/>
+          </svg>
+        </div>
+        <div>
+          <div class="title-line"><h1>Film Coating Simulation</h1><span class="unit">FILM COATING</span></div>
+          <p class="muted">Tablet tumbling, liquid spray, and drying</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="pill"><label for="scenario">Scenario</label><select id="scenario"></select></div>
+        <div class="pill"><label for="operator">Operator</label><input id="operator" type="text" maxlength="64" autocomplete="off" placeholder="Optional ID"></div>
+        <div class="speed-group" role="group" aria-label="Simulation speed">
+          <button class="button" id="pause" aria-pressed="false">Pause</button>
+          <button class="button mono" data-speed="1" aria-pressed="true">1×</button>
+          <button class="button mono" data-speed="2" aria-pressed="false">2×</button>
+          <button class="button mono" data-speed="4" aria-pressed="false">4×</button>
+        </div>
+        <button class="button" id="reset">Reset</button>
+        <div class="pill">Solved <span id="solved" class="mono green">0</span></div>
+        <button type="button" class="button sky" id="dp-launch" aria-haspopup="dialog" aria-controls="dp-dialog">Detection Practice</button>
+        <button class="button sky" id="openGuide">Process Guide</button>
+        <button class="button" id="fullscreen">Fullscreen</button>
+        <button class="button green" id="export">Export Record</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stack" aria-label="Machine cutaway and telemetry">
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2 class="panel-title">Tablet Coater Mimic</h2><p class="subtitle">Perforated pan, tablet bed, spray guns, and process air</p></div>
+          <div class="clock"><p class="eyebrow muted">Run time</p><time id="clock" class="mono">00:00</time></div>
+        </div>
+        <div class="phase-line"><span class="eyebrow muted">Batch phase</span> <span id="phase" class="badge">Preheat</span>
+        </div>
+        <figure>
+          <div class="stage"><canvas id="mimic" aria-label="Animated tablet pan coater cutaway. Tablets tumble through the spray zone while process air passes through the tablet bed.">A rotating pan tumbles tablets through the spray zone. Process air dries the coating.</canvas></div>
+          <figcaption class="mimic-legend"><span>● Tablet cores</span><span class="sky">● Coating spray</span><span class="green">● Coated tablets</span></figcaption>
+        </figure>
+        <div class="telemetry" id="telemetry" aria-label="Live process readings"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><div><h2 class="panel-title">Coating and tablet attributes</h2><p class="subtitle">Modeled measurements for this practice run</p></div></div>
+        <div class="telemetry" id="quality" aria-label="Coating and tablet attributes"></div>
+      </section>
+    </section>
+
+    <section class="panel controls-panel" aria-labelledby="controlsTitle">
+      <div class="panel-head"><div><h2 class="panel-title" id="controlsTitle">Operator Control Panel</h2><p class="subtitle">Adjust the simulated pan, process air, and spray.</p></div></div>
+      <section class="control-group">
+        <h3 class="amber">Tablet movement</h3>
+        <div id="panControls" class="control-group-fields"></div>
+      </section>
+      <section class="control-group">
+        <h3 class="violet">Process air</h3>
+        <div id="airControls" class="control-group-fields"></div>
+      </section>
+      <section class="control-group">
+        <h3 class="sky">Coating spray</h3>
+        <div id="sprayControls" class="control-group-fields"></div>
+        <div class="actions">
+          <button class="button sky" id="spray">Start spray</button>
+          <button class="button green" id="resetGun" disabled>Reset gun</button>
+        </div>
+        <p id="sprayStatus" class="action-status" role="status"></p>
+      </section>
+    </section>
+
+    <aside class="stack diagnosis" aria-label="Scenario, alarms, and trends">
+      <section class="panel scenario-panel">
+        <div class="scenario-head">
+          <div><span id="scenarioTag" class="badge">Free run</span><h2 id="scenarioTitle"></h2></div>
+          <button class="button amber" id="hintButton" aria-expanded="false" aria-controls="hint">Diagnostic Hint</button>
+        </div>
+        <p id="scenarioBrief"></p>
+        <p id="hint" class="hint" hidden></p>
+        <div id="goalPanel" hidden>
+          <div class="goal-head"><h3 class="eyebrow muted">Exercise goals</h3><span id="holdText" class="mono sky">0 / 8 s</span></div>
+          <ul id="goals" class="goals"></ul>
+          <progress id="hold" value="0" max="8" aria-label="Exercise goal hold"></progress>
+        </div>
+        <div id="success" class="success" role="status" hidden>
+          <strong>Exercise completed</strong>
+          <p id="debrief"></p>
+          <button class="button green" id="next">Next scenario →</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2 class="panel-title">SCADA Alarm Annunciator</h2><span id="alarmCount" class="mono green"></span></div>
+        <div id="alarms" class="alarm-list" aria-label="Current simulated alarms"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><div><h2 class="panel-title">Live Process Trend</h2><p class="subtitle">Last 60 simulated seconds · %</p></div></div>
+        <canvas id="trend" aria-label="Chart of modeled wetness, coating gain, and coating uniformity over the last 60 simulated seconds."></canvas>
+        <div class="trend-legend"><span class="sky">● Wetness</span><span class="violet">● Coating gain</span><span class="amber">● Coating uniformity</span></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2 class="panel-title">Practice Event Log</h2></div>
+        <ol id="log" class="event-log mono"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <p class="bottom-note">Simulation for operator practice. On production equipment, follow the approved site procedure and batch record.</p>
+  <p id="toast" role="status" hidden></p>
+
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <h2 id="guideTitle">How tablet pan coating works</h2>
+    <p>A perforated pan rotates and its baffles turn the tablet bed so different tablet surfaces pass through the spray zone. The guns apply a fine coating spray. Process air flows through the bed, carrying moisture away as film builds during repeated passes.</p>
+    <ol>
+      <li>Open <strong>Free-Run Tablet Coating</strong>. During preheat, watch the tablet bed tumble and compare tablet bed and exhaust air temperatures.</li>
+      <li>Select <strong>Start spray</strong> to begin coating. Compare the spray rate setpoint with actual delivery, then watch the wetness and coating gain indices.</li>
+      <li>Select <strong>Stop spray</strong> to observe drying. The wetness index falls while accumulated coating gain stays on the tablets in the model.</li>
+      <li>Choose a fault, compare two readings with the pan animation, then try one adjustment. Use <strong>Diagnostic Hint</strong> if needed.</li>
+    </ol>
+    <p>This generic coater illustrates film coating. The settings, indices, and exercise goals are modeled examples. Follow the approved site procedure and batch record on production equipment.</p>
+    
+    <form method="dialog" class="dialog-actions"><button class="button" autofocus>Close</button></form>
+  </dialog>
+
+  <script>
+    // All settings, readings, and scoring targets are synthetic training examples.
+    const PAN_AIRFLOW_CFM_PER_MODEL_UNIT = 1 / (0.3048 ** 3) / 60;
+    const panAirflowText = (value) => `${(value * PAN_AIRFLOW_CFM_PER_MODEL_UNIT).toFixed(1)} cfm`;
+
+    const PAN_INPUT_LIMITS = {
+      panSpeed: [2, 24, 0.5],
+      inletTemp: [35, 85, 1],
+      airflow: [200, 1000, 10],
+      sprayRate: [0, 100, 1],
+      atomPressure: [0.5, 4, 0.1],
+      gunDistance: [10, 35, 1]
+    };
+    
+    const PAN_MODEL_DEFAULTS = {
+      panSpeed: 10,
+      inletTemp: 60,
+      airflow: 640,
+      sprayRate: 44,
+      atomPressure: 1.8,
+      gunDistance: 20
+    };
+    
+    const panPercent = (value) => `${value.toFixed(1)}%`;
+    const panSprayGoal = (min, max) => ({
+      label: `Active actual spray ${min}–${max} g/min`,
+      test: (state) => !state.sprayPaused && state.actualSpray >= min && state.actualSpray <= max,
+      display: (state) => `${state.actualSpray.toFixed(0)} g/min`
+    });
+    const panWetnessGoal = (max) => ({
+      label: `Bed wetness index ≤ ${max}%`,
+      test: (state) => state.wetness <= max,
+      display: (state) => panPercent(state.wetness)
+    });
+    const panStickingGoal = (max) => ({
+      label: `New sticking risk ≤ ${max}%`,
+      test: (state) => state.sticking <= max,
+      display: (state) => panPercent(state.sticking)
+    });
+    const panUniformityGoal = (min) => ({
+      label: `New coat uniformity index ≥ ${min}%`,
+      test: (state) => state.uniformity >= min,
+      display: (state) => panPercent(state.uniformity)
+    });
+    const panSpeedGoal = (min, max) => ({
+      label: `Pan speed ${min}–${max} rpm`,
+      test: (state) => state.inputs.panSpeed >= min && state.inputs.panSpeed <= max,
+      display: (state) => `${state.inputs.panSpeed.toFixed(1)} rpm`
+    });
+    
+    const PAN_SCENARIOS = [
+      {
+        id: "sandbox",
+        title: "Free-Run Tablet Coating",
+        symptom: "The drum tumbles a tablet bed while process air warms it. The coating spray is paused.",
+        hint: "Observe Preheat, then choose Start spray to see Coating. Once simulated film gain appears, choose Stop spray to observe Drying.",
+        debrief: "The rotating pan and baffles turn the tablet bed. Spray guns apply liquid to exposed surfaces while process air removes moisture.",
+        sprayPaused: true,
+        startingReadings: { bedTemp: 36, exhaustTemp: 34 },
+        goals: []
+      },
+      {
+        id: "overwet",
+        title: "Overapplication and Tablet Sticking",
+        symptom: "The model shows a wet bed and a high risk of newly sticking tablets. Spray application is too high for the simulated drying capacity.",
+        hint: `Choose Stop spray, try ${panAirflowText(680)} airflow and 63 °C inlet temperature, and wait until bed wetness falls below 35%. Set spray to 40 g/min, then choose Start spray.`,
+        debrief: "The pause let excess surface moisture fall in the simulation. Restoring lower spray with suitable airflow and temperature reduced the risk of new sticking.",
+        startingInputs: { sprayRate: 76, airflow: 520, inletTemp: 52 },
+        startingReadings: { wetness: 65, sticking: 49 },
+        goals: [
+          panWetnessGoal(32),
+          panStickingGoal(7),
+          panSprayGoal(35, 46)
+        ]
+      },
+      {
+        id: "drySpray",
+        title: "Premature Droplet Drying",
+        symptom: "The bed looks dry in this simulation, but the model predicts a rough new film. The hot air and fine mist promote drying before droplets reach the tablet bed.",
+        hint: `Try 60 °C inlet temperature, ${panAirflowText(620)} airflow, 1.8 bar atomizing air, and 20 cm gun distance. Keep active spray at 44 g/min.`,
+        debrief: "The simulated droplets were more likely to reach the tablets before drying. The risk indicator describes roughness forming on the new film.",
+        startingInputs: { inletTemp: 78, airflow: 840, atomPressure: 3.3, gunDistance: 30 },
+        startingReadings: { wetness: 8, roughness: 47 },
+        goals: [
+          {
+            label: "New rough-film risk ≤ 9%",
+            test: (state) => state.roughness <= 9,
+            display: (state) => panPercent(state.roughness)
+          },
+          {
+            label: "Bed wetness index 15–34%",
+            test: (state) => state.wetness >= 15 && state.wetness <= 34,
+            display: (state) => panPercent(state.wetness)
+          },
+          {
+            label: "Atomizing air 1.4–2.2 bar",
+            test: (state) => state.inputs.atomPressure >= 1.4 && state.inputs.atomPressure <= 2.2,
+            display: (state) => `${state.inputs.atomPressure.toFixed(1)} bar`
+          },
+          panSprayGoal(37, 50)
+        ]
+      },
+      {
+        id: "mixing",
+        title: "Slow Tablet Bed Turnover",
+        symptom: "The total delivered spray is on target, but the pan is turning too slowly in this model. New coating is uneven as fewer tablets pass through the exposed spray zone.",
+        hint: "Try 10.5 rpm pan speed. Keep spray at 44 g/min and watch the modeled new coat uniformity rise as the bed turns.",
+        debrief: "The faster simulated turnover exposed more tablet surfaces to the spray zone. The uniformity estimate concerns new coating as the batch continues.",
+        startingInputs: { panSpeed: 4.5 },
+        startingReadings: { uniformity: 38 },
+        goals: [
+          panSpeedGoal(8, 13),
+          panUniformityGoal(77),
+          panWetnessGoal(34),
+          panSprayGoal(37, 50)
+        ]
+      },
+      {
+        id: "gun",
+        title: "One Spray Gun Interrupted",
+        symptom: "One of three simulated spray channels is unavailable. Actual spray is lower than the total command, and fewer tablets receive the intended spray pattern.",
+        hint: "Choose Stop spray, then Reset gun. Choose Start spray at 45 g/min and verify that total actual flow is back at the command.",
+        debrief: "The comparison between command and actual flow identified the interruption. Restarting the simulator spray confirmed delivery with all three modeled channels.",
+        gunBlocked: true,
+        startingInputs: { sprayRate: 45 },
+        startingReadings: { uniformity: 56 },
+        goals: [
+          {
+            label: "All three simulated guns available",
+            test: (state) => !state.gunBlocked,
+            display: (state) => state.gunBlocked ? "2 of 3" : "3 of 3"
+          },
+          panUniformityGoal(76),
+          panSprayGoal(40, 50)
+        ]
+      },
+      {
+        id: "airflow",
+        title: "Low Process Airflow",
+        symptom: "Spray is already at its normal value for this exercise. The bed stays wet because simulated delivered airflow is low.",
+        hint: `Try ${panAirflowText(660)} process airflow. Keep inlet temperature at 60 °C and spray at 44 g/min. Confirm delivered airflow recovers before the wetness and sticking readings settle.`,
+        debrief: "The simulated increase in delivered airflow improved drying under the existing spray command. The same wet-bed symptom can come from inadequate air or excessive spray.",
+        startingInputs: { airflow: 370 },
+        startingReadings: { wetness: 46, sticking: 22 },
+        goals: [
+          {
+            label: `Delivered airflow ≥ ${panAirflowText(550)}`,
+            test: (state) => state.deliveredAirflow >= 550,
+            display: (state) => panAirflowText(state.deliveredAirflow)
+          },
+          panWetnessGoal(33),
+          panStickingGoal(8),
+          panSprayGoal(39, 48)
+        ]
+      },
+      {
+        id: "wear",
+        title: "Rapid Pan Motion and Edge Wear",
+        symptom: "The simulated pan is running fast. Repeated impact in the turning bed raises the risk of new tablet edge wear.",
+        hint: "Try 10 rpm pan speed, and keep active spray at 44 g/min. Check both new edge-wear risk and new coat uniformity.",
+        debrief: "The gentler simulated motion reduced the likelihood of new edge wear while maintaining tablet turnover through the spray zone.",
+        startingInputs: { panSpeed: 22 },
+        startingReadings: { edgeWear: 30 },
+        goals: [
+          {
+            label: "New edge-wear risk ≤ 8%",
+            test: (state) => state.edgeWear <= 8,
+            display: (state) => panPercent(state.edgeWear)
+          },
+          panSpeedGoal(8, 13),
+          panUniformityGoal(75),
+          panSprayGoal(37, 50)
+        ]
+      }
+    ];
+    
+    function createPanEngine() {
+      const holdSeconds = 8;
+      const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+      const drift = (value, target, dt, timeConstant) =>
+        value + (target - value) * (1 - Math.exp(-dt / timeConstant));
+    
+      let scenario;
+      let state;
+    
+      function syncDelivery() {
+        state.deliveredAirflow = state.inputs.airflow * 0.96;
+        const availableGunFraction = state.gunBlocked ? 2 / 3 : 1;
+        state.actualSpray = state.sprayPaused ? 0 : state.inputs.sprayRate * availableGunFraction;
+    
+        if (state.actualSpray > 0) state.phase = "Coating";
+        else if (state.coatGain > 0) state.phase = "Drying";
+        else state.phase = "Preheat";
+      }
+    
+      function wetnessTarget() {
+        const { inletTemp, gunDistance } = state.inputs;
+        const airflowDrying = (state.deliveredAirflow - 580) * 0.065;
+        const heatDrying = (inletTemp - 60) * 0.55;
+        const closeGunWetting = Math.max(0, 18 - gunDistance) * 0.6;
+    
+        if (state.actualSpray > 0) {
+          return clamp(24 + (state.actualSpray - 40) * 0.67 - airflowDrying - heatDrying + closeGunWetting, 0, 100);
+        }
+        return clamp(2 - airflowDrying * 0.6 - heatDrying * 0.6, 0, 18);
+      }
+    
+      function qualityTargets() {
+        const { panSpeed, inletTemp, atomPressure, gunDistance } = state.inputs;
+        const { actualSpray, deliveredAirflow, wetness, gunBlocked } = state;
+        const spraying = actualSpray > 0;
+    
+        // These indicators react to current conditions and describe newly forming defects.
+        const sticking = clamp(
+          2 + Math.max(0, wetness - 34) * 1.35 + Math.max(0, 8 - panSpeed) * 1.8 +
+            (spraying ? Math.max(0, 16 - gunDistance) * 0.8 : 0),
+          0,
+          100
+        );
+        const roughness = spraying ? clamp(
+          2.5 + Math.max(0, inletTemp - 66) * 1.1 + Math.max(0, deliveredAirflow - 700) * 0.035 +
+            Math.max(0, atomPressure - 2.2) * 10 + Math.max(0, gunDistance - 22) * 1.7 +
+            Math.max(0, 18 - wetness) * 0.43,
+          0,
+          100
+        ) : 0;
+        const edgeWear = clamp(
+          1.5 + Math.max(0, panSpeed - 13) * 2.7 + Math.max(0, 13 - wetness) * 0.29,
+          0,
+          100
+        );
+    
+        const slowTurnover = Math.max(0, 9.5 - panSpeed) * 7;
+        const rapidTurnover = Math.max(0, panSpeed - 16) * 1.75;
+        const poorCoverage = gunBlocked ? 23 : 0;
+        const irregularFilm = Math.max(0, wetness - 40) * 0.5 + roughness * 0.15;
+        const uniformity = spraying ? clamp(
+          90 - slowTurnover - rapidTurnover - poorCoverage - irregularFilm,
+          0,
+          98
+        ) : state.uniformity;
+    
+        return { sticking, roughness, edgeWear, uniformity };
+      }
+    
+      function temperatureTargets() {
+        const cooling = state.actualSpray > 0
+          ? 9 + state.actualSpray * 0.16 + state.wetness * 0.11
+          : 5 + state.wetness * 0.11;
+        const bedTemp = state.inputs.inletTemp - cooling + (state.deliveredAirflow - 580) * 0.0025;
+        const exhaustTemp = bedTemp - 2.5 + (state.deliveredAirflow - 580) * 0.004;
+        return { bedTemp, exhaustTemp };
+      }
+    
+      function load(id) {
+        scenario = PAN_SCENARIOS.find((entry) => entry.id === id) ?? PAN_SCENARIOS[0];
+        state = {
+          scenarioId: scenario.id,
+          elapsed: 0,
+          inputs: { ...PAN_MODEL_DEFAULTS, ...scenario.startingInputs },
+          sprayPaused: scenario.sprayPaused ?? false,
+          gunBlocked: scenario.gunBlocked ?? false,
+          phase: "",
+          deliveredAirflow: 0,
+          actualSpray: 0,
+          wetness: 0,
+          coatGain: scenario.id === "sandbox" ? 0 : 0.8,
+          uniformity: 0,
+          hold: 0,
+          resolved: false
+        };
+        syncDelivery();
+        state.wetness = wetnessTarget();
+        Object.assign(state, qualityTargets(), temperatureTargets(), scenario.startingReadings);
+        return snapshot();
+      }
+    
+      function set(name, value) {
+        if (!Object.hasOwn(PAN_INPUT_LIMITS, name)) return false;
+        const [min, max, increment] = PAN_INPUT_LIMITS[name];
+        const numericValue = Number(value);
+        if (!Number.isFinite(numericValue)) return false;
+        const boundedValue = clamp(numericValue, min, max);
+        state.inputs[name] = Number((min + Math.round((boundedValue - min) / increment) * increment).toFixed(1));
+        syncDelivery();
+        return true;
+      }
+    
+      function toggleSpray() {
+        state.sprayPaused = !state.sprayPaused;
+        if (state.sprayPaused && !state.resolved) state.hold = 0;
+        syncDelivery();
+        return state.sprayPaused;
+      }
+    
+      function resetGun() {
+        if (!state.sprayPaused || !state.gunBlocked) return false;
+        state.gunBlocked = false;
+        syncDelivery();
+        return true;
+      }
+    
+      function advance(dt) {
+        state.elapsed += dt;
+        state.wetness = drift(state.wetness, wetnessTarget(), dt, 6.8);
+    
+        const quality = qualityTargets();
+        state.sticking = drift(state.sticking, quality.sticking, dt, 4.2);
+        state.roughness = drift(state.roughness, quality.roughness, dt, 4.8);
+        state.edgeWear = drift(state.edgeWear, quality.edgeWear, dt, 4);
+        state.uniformity = drift(state.uniformity, quality.uniformity, dt, 6);
+    
+        const temperature = temperatureTargets();
+        state.bedTemp = drift(state.bedTemp, temperature.bedTemp, dt, 5.2);
+        state.exhaustTemp = drift(state.exhaustTemp, temperature.exhaustTemp, dt, 4.5);
+    
+        // Deposited film accumulates while spraying and stays on the modeled tablets while drying.
+        const depositionFraction = clamp(1 - state.roughness * 0.008 - state.sticking * 0.004, 0.12, 1);
+        state.coatGain += state.actualSpray * depositionFraction * dt * 0.00047;
+    
+        if (scenario.goals.length === 0 || state.resolved) return;
+        const allMet = scenario.goals.every(({ test }) => test(state));
+        state.hold = allMet ? Math.min(holdSeconds, state.hold + dt) : 0;
+        if (state.hold + 1e-9 >= holdSeconds) {
+          state.hold = holdSeconds;
+          state.resolved = true;
+        }
+      }
+    
+      function step(dt) {
+        if (!Number.isFinite(dt) || dt <= 0) return;
+        const steps = Math.ceil(dt / 0.2);
+        const duration = dt / steps;
+        for (let index = 0; index < steps; index += 1) advance(duration);
+      }
+    
+      function snapshot() {
+        return { ...state, inputs: { ...state.inputs } };
+      }
+    
+      load("sandbox");
+      return { load, step, set, toggleSpray, resetGun, snapshot };
+    }
+
+    
+    function createPanMimic(canvas) {
+      const ctx = canvas.getContext("2d");
+      const colors = {
+        background: "#0b1525",
+        steel: "#263b51",
+        edge: "#778da4",
+        gray: "#9eb3c8",
+        text: "#e0ebf5",
+        cyan: "#7bdef0",
+        mint: "#9be4d1",
+        violet: "#c7b0f3",
+        amber: "#f3b475",
+        rose: "#f192a8"
+      };
+      const tablets = Array.from({ length: 54 }, (_, index) => ({
+        phase: (index * 0.61803398875) % 1,
+        lane: (index * 0.75487766625) % 1,
+        size: (index * 17 % 11) / 10,
+        column: index % 5
+      }));
+      let previousScenario;
+      let previousElapsed = 0;
+      let rotation = 0;
+    
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
+    
+      function line(points, stroke, width = 1) {
+        ctx.beginPath();
+        ctx.moveTo(points[0][0], points[0][1]);
+        for (let index = 1; index < points.length; index++) {
+          ctx.lineTo(points[index][0], points[index][1]);
+        }
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+    
+      function polygon(points, fill, stroke, width = 1) {
+        ctx.beginPath();
+        ctx.moveTo(points[0][0], points[0][1]);
+        for (let index = 1; index < points.length; index++) {
+          ctx.lineTo(points[index][0], points[index][1]);
+        }
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = width;
+          ctx.stroke();
+        }
+      }
+    
+      function dot(x, y, radius, fill) {
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+    
+      function text(value, x, y, color = colors.gray, align = "left", size = 10, weight = 700) {
+        ctx.fillStyle = color;
+        ctx.font = weight + " " + size + "px system-ui, sans-serif";
+        ctx.textAlign = align;
+        ctx.fillText(value, x, y);
+      }
+    
+      function arrow(x, y, angle, size, fill) {
+        const c = Math.cos(angle);
+        const s = Math.sin(angle);
+        polygon([
+          [x + c * size, y + s * size],
+          [x - c * size - s * size * 0.59, y - s * size + c * size * 0.59],
+          [x - c * size + s * size * 0.59, y - s * size - c * size * 0.59]
+        ], fill);
+      }
+    
+      function pill(x, y, size, angle, fill, stroke) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, size, size * 0.48, 0, 0, Math.PI * 2);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 0.75;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    
+      function draw(state) {
+        if (!ctx) return;
+    
+        const view = canvas.getBoundingClientRect();
+        const w = view.width;
+        const h = view.height;
+        if (w < 160 || h < 155) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.round(w * dpr);
+        const height = Math.round(h * dpr);
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        ctx.setTransform(width / w, 0, 0, height / h, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = colors.background;
+        ctx.fillRect(0, 0, w, h);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+    
+        const input = state.inputs;
+        const elapsed = state.elapsed;
+        if (previousScenario !== state.scenarioId || elapsed < previousElapsed) {
+          rotation = 0;
+        } else {
+          rotation += (elapsed - previousElapsed) * input.panSpeed * Math.PI / 30;
+        }
+        previousScenario = state.scenarioId;
+        previousElapsed = elapsed;
+    
+        const airflow = clamp(state.deliveredAirflow / 740, 0, 1.4);
+        const heat = clamp((input.inletTemp - 35) / 50, 0, 1);
+        const wet = clamp(state.wetness / 10, 0, 1);
+        const coating = clamp(state.coatGain / 8, 0, 1);
+        const evenness = clamp(state.uniformity / 100, 0, 1);
+        const stuck = clamp(state.sticking / 100, 0, 1);
+        const rough = clamp(state.roughness / 100, 0, 1);
+        const wear = clamp(state.edgeWear / 100, 0, 1);
+        const sprayOn = state.actualSpray > 0 && !state.sprayPaused;
+    
+        const cx = w * 0.5;
+        const margin = Math.max(16, w * 0.045);
+        const left = w * 0.105;
+        const right = w * 0.895;
+        const barrelTop = h * 0.255;
+        const barrelFoot = h * 0.817;
+        const rim = Math.min(32, (right - left) * 0.104);
+        const bedY = h * 0.635;
+        const exhaustY = h * 0.878;
+        const inletY = h * 0.123;
+        const inletEnd = left + rim + 9;
+        const ductWidth = 16;
+        const innerLeft = left + rim;
+        const innerRight = right - rim;
+    
+        // Filtered inlet enters the upper plenum and exits below the perforated pan.
+        const warmAir = "rgba(123, 222, 240, " + (0.3 + heat * 0.29) + ")";
+        line([[margin, inletY - ductWidth / 2], [inletEnd, inletY - ductWidth / 2], [inletEnd, barrelTop]], colors.edge, 1.4);
+        line([[margin, inletY + ductWidth / 2], [inletEnd - ductWidth, inletY + ductWidth / 2], [inletEnd - ductWidth, barrelTop]], colors.edge, 1.4);
+        for (let index = 0; index < 4; index++) {
+          const x = margin + 12 + index * 4;
+          line([[x, inletY - 5], [x + 2, inletY + 5]], colors.gray, 1);
+        }
+        if (airflow > 0) {
+          arrow(inletEnd - 8, inletY + 12 + (elapsed * 12 * airflow) % 18, Math.PI / 2, 4.2, colors.cyan);
+        }
+        text("FILTERED AIR", margin, inletY - 14, colors.cyan);
+        text(Math.round(input.inletTemp) + " °C inlet", margin, inletY + 23, colors.gray, "left", 9, 600);
+    
+        const exhaustStartX = cx + w * 0.035;
+        const exhaustRight = w - margin;
+        line([[exhaustStartX, barrelFoot], [exhaustStartX, exhaustY + 8], [exhaustRight, exhaustY + 8]], colors.edge, 1.4);
+        line([[exhaustStartX + ductWidth, barrelFoot], [exhaustStartX + ductWidth, exhaustY - 8], [exhaustRight, exhaustY - 8]], colors.edge, 1.4);
+        for (let index = 0; airflow > 0 && index < 2; index++) {
+          const phase = (elapsed * 0.57 * airflow + index * 0.5) % 1;
+          const x = exhaustStartX + ductWidth + 8 + phase * (exhaustRight - exhaustStartX - ductWidth - 16);
+          arrow(x, exhaustY, 0, 4.2, colors.cyan);
+        }
+        text("EXHAUST AIR", exhaustRight, exhaustY + 23, colors.cyan, "right");
+        text(Math.round(state.exhaustTemp) + " °C", exhaustRight, exhaustY + 36, colors.gray, "right", 9, 600);
+    
+        // Horizontal drum cutaway, with rolled end rims and a perforated wall.
+        const shellFill = ctx.createLinearGradient(0, barrelTop, 0, barrelFoot);
+        shellFill.addColorStop(0, "#1b3048");
+        shellFill.addColorStop(1, "#14243a");
+        ctx.beginPath();
+        ctx.moveTo(innerLeft, barrelTop);
+        ctx.lineTo(innerRight, barrelTop);
+        ctx.quadraticCurveTo(right, barrelTop, right, (barrelTop + barrelFoot) / 2);
+        ctx.quadraticCurveTo(right, barrelFoot, innerRight, barrelFoot);
+        ctx.lineTo(innerLeft, barrelFoot);
+        ctx.quadraticCurveTo(left, barrelFoot, left, (barrelTop + barrelFoot) / 2);
+        ctx.quadraticCurveTo(left, barrelTop, innerLeft, barrelTop);
+        ctx.closePath();
+        ctx.fillStyle = shellFill;
+        ctx.fill();
+        ctx.strokeStyle = colors.edge;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.save();
+        ctx.clip();
+    
+        const bedFill = ctx.createLinearGradient(0, bedY, 0, barrelFoot);
+        bedFill.addColorStop(0, wet > 0.58 ? "rgba(103, 154, 184, 0.25)" : "rgba(62, 115, 129, 0.24)");
+        bedFill.addColorStop(1, "rgba(42, 110, 121, 0.13)");
+        ctx.beginPath();
+        ctx.moveTo(left, bedY + 6);
+        ctx.quadraticCurveTo(cx, bedY + 21, right, bedY - 5);
+        ctx.lineTo(right, barrelFoot);
+        ctx.lineTo(left, barrelFoot);
+        ctx.closePath();
+        ctx.fillStyle = bedFill;
+        ctx.fill();
+    
+        // Baffles rotate with the drum. Air tracks descend through the bed to the perforations.
+        for (let index = 0; index < 5; index++) {
+          const angle = rotation + index * Math.PI * 0.4;
+          const projected = Math.sin(angle);
+          const visible = Math.cos(angle) > 0;
+          const baffleY = (barrelTop + barrelFoot) / 2 + projected * (barrelFoot - barrelTop) * 0.395;
+          const inset = 5 + (1 - Math.abs(projected)) * 15;
+          line([[innerLeft + inset, baffleY], [innerRight - inset, baffleY - 4]],
+            visible ? "rgba(153, 183, 204, 0.38)" : "rgba(104, 135, 158, 0.17)", visible ? 2.1 : 1.1);
+        }
+        for (let index = 0; airflow > 0 && index < 4; index++) {
+          const x = innerLeft + (index + 0.42) * (innerRight - innerLeft) / 4;
+          const y1 = barrelTop + 15;
+          const y2 = barrelFoot - 10;
+          const wave = (elapsed * 0.38 * airflow + index * 0.31) % 1;
+          ctx.setLineDash([2, 6]);
+          line([[x, y1], [x + 7, bedY - 6], [x + 7, y2]], "rgba(123, 222, 240, 0.15)");
+          ctx.setLineDash([]);
+          arrow(x + (wave > 0.62 ? 7 : wave * 11), y1 + (y2 - y1) * wave, Math.PI / 2, 4, warmAir);
+        }
+    
+        const panLevel = clamp((input.panSpeed - 2) / 22, 0, 1);
+        const unit = clamp(w / 375, 0.8, 1.3);
+        const tabletWidth = innerRight - innerLeft;
+        for (const tablet of tablets) {
+          const phase = (tablet.phase + rotation / (Math.PI * 2) * (0.77 + tablet.lane * 0.34)) % 1;
+          const tumble = Math.sin(phase * Math.PI * 2);
+          const lift = Math.max(0, Math.sin(phase * Math.PI));
+          const slotWidth = tabletWidth / 5;
+          const homeX = innerLeft + (tablet.column + 0.5) * slotWidth;
+          const x = homeX + (tablet.lane - 0.5) * slotWidth * 0.8 + tumble * slotWidth * 0.33;
+          const y = bedY + 10 + (barrelFoot - bedY - 24) * tablet.size - lift * (7 + panLevel * 12);
+          const size = unit * (3.15 + tablet.size * 2);
+          const isStuck = tablet.phase < stuck && tablet.column !== 0;
+          const isRough = !isStuck && tablet.phase > 1 - rough;
+          const isWorn = tablet.lane < wear && tablet.size > 0.32;
+          const coatedFraction = coating * (0.52 + evenness * 0.35 + tablet.lane * (1 - evenness) * 0.36);
+          const tint = "rgb(" + Math.round(231 - coatedFraction * 71 - wet * 29) + "," +
+            Math.round(239 - coatedFraction * 10 - wet * 9) + "," + Math.round(246 - coatedFraction * 27) + ")";
+          const tilt = tumble * 0.92 + tablet.lane * 0.43;
+          pill(x, y, size, tilt, isStuck ? colors.amber : tint, isWorn ? colors.rose : "");
+          if (isStuck) pill(x + size * 0.87, y - size * 0.29, size * 0.83, tilt * 0.85, "#db9e71", colors.amber);
+          if (isRough) dot(x + size * 0.44, y - size * 0.18, Math.max(0.55, unit * 0.72), colors.violet);
+          if (isWorn) dot(x + size * 0.89, y + size * 0.23, unit * 0.74, colors.rose);
+        }
+        ctx.restore();
+    
+        // End-rim arcs and perforations remain visible around the tablet bed.
+        for (const side of [-1, 1]) {
+          const start = side === -1 ? innerLeft : innerRight;
+          const outside = side === -1 ? left + rim * 0.33 : right - rim * 0.33;
+          ctx.beginPath();
+          ctx.moveTo(start, barrelTop + 6);
+          ctx.quadraticCurveTo(outside, (barrelTop + barrelFoot) / 2, start, barrelFoot - 6);
+          ctx.strokeStyle = "rgba(162, 185, 206, 0.64)";
+          ctx.lineWidth = 1.7;
+          ctx.stroke();
+        }
+        const perforations = Math.min(26, Math.floor((innerRight - innerLeft) / 9));
+        for (let index = 0; index <= perforations; index++) {
+          const x = innerLeft + index * (innerRight - innerLeft) / perforations;
+          const movingHole = 1.16 + Math.sin(rotation * 2 + index * 0.59) * 0.28;
+          dot(x, barrelFoot - 5.8, movingHole, colors.gray);
+        }
+    
+        // Three guns point toward the exposed tablets. The center indicator isolates a blockage.
+        const gunXs = [cx - tabletWidth * 0.25, cx, cx + tabletWidth * 0.25];
+        const gunTravel = clamp((input.gunDistance - 10) / 25, 0, 1);
+        const gunY = bedY - h * (0.121 + gunTravel * 0.14);
+        const railY = gunY - 11;
+        const sprayStrength = clamp(state.actualSpray / 90, 0.03, 1);
+        const coneHalf = clamp((bedY - gunY) * (0.15 + (4 - input.atomPressure) * 0.039), 6, tabletWidth * 0.13);
+        line([[gunXs[0] - 12, railY], [gunXs[2] + 12, railY]], colors.edge, 2);
+        for (const [index, x] of gunXs.entries()) {
+          const blocked = state.gunBlocked && index === 1;
+          const on = sprayOn && !blocked;
+          const gunColor = blocked ? colors.rose : on ? colors.cyan : colors.gray;
+          line([[x, railY], [x, gunY - 2]], colors.edge, 2.2);
+          polygon([[x - 5, gunY - 4], [x + 5, gunY - 4], [x + 3, gunY + 3], [x - 3, gunY + 3]], gunColor);
+          if (!on) continue;
+    
+          const sprayEnd = bedY + 4;
+          const sprayFill = ctx.createLinearGradient(x, gunY, x, sprayEnd);
+          sprayFill.addColorStop(0, "rgba(123, 222, 240, " + (0.27 + sprayStrength * 0.38) + ")");
+          sprayFill.addColorStop(1, "rgba(123, 222, 240, 0.03)");
+          polygon([[x, gunY + 3], [x - coneHalf, sprayEnd], [x + coneHalf, sprayEnd]], sprayFill);
+          for (let drop = 0; drop < 5; drop++) {
+            const progress = (elapsed * 1.06 + drop * 0.199 + index * 0.13) % 1;
+            const lane = ((drop * 7 % 5) - 2) / 2;
+            dot(x + progress * lane * coneHalf * 0.7,
+              gunY + 4 + progress * (sprayEnd - gunY - 4),
+              0.7 + (1 - progress) * 0.61, colors.cyan);
+          }
+        }
+    
+        text("PERFORATED DRUM", right, barrelTop - 13, colors.text, "right", 9);
+        const gunStatus = state.gunBlocked ? "CENTER GUN BLOCKED"
+          : state.sprayPaused ? "SPRAY PAUSED"
+          : sprayOn ? "THREE SPRAY GUNS" : "SPRAY OFF";
+        text(gunStatus, cx, railY - 6, state.gunBlocked ? colors.rose : colors.cyan, "center", 9);
+        text("BAFFLES", right - 13, bedY - 9, colors.gray, "right", 8);
+        text("TABLET BED", margin, exhaustY + 18, colors.text);
+        text(Math.round(state.bedTemp) + " °C  ·  " + state.wetness.toFixed(1) + "% wetness", margin, exhaustY + 32, colors.gray, "left", 9, 600);
+        if (state.sticking > 9) {
+          text("STICKING", innerRight, barrelFoot - 15, colors.amber, "right", 8);
+        }
+      }
+    
+      return { draw };
+    }
+
+    const byId = (id) => document.getElementById(id);
+    const engine = createPanEngine();
+    const mimic = createPanMimic(byId('mimic'));
+    const scenarioSelect = byId('scenario');
+
+    const faults = PAN_SCENARIOS.filter(({ goals }) => goals.length > 0);
+    const progressKey = 'tablet-pan-coater-training-simulator-solved-v1';
+    const solved = new Set();
+    const events = [];
+    const history = [];
+    let activeScenario;
+    let goalRows = [];
+    let speed = 1;
+    let paused = false;
+    let reportedSuccess = false;
+    let previousFrame;
+    let nextSample = 0;
+    let lastDashboard = -Infinity;
+    let toastTimer;
+
+    const controls = [
+      ['panControls', 'panSpeed', 'Pan speed', ' rpm', 'amber'],
+      ['airControls', 'inletTemp', 'Inlet air temperature', ' °C', 'violet'],
+      ['airControls', 'airflow', 'Airflow setpoint', ' cfm', 'violet'],
+      ['sprayControls', 'sprayRate', 'Spray rate setpoint', ' g/min', 'sky'],
+      ['sprayControls', 'atomPressure', 'Atomizing air pressure', ' bar', 'sky'],
+      ['sprayControls', 'gunDistance', 'Gun-to-bed distance', ' cm', 'sky']
+    ];
+    const readings = [
+      ['telemetry', 'deliveredAirflow', 'Delivered airflow', ' cfm', 1, 'violet'],
+      ['telemetry', 'actualSpray', 'Actual spray flow', ' g/min', 1, 'sky'],
+      ['telemetry', 'bedTemp', 'Tablet bed temperature', ' °C', 1, 'amber'],
+      ['telemetry', 'exhaustTemp', 'Exhaust air temperature', ' °C', 1, 'amber'],
+      ['quality', 'wetness', 'Wetness index', '%', 1, 'sky'],
+      ['quality', 'coatGain', 'Coating gain index', '%', 1, 'violet'],
+      ['quality', 'uniformity', 'New coat uniformity index', '%', 1, 'green'],
+      ['quality', 'sticking', 'New sticking risk', '%', 1, 'rose'],
+      ['quality', 'roughness', 'New roughness risk', '%', 1, 'amber'],
+      ['quality', 'edgeWear', 'New edge-wear risk', '%', 1, 'rose']
+    ];
+    const numberFormats = [0, 1, 2].map((digits) => new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    }));
+    const displayNumber = (value, digits, unit) => numberFormats[digits].format(value) + unit;
+    const readingValue = (state, key) => {
+      const value = state[key] ?? state.inputs[key];
+      return key === 'deliveredAirflow' ? value * PAN_AIRFLOW_CFM_PER_MODEL_UNIT : value;
+    };
+    const phaseLabel = (phase) => {
+      const label = String(phase).replace(/[-_]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
+      const names = { coat: 'Coating', spray: 'Coating', dry: 'Drying' };
+      return names[label.toLowerCase()] || label.charAt(0).toUpperCase() + label.slice(1);
+    };
+    const clockText = (elapsed) => {
+      const seconds = Math.floor(elapsed);
+      return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(progressKey) || '[]');
+      if (Array.isArray(saved)) faults.forEach(({ id }) => { if (saved.includes(id)) solved.add(id); });
+    } catch {
+      // Embedded viewers may block browser storage. Progress still works in this session.
+    }
+
+    const controlElements = controls.map(([container, key, label, unit, tone]) => {
+      const scale = key === 'airflow' ? PAN_AIRFLOW_CFM_PER_MODEL_UNIT : 1;
+      const [min, max, step] = PAN_INPUT_LIMITS[key].map((value) => value * scale);
+      const inputId = `control-${key}`;
+      const displayValue = (value) => displayNumber(value, key === 'airflow' || step < 1 ? 1 : 0, unit);
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = `
+        <div class="range-top">
+          <label for="${inputId}">${label}</label>
+          <div class="range-values">
+            <button class="step" aria-label="Decrease ${label.toLowerCase()}">−</button>
+            <output for="${inputId}" class="mono ${tone}" aria-live="off"></output>
+            <button class="step" aria-label="Increase ${label.toLowerCase()}">+</button>
+          </div>
+        </div>
+        <input type="range" id="${inputId}" min="${min}" max="${max}" step="${step}">
+      `;
+      byId(container).append(wrapper);
+      const input = wrapper.querySelector('input');
+      const output = wrapper.querySelector('output');
+      const [minus, plus] = wrapper.querySelectorAll('button');
+      const commit = () => addEvent(`${label} set to ${displayValue(engine.snapshot().inputs[key] * scale)}`);
+      const applyValue = () => {
+        engine.set(key, Number(input.value) / scale);
+        const snapshot = engine.snapshot();
+        output.value = displayValue(snapshot.inputs[key] * scale);
+        input.setAttribute('aria-valuetext', output.value);
+        renderDashboard(snapshot, true);
+      };
+      input.addEventListener('input', applyValue);
+      input.addEventListener('change', commit);
+      function nudge(direction) {
+        const previous = input.value;
+        input.value = String(Number(previous) + direction * step);
+        if (input.value === previous) return;
+        applyValue();
+        commit();
+      }
+      minus.addEventListener('click', () => nudge(-1));
+      plus.addEventListener('click', () => nudge(1));
+      return (inputs) => {
+        input.value = inputs[key] * scale;
+        output.value = displayValue(inputs[key] * scale);
+        input.setAttribute('aria-valuetext', output.value);
+      };
+    });
+
+    const readingElements = readings.map(([container, name, label, unit, digits, tone]) => {
+      const card = document.createElement('div');
+      card.className = 'metric';
+      const labelNode = document.createElement('div');
+      labelNode.className = 'metric-label';
+      labelNode.textContent = label;
+      const valueNode = document.createElement('output');
+      valueNode.className = `mono ${tone}`;
+      valueNode.setAttribute('aria-live', 'off');
+      card.append(labelNode, valueNode);
+      byId(container).append(card);
+      return (state) => { valueNode.value = displayNumber(readingValue(state, name), digits, unit); };
+    });
+
+    PAN_SCENARIOS.forEach(({ id, title }, index) => {
+      scenarioSelect.add(new Option(index ? `${index}. ${title}` : title, id));
+    });
+    const showSolved = () => { byId('solved').textContent = `${solved.size} / ${faults.length}`; };
+    const trendContext = byId('trend').getContext('2d');
+    const trendSeries = [['wetness', '#38bdf8'], ['coatGain', '#c084fc'], ['uniformity', '#fbbf24']];
+
+    function addEvent(text) {
+      const entry = `[${clockText(engine.snapshot().elapsed)}] ${text}`;
+      events.push(entry);
+      const node = document.createElement('li');
+      node.textContent = entry;
+      byId('log').prepend(node);
+      if (events.length > 60) {
+        events.shift();
+        byId('log').lastElementChild.remove();
+      }
+    }
+
+    function drawTrend() {
+      if (!trendContext || !history.length) return;
+      const canvas = trendContext.canvas;
+      const { width, height } = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const pixelWidth = Math.round(width * pixelRatio);
+      const pixelHeight = Math.round(height * pixelRatio);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+      trendContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      trendContext.clearRect(0, 0, width, height);
+      const left = 30;
+      const top = 11;
+      const plotHeight = height - 23;
+      const plotWidth = width - left - 10;
+      const elapsed = history.at(-1).elapsed;
+      const x = (sample) => left + (sample.elapsed - Math.max(0, elapsed - 60)) / 60 * plotWidth;
+      const y = (value) => top + (1 - value / 100) * plotHeight;
+
+      trendContext.font = '10px Consolas, monospace';
+      trendContext.fillStyle = '#9fb0c7';
+      trendContext.strokeStyle = '#273550';
+      trendContext.lineWidth = 1;
+      for (const tick of [0, 25, 50, 75, 100]) {
+        trendContext.fillText(String(tick), 5, y(tick) + 3);
+        trendContext.beginPath();
+        trendContext.moveTo(left, y(tick));
+        trendContext.lineTo(left + plotWidth, y(tick));
+        trendContext.stroke();
+      }
+      for (const [key, color] of trendSeries) {
+        trendContext.strokeStyle = color;
+        trendContext.lineWidth = 1.8;
+        trendContext.beginPath();
+        history.forEach((sample, index) => {
+          if (index === 0) trendContext.moveTo(x(sample), y(sample[key]));
+          else trendContext.lineTo(x(sample), y(sample[key]));
+        });
+        trendContext.stroke();
+      }
+    }
+
+    function setSpeed(nextSpeed, nextPaused = false) {
+      speed = nextSpeed;
+      paused = nextPaused;
+      byId('pause').textContent = paused ? 'Resume' : 'Pause';
+      byId('pause').setAttribute('aria-pressed', String(paused));
+      document.querySelectorAll('[data-speed]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(!paused && Number(button.dataset.speed) === speed));
+      });
+    }
+
+    function setHint(visible) {
+      byId('hint').hidden = !visible;
+      byId('hintButton').setAttribute('aria-expanded', String(visible));
+    }
+
+    function loadScenario(id) {
+      activeScenario = PAN_SCENARIOS.find((scenario) => scenario.id === id) ?? PAN_SCENARIOS[0];
+      engine.load(activeScenario.id);
+      const state = engine.snapshot();
+      scenarioSelect.value = activeScenario.id;
+      controlElements.forEach((sync) => sync(state.inputs));
+
+      const scenarioNumber = faults.indexOf(activeScenario) + 1;
+      byId('scenarioTag').textContent = scenarioNumber ? `Fault ${scenarioNumber} of ${faults.length}` : 'Free run';
+      byId('scenarioTitle').textContent = activeScenario.title;
+      byId('scenarioBrief').textContent = activeScenario.symptom;
+      byId('hint').textContent = activeScenario.hint;
+      byId('debrief').textContent = activeScenario.debrief;
+      setHint(false);
+      byId('success').hidden = true;
+      byId('next').textContent = scenarioNumber === faults.length ? 'Back to free run' : 'Next scenario →';
+      byId('goalPanel').hidden = !activeScenario.goals.length;
+      byId('goals').replaceChildren();
+      goalRows = activeScenario.goals.map((goal) => {
+        const row = document.createElement('li');
+        row.className = 'goal';
+        const icon = document.createElement('span');
+        icon.className = 'goal-mark';
+        icon.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('span');
+        label.textContent = goal.label;
+        const value = document.createElement('strong');
+        value.className = 'mono';
+        row.append(icon, label, value);
+        byId('goals').append(row);
+        return { goal, row, icon, value };
+      });
+      reportedSuccess = false;
+      events.length = 0;
+      history.length = 0;
+      byId('log').replaceChildren();
+      addEvent(`Loaded ${activeScenario.title}`);
+      nextSample = 0;
+      lastDashboard = -Infinity;
+      setSpeed(1);
+      renderDashboard(state, true);
+    }
+
+    function renderDashboard(state, force = false) {
+      if (!force && state.elapsed < lastDashboard + .2) return;
+      lastDashboard = state.elapsed;
+      byId('clock').textContent = clockText(state.elapsed);
+      readingElements.forEach((render) => render(state));
+      byId('phase').textContent = phaseLabel(state.phase);
+      const sprayButton = byId('spray');
+      sprayButton.textContent = state.sprayPaused ? 'Start spray' : 'Stop spray';
+      byId('resetGun').disabled = !state.sprayPaused || !state.gunBlocked;
+      let sprayMessage = 'Spray enabled. Compare actual flow with the setpoint.';
+      if (state.gunBlocked) {
+        sprayMessage = state.sprayPaused
+          ? 'Gun blocked. Reset the simulated gun before restarting spray.'
+          : 'Spray enabled, but the gun is blocked. Stop spray before resetting the gun.';
+      } else if (state.sprayPaused) {
+        sprayMessage = 'Spray stopped. The pan and process air continue in the model.';
+      }
+      if (byId('sprayStatus').textContent !== sprayMessage) byId('sprayStatus').textContent = sprayMessage;
+
+      for (const { goal, row, icon, value } of goalRows) {
+        const met = goal.test(state);
+        row.classList.toggle('met', met);
+        icon.textContent = met ? '✓' : '●';
+        value.textContent = goal.display(state);
+        value.setAttribute('aria-label', `${value.textContent}, ${met ? 'target met' : 'target pending'}`);
+      }
+      byId('hold').value = state.hold;
+      byId('holdText').textContent = state.resolved ? 'Completed' : `${state.hold.toFixed(1)} / 8 s`;
+      if (state.resolved && !reportedSuccess) {
+        reportedSuccess = true;
+        solved.add(activeScenario.id);
+        showSolved();
+        try { localStorage.setItem(progressKey, JSON.stringify([...solved])); } catch { /* session only */ }
+        byId('success').hidden = false;
+        addEvent('Exercise goals held. Exercise completed.');
+      }
+
+      const alarms = [];
+      if (state.gunBlocked) alarms.push('Spray gun blocked');
+      if (state.deliveredAirflow < 550) alarms.push('Delivered airflow low');
+      if (state.wetness > 45) alarms.push('High wetness');
+      if (state.sticking > 18) alarms.push('Sticking risk elevated');
+      if (state.roughness > 18) alarms.push('Roughness risk elevated');
+      if (state.edgeWear > 18) alarms.push('Edge-wear risk elevated');
+      if (state.coatGain > 0 && state.uniformity < 55) alarms.push('Coating uniformity low');
+      const alarmList = byId('alarms');
+      const fingerprint = alarms.join('|');
+      if (alarmList.dataset.active !== fingerprint) {
+        alarmList.dataset.active = fingerprint;
+        if (!alarms.length) {
+          alarmList.replaceChildren('No active model alarms.');
+          alarmList.classList.add('muted');
+        } else {
+          alarmList.classList.remove('muted');
+          alarmList.replaceChildren(...alarms.map((message) => {
+            const chip = document.createElement('span');
+            chip.className = 'alarm';
+            chip.textContent = message;
+            return chip;
+          }));
+        }
+        byId('alarmCount').textContent = `${alarms.length} active`;
+        byId('alarmCount').classList.toggle('rose', alarms.length > 0);
+        byId('alarmCount').classList.toggle('green', alarms.length === 0);
+      }
+      if (state.elapsed >= nextSample) {
+        history.push(state);
+        while (history[0].elapsed < state.elapsed - 60) history.shift();
+        nextSample = state.elapsed + .5;
+      }
+      drawTrend();
+    }
+
+    function notify(message) {
+      const toast = byId('toast');
+      toast.textContent = message;
+      toast.hidden = false;
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => { toast.hidden = true; }, 5500);
+    }
+
+    scenarioSelect.addEventListener('change', () => loadScenario(scenarioSelect.value));
+    byId('pause').addEventListener('click', () => setSpeed(speed, !paused));
+    document.querySelectorAll('[data-speed]').forEach((button) => {
+      button.addEventListener('click', () => setSpeed(Number(button.dataset.speed)));
+    });
+    byId('reset').addEventListener('click', () => loadScenario(activeScenario.id));
+    byId('spray').addEventListener('click', () => {
+      const sprayPaused = engine.toggleSpray();
+      addEvent(sprayPaused ? 'Spray stopped' : 'Spray started');
+      renderDashboard(engine.snapshot(), true);
+    });
+    byId('resetGun').addEventListener('click', () => {
+      if (engine.resetGun()) addEvent('Simulated gun reset');
+      renderDashboard(engine.snapshot(), true);
+    });
+    byId('hintButton').addEventListener('click', () => setHint(byId('hint').hidden));
+    byId('next').addEventListener('click', () => {
+      loadScenario(faults[faults.indexOf(activeScenario) + 1]?.id ?? PAN_SCENARIOS[0].id);
+    });
+    byId('openGuide').addEventListener('click', () => byId('guide').showModal());
+    byId('fullscreen').addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch {
+        notify('Press F11 for browser fullscreen if the page cannot enter fullscreen.');
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      byId('fullscreen').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+    });
+    byId('export').addEventListener('click', () => {
+      const stamp = new Date().toISOString();
+      const state = engine.snapshot();
+      const record = [
+        'TABLET PAN COATER PRACTICE SUMMARY',
+        `Export time (UTC) ${stamp}`,
+        `Operator ${byId('operator').value.trim().replace(/[\r\n]+/g, ' ') || 'Unspecified'}`,
+        `Scenario ${activeScenario.title}`,
+        `Elapsed simulated time ${clockText(state.elapsed)}`,
+        `Batch phase ${phaseLabel(state.phase)}`,
+        `Exercise status ${state.resolved ? 'completed' : 'in progress'}`,
+
+        `Completed exercises ${solved.size} / ${faults.length}`,
+        ...faults.filter(({ id }) => solved.has(id)).map(({ title }) => `  ${title}`),
+        '',
+        'Current process readings',
+        ...readings.map(([, key, label, unit, digits]) => `${label} ${displayNumber(readingValue(state, key), digits, unit)}`),
+        '',
+        'Practice event log',
+        ...events
+      ];
+      const url = URL.createObjectURL(new Blob([record.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `tablet-pan-coater-practice-${stamp.slice(0, 10)}.txt`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    function animate(now) {
+      const frameSeconds = previousFrame === undefined ? 0 : Math.min((now - previousFrame) / 1000, .12);
+      previousFrame = now;
+      if (!paused) engine.step(frameSeconds * speed);
+      const state = engine.snapshot();
+      mimic.draw(state);
+      renderDashboard(state);
+      window.requestAnimationFrame(animate);
+    }
+
+    showSolved();
+    loadScenario(PAN_SCENARIOS[0].id);
+    window.addEventListener('resize', drawTrend);
+    window.requestAnimationFrame(animate);
+  </script>
+<dialog id="dp-dialog" aria-labelledby="dp-title">
+  <div class="dp-shell">
+    <header class="dp-head">
+      <div>
+        <p id="dp-machine" class="dp-eyebrow"></p>
+        <h2 id="dp-title">Detection Practice</h2>
+      </div>
+      <button type="button" id="dp-close">Return to simulator</button>
+    </header>
+    <p id="dp-process" class="dp-process"></p>
+    <section class="dp-transport" aria-label="Practice run controls">
+      <div class="dp-timer"><span>Run time</span><time id="dp-time">00:00.0</time></div>
+      <div id="dp-state" class="dp-state" role="status">Stopped</div>
+      <button type="button" id="dp-run" class="dp-primary">Start machine</button>
+      <label class="dp-speed">Speed
+        <select id="dp-speed" aria-label="Detection simulation speed">
+          <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option>
+        </select>
+      </label>
+      <button type="button" id="dp-reset">New random run</button>
+    </section>
+    <div class="dp-dashboard">
+      <section class="dp-trends" aria-labelledby="dp-trend-title">
+        <div class="dp-section-head"><h3 id="dp-trend-title">Live readings and trends</h3><span class="dp-muted">Last 60 simulated seconds · dashed red lines show alarm limits</span></div>
+        <div id="dp-metrics" class="dp-metrics"></div>
+        <div class="dp-alarm-panel">
+          <h3>Process alarms</h3>
+          <p id="dp-alarms" role="status">No active alarms</p>
+        </div>
+      </section>
+      <section class="dp-operator" aria-labelledby="dp-operator-title">
+        <h3 id="dp-operator-title">Operator response</h3>
+        <p class="dp-muted">Each run draws a hidden fault. Watch for a change, flag the reading you noticed, and choose a response.</p>
+        <label for="dp-signal">First reading you noticed change</label>
+        <div class="dp-actions">
+          <select id="dp-signal"></select>
+          <button type="button" id="dp-flag" class="dp-primary">Flag a change</button>
+        </div>
+        <p id="dp-notice" class="dp-feedback" role="status"></p>
+        <fieldset id="dp-response" hidden>
+          <legend>Choose a simulated response</legend>
+          <p class="dp-muted">Some actions require the machine or spray to be stopped or running.</p>
+          <div id="dp-options" class="dp-options"></div>
+        </fieldset>
+        <p id="dp-feedback" class="dp-feedback" role="status"></p>
+        <div id="dp-verification" hidden>
+          <div class="dp-section-head"><label for="dp-hold">Stable readings</label><output id="dp-hold-text"></output></div>
+          <progress id="dp-hold" value="0" max="8"></progress>
+        </div>
+      </section>
+      <section id="dp-review" class="dp-review" aria-labelledby="dp-review-title" hidden>
+        <h3 id="dp-review-title"></h3>
+        <p id="dp-fault" class="dp-fault"></p>
+        <p id="dp-debrief"></p>
+        <p id="dp-summary"></p>
+        <ol id="dp-timeline" class="dp-timeline" aria-label="Detection and recovery timeline"></ol>
+        <div><button type="button" id="dp-next" class="dp-primary">Next randomized run</button></div>
+      </section>
+    </div>
+    <p class="dp-foot">Synthetic training readings and responses. Follow the approved site procedure and batch record on production equipment.</p>
+  </div>
+</dialog>
+
+<script>
+(function mountDetectionPractice(config, pauseId, createRun, createDeck) {
+  const get = id => document.getElementById('dp-' + id);
+  const modal = get('dialog');
+  const launch = get('launch');
+  const originalPause = document.getElementById(pauseId);
+  const playback = config.runLabels ?? { start: 'Start machine', stop: 'Stop machine', running: 'Running', stopped: 'Stopped' };
+  const drawScenario = createDeck(config.scenarios);
+  let scenario;
+  let pausedOriginal = false;
+  let run;
+  let history = [];
+  let lastSample = -1;
+  let lastFrame;
+  let animation = null;
+  let reviewShown = false;
+  const number = (metric, value) => value.toFixed(metric.digits);
+  const format = (metric, value) => number(metric, value) + (metric.unit === '%' ? '%' : ' ' + metric.unit);
+  const clock = elapsed => {
+    const tenths = Math.max(0, Math.round(elapsed * 10));
+    const minutes = String(Math.floor(tenths / 600)).padStart(2, '0');
+    const seconds = String(Math.floor(tenths / 10) % 60).padStart(2, '0');
+    return minutes + ':' + seconds + '.' + (tenths % 10);
+  };
+  function write(element, value) {
+    if (element.textContent !== value) element.textContent = value;
+  }
+  function node(tag, text, className) {
+    const element = document.createElement(tag);
+    if (text) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+
+  write(get('machine'), config.name);
+  write(get('process'), config.process);
+  const signal = get('signal');
+  signal.add(new Option('Choose a reading', ''));
+  const cards = config.metrics.map(metric => {
+    signal.add(new Option(metric.label, metric.id));
+    const card = node('article', '', 'dp-metric');
+    const title = node('h4', metric.label);
+    const reading = node('output');
+    reading.setAttribute('aria-label', metric.label);
+    reading.setAttribute('aria-live', 'off');
+    const curve = node('canvas');
+    curve.setAttribute('aria-hidden', 'true');
+    card.append(title, reading, curve);
+    get('metrics').append(card);
+    const endpoints = config.scenarios.map(fault => fault.changes[metric.id]?.to ?? metric.baseline);
+    const low = Math.min(metric.baseline, metric.low ?? metric.baseline, ...endpoints);
+    const high = Math.max(metric.baseline, metric.high ?? metric.baseline, ...endpoints);
+    return { metric, card, reading, curve, low, high, drawing: curve.getContext('2d') };
+  });
+  const choices = config.actions.map(action => {
+    const control = node('button', action.label);
+    control.type = 'button';
+    control.addEventListener('click', () => recordResponse(action));
+    get('options').append(control);
+    return control;
+  });
+
+  function reset() {
+    scenario = drawScenario();
+    run = createRun(config, scenario, 12 + Math.random() * 8);
+    history = [];
+    lastSample = -1;
+    lastFrame = undefined;
+    reviewShown = false;
+    signal.value = '';
+    get('speed').value = '1';
+    write(get('notice'), '');
+    write(get('feedback'), '');
+    write(get('fault'), '');
+    write(get('debrief'), '');
+    write(get('summary'), '');
+    get('timeline').replaceChildren();
+    get('review').hidden = true;
+    // Rotate the options so learners choose a response based on the readings.
+    const order = choices.map(control => ({ control, order: Math.random() })).sort((a, b) => a.order - b.order);
+    get('options').replaceChildren(...order.map(item => item.control));
+    render(run.snapshot());
+  }
+
+  function drawCard(entry, time) {
+    const { metric, curve, low, high, drawing: ctx } = entry;
+    const width = curve.clientWidth;
+    const height = curve.clientHeight;
+    if (!ctx || !width || !height) return;
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    const pixelsWide = Math.round(width * ratio);
+    const pixelsHigh = Math.round(height * ratio);
+    if (curve.width !== pixelsWide || curve.height !== pixelsHigh) {
+      curve.width = pixelsWide;
+      curve.height = pixelsHigh;
+    }
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const span = Math.max(10 ** -metric.digits * 4, high - low);
+    const minimum = low - span * .18;
+    const maximum = high + span * .18;
+    const leftTime = Math.max(0, time - 60);
+    const timeSpan = Math.max(25, time - leftTime);
+    const x = at => 3 + (at - leftTime) / timeSpan * (width - 6);
+    const y = value => 4 + (1 - (value - minimum) / (maximum - minimum)) * (height - 8);
+
+    function horizontal(level, color, dash) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(3, y(level));
+      ctx.lineTo(width - 3, y(level));
+      ctx.stroke();
+    }
+    horizontal(metric.baseline, '#405772', [2, 4]);
+    if (metric.low != null) horizontal(metric.low, '#ce7280', [4, 4]);
+    if (metric.high != null) horizontal(metric.high, '#ce7280', [4, 4]);
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#7ed9ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const [index, point] of history.entries()) {
+      if (index) ctx.lineTo(x(point.time), y(point.readings[metric.id]));
+      else ctx.moveTo(x(point.time), y(point.readings[metric.id]));
+    }
+    ctx.stroke();
+  }
+
+  function render(state) {
+    if (state.elapsed - lastSample >= .5) {
+      history.push({ time: state.elapsed, readings: state.readings });
+      while (history.length > 1 && history[0].time < state.elapsed - 60) history.shift();
+      lastSample = state.elapsed;
+    }
+    write(get('time'), clock(state.elapsed));
+    const { observation, marks } = state;
+    const corrected = marks.correctedAt != null;
+    const complete = marks.stableAt != null;
+    const completedLabel = scenario.outcome === 'hold' ? 'Material held' : 'Recovery verified';
+    write(get('state'), complete ? completedLabel : state.running ? playback.running : playback.stopped);
+    const runButton = get('run');
+    runButton.disabled = complete;
+    write(runButton, state.running ? playback.stop : playback.start);
+    write(get('alarms'), state.alarms.length ? state.alarms.join(' · ') : 'No active alarms');
+    get('alarms').classList.toggle('dp-active', state.alarms.length > 0);
+    for (const entry of cards) {
+      const { metric, reading, card } = entry;
+      const value = state.readings[metric.id];
+      write(reading, format(metric, value));
+      const alarmed = value < (metric.low ?? -Infinity) || value > (metric.high ?? Infinity);
+      card.classList.toggle('dp-limit', alarmed);
+      drawCard(entry, state.elapsed);
+    }
+    signal.disabled = Boolean(observation);
+    get('flag').disabled = !signal.value || Boolean(observation);
+    get('response').hidden = !observation || corrected;
+    get('verification').hidden = !corrected || scenario.outcome === 'hold';
+    get('hold').value = state.stableFor;
+    write(get('hold-text'), state.stableFor.toFixed(1) + ' / 8 s');
+    if (complete && !reviewShown) {
+      reviewShown = true;
+      showReview(state);
+    }
+  }
+
+  function showReview(state) {
+    const { observation, marks } = state;
+    const metric = config.metrics.find(item => item.id === observation.id);
+    const noticeDelay = (marks.noticedAt - marks.onsetAt).toFixed(1);
+    const retrySummary = state.unsuccessful ? ' Other responses tried ' + state.unsuccessful + '.' : '';
+    const alarmTiming = marks.alarmAt == null ? 'No process alarm occurred.'
+      : marks.noticedAt < marks.alarmAt ? 'You flagged the change before the first alarm.'
+      : 'The first alarm had already occurred when you flagged the change.';
+    const containment = scenario.outcome === 'hold';
+    write(get('review-title'), containment ? 'Containment verified' : 'Recovery verified');
+    write(get('fault'), scenario.name);
+    write(get('debrief'), scenario.debrief);
+    write(get('summary'), metric.label + ' moved from ' + format(metric, Number(observation.start))
+      + ' to ' + format(metric, Number(observation.value)) + '. You flagged it ' + noticeDelay
+      + ' simulated seconds after the drift began. ' + alarmTiming + retrySummary);
+    const timeline = [
+      ['Drift began', marks.onsetAt],
+      ['Change flagged', marks.noticedAt],
+      ['First alarm', marks.alarmAt],
+      ['First response', marks.responseAt],
+      [containment ? 'Material held and verified' : 'Corrective action applied', marks.correctedAt],
+      ['Recovery verified', containment ? null : marks.stableAt]
+    ].filter(([, at]) => at != null).sort((a, b) => a[1] - b[1]);
+    get('timeline').replaceChildren(...timeline.map(([label, at]) => {
+      const step = node('li');
+      step.append(node('span', label), node('time', clock(at)));
+      return step;
+    }));
+    get('review').hidden = false;
+  }
+
+  function recordResponse(action) {
+    const result = run.respond(action.id);
+    const state = run.snapshot();
+    if (result === 'interlocked') {
+      const required = action.mode === 'running' ? playback.start : playback.stop;
+      write(get('feedback'), 'Select “' + required + '” before applying that action.');
+    } else if (result === 'retry') {
+      write(get('feedback'), 'That action did not correct the fault. Compare the readings that changed and choose another response.');
+    } else if (result === 'corrected') {
+      const message = scenario.outcome === 'hold' ? 'The simulated material is held for review.'
+        : state.running ? 'Watch the readings recover and hold steady.'
+        : 'Select “' + playback.start + '” and check that the readings recover and hold steady.';
+      write(get('feedback'), message);
+    }
+    render(state);
+  }
+
+  signal.addEventListener('change', () => render(run.snapshot()));
+  get('flag').addEventListener('click', () => {
+    const result = run.flag(signal.value);
+    const state = run.snapshot();
+    if (result === 'unchanged') write(get('notice'), 'That reading still matches its starting value. Keep watching the readings and trends.');
+    if (result === 'flagged') write(get('notice'), 'Change flagged at ' + clock(state.marks.noticedAt) + '. Choose a response and verify the result.');
+    render(state);
+  });
+  get('run').addEventListener('click', () => {
+    run.toggle();
+    render(run.snapshot());
+  });
+  get('reset').addEventListener('click', reset);
+  get('next').addEventListener('click', () => { reset(); get('run').focus(); });
+  get('close').addEventListener('click', () => modal.close());
+
+  function animate(now) {
+    if (!modal.open) return;
+    if (lastFrame != null) run.step(Math.min((now - lastFrame) / 1000, .12) * Number(get('speed').value));
+    lastFrame = now;
+    render(run.snapshot());
+    animation = requestAnimationFrame(animate);
+  }
+  launch.addEventListener('click', () => {
+    if (modal.open) return;
+    modal.showModal();
+    const originalAlreadyPaused = !originalPause || originalPause.getAttribute('aria-pressed') === 'true'
+      || originalPause.classList.contains('active-amber');
+    pausedOriginal = !originalAlreadyPaused;
+    if (pausedOriginal) originalPause.click();
+    if (!run) reset();
+    lastFrame = undefined;
+    animation = requestAnimationFrame(animate);
+  });
+  modal.addEventListener('close', () => {
+    cancelAnimationFrame(animation);
+    lastFrame = undefined;
+    if (pausedOriginal) originalPause.click();
+    pausedOriginal = false;
+  });
+})({"name":"Tablet Pan Coater","process":"A tablet bed is tumbling during a practice coating pass. Observe tablet turnover, liquid and air delivery, and the modeled condition of newly coated tablets.","runLabels":{"start":"Resume spray","stop":"Stop spray","running":"Spraying","stopped":"Spray stopped"},"metrics":[{"id":"panSpeed","label":"Pan speed","unit":"rpm","digits":1,"baseline":10,"low":6,"alarm":"Low pan speed"},{"id":"sprayRate","label":"Spray rate setpoint","unit":"g/min","digits":1,"baseline":44},{"id":"actualSpray","label":"Actual spray flow","unit":"g/min","digits":1,"baseline":44,"low":35,"high":62,"alarm":"Actual spray outside the practice band"},{"id":"deliveredAirflow","label":"Delivered airflow","unit":"cfm","digits":1,"baseline":361.6},{"id":"wetness","label":"Wetness index","unit":"%","digits":1,"baseline":24.4,"high":45,"alarm":"High bed wetness"},{"id":"uniformity","label":"New coat uniformity index","unit":"%","digits":1,"baseline":89.6,"low":65,"alarm":"Low new coat uniformity"},{"id":"sticking","label":"New sticking risk","unit":"%","digits":1,"baseline":2,"high":22,"alarm":"High new sticking risk"}],"actions":[{"id":"restoreTurnover","label":"Restore simulated pan speed and check turnover","mode":"running"},{"id":"dryBed","label":"Let the bed dry and reduce simulated spray demand","mode":"stopped"},{"id":"resetGun","label":"Reset the interrupted gun in the simulator","mode":"stopped"}],"scenarios":[{"id":"slowTurnover","name":"Slow Tablet Bed Turnover","changes":{"panSpeed":{"to":4.5,"delay":2},"uniformity":{"to":54.6,"delay":7},"sticking":{"to":8.3,"delay":9}},"correctAction":"restoreTurnover","outcome":"recover","debrief":"Pan speed and the modeled uniformity of new coating fell while spray and airflow held steady. Restore modeled pan speed and watch the bed turn over and the new coat uniformity index recover."},{"id":"overapplication","name":"Overapplication and Tablet Sticking","changes":{"sprayRate":{"to":76,"delay":2},"actualSpray":{"to":76,"delay":3},"wetness":{"to":63,"delay":8},"sticking":{"to":46,"delay":10},"uniformity":{"to":72,"delay":9}},"correctAction":"dryBed","outcome":"recover","debrief":"Actual spray rose with its command while airflow stayed steady. Bed wetness and the risk of new sticking increased. Stop spray, let the practice bed dry, and reduce simulated spray demand before resuming."},{"id":"gunInterrupted","name":"One Spray Gun Interrupted","changes":{"actualSpray":{"to":29.3,"delay":4},"uniformity":{"to":60,"delay":7}},"correctAction":"resetGun","outcome":"recover","debrief":"Spray delivery fell to about two-thirds of the steady command while pan speed held. That pattern matches one interrupted channel in this three-gun model. Reset the simulated gun with spray stopped, then resume and verify flow."}]}, "pause", function createDetectionRun(config, scenario, onsetAt) {
+  const rampTime = 27;
+  const holdTime = 8;
+  const baseline = Object.fromEntries(config.metrics.map(metric => [metric.id, metric.baseline]));
+  const readings = { ...baseline };
+  const changed = {};
+  const marks = { onsetAt, alarmAt: null, noticedAt: null, responseAt: null, correctedAt: null, stableAt: null };
+  let running = false;
+  let elapsed = 0;
+  let stableFor = 0;
+  let observation = null;
+  let unsuccessful = 0;
+
+  function alarms() {
+    return config.metrics.filter(metric => readings[metric.id] < (metric.low ?? -Infinity)
+      || readings[metric.id] > (metric.high ?? Infinity));
+  }
+
+  function toggle() {
+    if (marks.stableAt != null) return false;
+    if (running && elapsed > onsetAt && marks.responseAt == null) marks.responseAt = elapsed;
+    running = !running;
+    return running;
+  }
+
+  function step(dt) {
+    if (!running || !Number.isFinite(dt) || dt <= 0) return;
+    elapsed += dt;
+    for (const [id, effect] of Object.entries(scenario.changes)) {
+      const exposure = Math.min(1, Math.max(0, (elapsed - onsetAt - (effect.delay || 0)) / rampTime));
+      const target = baseline[id] + (marks.correctedAt == null ? (effect.to - baseline[id]) * exposure : 0);
+      readings[id] += (target - readings[id]) * (1 - Math.exp(-dt / 2.7));
+      if (Math.abs(readings[id] - baseline[id]) > Math.abs((changed[id] ?? baseline[id]) - baseline[id])) {
+        changed[id] = readings[id];
+      }
+    }
+    if (marks.alarmAt == null && alarms().length) marks.alarmAt = elapsed;
+    if (marks.correctedAt == null || scenario.outcome === 'hold') return;
+
+    const healthy = !alarms().length && config.metrics.every(metric => {
+      const span = Math.abs((scenario.changes[metric.id]?.to ?? metric.baseline) - metric.baseline);
+      const tolerance = Math.max(10 ** -metric.digits, span * 0.1);
+      return Math.abs(readings[metric.id] - metric.baseline) <= tolerance;
+    });
+    stableFor = healthy ? Math.min(holdTime, stableFor + dt) : 0;
+    if (stableFor >= holdTime) {
+      marks.stableAt = elapsed;
+      running = false;
+    }
+  }
+
+  function flag(id) {
+    if (observation) return 'recorded';
+    const metric = config.metrics.find(item => item.id === id);
+    if (!metric) return 'missing';
+    const current = readings[id].toFixed(metric.digits);
+    const start = metric.baseline.toFixed(metric.digits);
+    const previous = (changed[id] ?? metric.baseline).toFixed(metric.digits);
+    if (elapsed <= onsetAt || (current === start && previous === start)) return 'unchanged';
+    observation = { id, start, value: current === start ? previous : current };
+    marks.noticedAt = elapsed;
+    return 'flagged';
+  }
+
+  function respond(id) {
+    if (!observation || marks.correctedAt != null) return 'unavailable';
+    const action = config.actions.find(item => item.id === id);
+    if (!action) return 'unavailable';
+    if (action.mode !== 'either' && running !== (action.mode === 'running')) return 'interlocked';
+    if (marks.responseAt == null) marks.responseAt = elapsed;
+    if (id !== scenario.correctAction) {
+      unsuccessful += 1;
+      return 'retry';
+    }
+    marks.correctedAt = elapsed;
+    if (scenario.outcome === 'hold') {
+      marks.stableAt = elapsed;
+      running = false;
+    }
+    return 'corrected';
+  }
+
+  function snapshot() {
+    return {
+      running, elapsed, stableFor, unsuccessful, readings: { ...readings }, marks: { ...marks },
+      alarms: [...new Set(alarms().map(metric => metric.alarm || metric.label))],
+      observation: observation && { ...observation }
+    };
+  }
+
+  return { toggle, step, flag, respond, snapshot };
+}, function createScenarioDeck(scenarios, random = Math.random) {
+  let pending = [];
+  let previous;
+  return function draw() {
+    if (!pending.length) {
+      pending = [...scenarios];
+      for (let index = pending.length - 1; index > 0; index -= 1) {
+        const swap = Math.floor(random() * (index + 1));
+        [pending[index], pending[swap]] = [pending[swap], pending[index]];
+      }
+      if (pending.length > 1 && pending.at(-1) === previous) {
+        [pending[0], pending[pending.length - 1]] = [pending.at(-1), pending[0]];
+      }
+    }
+    previous = pending.pop();
+    return previous;
+  };
+});
+</script>
+</body>
+</html>

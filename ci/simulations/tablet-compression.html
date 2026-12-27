@@ -1,0 +1,1993 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Tablet Compression | Training Simulation</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --app: #0b1120;
+      --panel: #111827;
+      --well: #0d1525;
+      --surface: #1a2436;
+      --border: #28364b;
+      --text: #f1f5f9;
+      --muted: #a5b4c8;
+      --sky: #38bdf8;
+      --amber: #fbbf24;
+      --green: #34d399;
+      --rose: #fb7185;
+      --violet: #c084fc;
+      --mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--app);
+      color: var(--text);
+      font: 14px/1.45 Inter, 'Segoe UI', system-ui, sans-serif;
+    }
+    h1, h2, h3, p, figure { margin: 0; }
+    button, input, select { font: inherit; }
+    button, select, input[type='range'] { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; }
+    a { color: var(--sky); }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .sky { color: var(--sky); }
+    .amber { color: var(--amber); }
+    .green { color: var(--green); }
+    .rose { color: var(--rose); }
+    .violet { color: var(--violet); }
+
+    .scada-header {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: #111827;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 5px 18px #0005;
+    }
+    .header-inner {
+      max-width: 1712px;
+      margin: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 24px;
+    }
+    .brand, .toolbar, .title-line { display: flex; align-items: center; gap: 8px; }
+    .brand { gap: 11px; }
+    .toolbar, .title-line { flex-wrap: wrap; }
+    .toolbar { flex: 1; }
+    .brand-icon {
+      display: grid;
+      flex: 0 0 40px;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid #276180;
+      background: #11334a;
+      color: var(--sky);
+    }
+    h1 { font-size: 1.1rem; line-height: 1.15; letter-spacing: -.02em; }
+    .eyebrow, .metric-label { font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; }
+    .unit, .badge {
+      border: 1px solid #275747;
+      background: #142f2a;
+      color: #7be3b7;
+      font: 700 .68rem/1.3 var(--mono);
+      padding: 3px 6px;
+      border-radius: 5px;
+    }
+    .brand p { margin-top: 4px; font-size: .75rem; }
+    .pill {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: .72rem;
+    }
+    .pill label { color: var(--muted); font-weight: 700; }
+    .pill select, .pill input {
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--well);
+      color: var(--text);
+      min-height: 24px;
+      padding: 2px 5px;
+    }
+    .pill select { color: #9ee2ff; max-width: min(245px, 64vw); }
+    .pill input { width: 112px; }
+    .button, .step {
+      padding: 5px 9px;
+      min-height: 30px;
+      border: 1px solid #34465f;
+      border-radius: 6px;
+      background: #1d293c;
+      color: var(--text);
+      font-size: .75rem;
+      font-weight: 650;
+    }
+    .button:hover, .step:hover { filter: brightness(1.24); }
+    .button:disabled { cursor: default; opacity: .45; filter: none; }
+    .button.sky { border-color: #2b6880; background: #123044; color: #7ad5fd; }
+    .button.amber { border-color: #76591e; background: #352b17; color: #ffd16b; }
+    .button.green { border-color: #1e6855; background: #11392e; color: #81ebc5; }
+    .button.rose { border-color: #633443; background: #361f2a; color: #ff9aab; }
+    .speed-group { display: inline-flex; gap: 2px; }
+    .speed-group .button { padding-inline: 7px; }
+    .speed-group .button[aria-pressed='true'] { background: #1170a5; border-color: #54c7f9; color: white; }
+    .workspace {
+      max-width: 1712px;
+      margin: auto;
+      padding: 15px 16px 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr) minmax(0, 1.03fr);
+      align-items: start;
+      gap: 14px;
+    }
+    .stack { display: grid; gap: 12px; min-width: 0; }
+    .panel {
+      min-width: 0;
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel);
+      box-shadow: inset 0 1px #ffffff08, 0 3px 10px #0003;
+    }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .panel-title { font-size: .83rem; line-height: 1.25; font-weight: 750; text-transform: uppercase; letter-spacing: .025em; }
+    .subtitle { color: var(--muted); font-size: .73rem; margin-top: 3px; }
+    .clock { text-align: right; white-space: nowrap; }
+    .phase-line { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+    .clock time { font-weight: 700; font-size: .91rem; }
+    .stage {
+      position: relative;
+      overflow: hidden;
+      height: clamp(318px, 33vw, 445px);
+      border-radius: 8px;
+      border: 1px solid #243047;
+      background: #070d1a;
+    }
+    #mimic { display: block; width: 100%; height: 100%; }
+    .mimic-legend { display: flex; flex-wrap: wrap; gap: 5px 13px; margin: 8px 0 10px; font-size: .71rem; }
+    .telemetry { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    #telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .metric {
+      min-width: 0;
+      padding: 7px 8px;
+      border: 1px solid #2b3a50;
+      border-radius: 7px;
+      background: var(--surface);
+    }
+    .metric-label { color: var(--muted); line-height: 1.22; }
+    .metric output { display: block; font-weight: 750; font-size: .9rem; margin-top: 3px; white-space: nowrap; }
+    .controls-panel { display: grid; gap: 10px; }
+    .controls-panel .panel-head { margin-bottom: 0; }
+    .control-group { display: grid; gap: 10px; padding: 10px; border: 1px solid #26354b; border-radius: 8px; background: var(--well); }
+    .control-group-fields { display: grid; gap: 9px; }
+    .control-group h3 { font-size: .72rem; letter-spacing: .035em; text-transform: uppercase; }
+    .range-top { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+    .range-top label { color: #d7e1ef; font-size: .75rem; font-weight: 550; }
+    .range-values { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .range-values output { min-width: 55px; text-align: center; font-weight: 700; font-size: .73rem; }
+    .step { padding: 1px 5px; width: 23px; min-height: 23px; }
+    input[type='range'] { display: block; width: 100%; margin: 3px 0 0; accent-color: #41b6f2; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .action-status { color: var(--muted); font-size: .72rem; }
+    .scenario-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 7px; margin-bottom: 7px; }
+    .scenario-head button { flex-shrink: 0; }
+    #scenarioTitle { font-size: 1.05rem; margin-top: 5px; line-height: 1.2; }
+    #scenarioBrief { margin: 8px 0; color: #cbd5e1; font-size: .83rem; }
+    .hint, .success { margin: 8px 0; border: 1px solid #614d23; border-radius: 6px; background: #322714; padding: 8px; font-size: .79rem; }
+    .success { border-color: #25634c; background: #102e26; color: #d1fae5; }
+    .success p { margin: 5px 0 7px; }
+    .goal-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; align-items: baseline; }
+    .goals { list-style: none; margin: 6px 0 8px; padding: 0; display: grid; gap: 5px; }
+    .goal { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; padding: 6px 7px; border-radius: 6px; background: var(--well); border: 1px solid var(--border); font-size: .76rem; }
+    .goal strong { white-space: nowrap; font-size: .73rem; color: var(--amber); }
+    .goal-mark { color: var(--amber); }
+    .goal.met { border-color: #285542; }
+    .goal.met .goal-mark, .goal.met strong { color: var(--green); }
+    progress { display: block; width: 100%; height: 10px; accent-color: var(--green); }
+    .alarm-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .alarm { font-size: .68rem; padding: 3px 5px; background: #3b202b; color: #fda4af; border: 1px solid #693441; border-radius: 4px; }
+    .trend-legend { display: flex; flex-wrap: wrap; gap: 4px 9px; margin-top: 6px; font-size: .69rem; }
+    #trend { width: 100%; height: 122px; display: block; background: #080e1c; border: 1px solid #243047; border-radius: 7px; }
+    .event-log { min-height: 64px; max-height: 130px; overflow: auto; margin: 0; padding: 6px 8px; list-style: none; border-radius: 6px; background: #080e1c; font-size: .72rem; color: #b7cce3; }
+    .event-log li + li { margin-top: 4px; }
+    .bottom-note { max-width: 1712px; margin: 0 auto; padding: 0 16px 16px; font-size: .73rem; color: var(--muted); }
+    #toast { position: fixed; right: 12px; bottom: 12px; max-width: min(420px, calc(100vw - 24px)); z-index: 5; padding: 8px 12px; border-radius: 6px; border: 1px solid #306383; background: #122c40; color: #def3ff; font-size: .8rem; }
+    dialog { width: min(560px, calc(100vw - 24px)); max-height: 88dvh; overflow: auto; color: var(--text); background: var(--panel); border: 1px solid #3b506a; border-radius: 10px; padding: 18px; }
+    dialog::backdrop { background: #040911bd; }
+    dialog p, dialog ol { margin: 9px 0; }
+    dialog ol { padding-left: 22px; }
+    dialog li + li { margin-top: 4px; }
+    .dialog-actions { text-align: right; }
+
+    @media (max-width: 1160px) {
+      .toolbar { flex-basis: 100%; }
+      .workspace { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .workspace > section:first-child { grid-row: span 2; }
+      .diagnosis { display: contents; }
+      .scenario-panel { grid-column: 2; grid-row: 1; }
+      .controls-panel { grid-column: 2; grid-row: 2; }
+      .stage { height: clamp(340px, 42vw, 454px); }
+    }
+    @media (max-width: 720px) {
+      .scada-header { position: relative; }
+      .header-inner, .workspace { padding: 10px; }
+      .workspace { display: flex; flex-direction: column; gap: 10px; }
+      .workspace > *, .diagnosis > * { width: 100%; }
+      .scenario-panel { order: -1; }
+      .stage { height: clamp(325px, 88vw, 425px); }
+    }
+    @media (max-width: 360px) {
+      .telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .panel { padding: 9px; }
+    }
+    .brand-icon { font: 750 1.38rem/1 var(--mono); }
+    .phase-fault { color: #ffc0c9; background: #37202a; border-color: #7c4051; }
+    .control-group-fields [hidden] { display: none; }
+    .guide-heading { margin-top: 15px; }
+    .equipment-list { padding-left: 20px; margin: 7px 0; }
+    .equipment-list li + li { margin-top: 10px; }
+    .equipment-list p { margin: 1px 0 3px; }
+    .dialog-actions { margin-top: 14px; }
+    .metric output { white-space: normal; overflow-wrap: anywhere; }
+    @media (max-width: 840px) { #profile { max-width: 60vw; } }
+  </style>
+<style>
+  #dp-dialog {
+    --dp-bg: #111b2b;
+    --dp-well: #0b1422;
+    --dp-border: #32475e;
+    --dp-text: #edf5fd;
+    --dp-muted: #b0c2d6;
+    --dp-sky: #7ed9ff;
+    --dp-mint: #a1efcf;
+    --dp-warn: #ffbcbf;
+    color-scheme: dark;
+    width: min(1100px, calc(100vw - 24px));
+    max-width: none;
+    max-height: 92vh;
+    padding: 0;
+    margin: auto;
+    overflow: auto;
+    border: 1px solid #52718d;
+    border-radius: 12px;
+    background: var(--dp-bg);
+    color: var(--dp-text);
+    box-shadow: 0 12px 60px #0009;
+    font: 14px/1.45 'Segoe UI', system-ui, sans-serif;
+  }
+  #dp-dialog::backdrop { background: #020613d9; }
+  #dp-dialog *, #dp-dialog *::before, #dp-dialog *::after { box-sizing: border-box; }
+  #dp-dialog [hidden] { display: none !important; }
+  #dp-dialog h2, #dp-dialog h3, #dp-dialog p, #dp-dialog ol, #dp-dialog fieldset { margin: 0; }
+  #dp-dialog h2 { font-size: 1.55rem; line-height: 1.2; }
+  #dp-dialog h3 { font-size: .92rem; }
+  #dp-dialog button, #dp-dialog select {
+    min-height: 36px;
+    border: 1px solid var(--dp-border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    background: #172a40;
+    color: var(--dp-text);
+    font: inherit;
+  }
+  #dp-dialog button:hover:not(:disabled) { background: #26445e; }
+  #dp-dialog button:disabled, #dp-dialog select:disabled { opacity: .55; cursor: default; }
+  #dp-dialog button:focus-visible, #dp-dialog select:focus-visible { outline: 2px solid var(--dp-sky); outline-offset: 2px; }
+  #dp-dialog .dp-primary { border-color: #497c98; background: #164660; color: #f4fbff; }
+  #dp-dialog .dp-shell { padding: clamp(12px, 2.7vw, 24px); display: grid; gap: 14px; }
+  #dp-dialog .dp-head, #dp-dialog .dp-section-head, #dp-dialog .dp-transport, #dp-dialog .dp-actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
+  }
+  #dp-dialog .dp-head, #dp-dialog .dp-section-head { justify-content: space-between; }
+  #dp-dialog .dp-eyebrow { font-size: .72rem; color: var(--dp-sky); font-weight: 700; margin-bottom: 3px; }
+  #dp-dialog .dp-process, #dp-dialog .dp-muted, #dp-dialog .dp-foot { color: var(--dp-muted); }
+  #dp-dialog .dp-muted, #dp-dialog .dp-foot { font-size: .78rem; }
+  #dp-dialog .dp-transport {
+    border-block: 1px solid var(--dp-border); padding: 10px 0;
+  }
+  #dp-dialog .dp-timer { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  #dp-dialog .dp-timer span { color: var(--dp-muted); font-size: .78rem; }
+  #dp-dialog time, #dp-dialog output { font: 700 .9rem Consolas, 'Cascadia Mono', monospace; }
+  #dp-dialog .dp-state { padding: 3px 8px; border-radius: 4px; background: #23354a; font-size: .76rem; }
+  #dp-dialog .dp-speed { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; }
+  #dp-dialog .dp-dashboard { display: grid; grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  #dp-dialog .dp-trends, #dp-dialog .dp-operator, #dp-dialog .dp-review {
+    padding: 12px; border: 1px solid var(--dp-border); border-radius: 8px; background: var(--dp-well);
+  }
+  #dp-dialog .dp-trends, #dp-dialog .dp-operator, #dp-dialog .dp-review { display: grid; gap: 10px; min-width: 0; }
+  #dp-dialog .dp-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #dp-dialog .dp-metric { min-width: 0; padding: 8px; border: 1px solid #293f56; border-radius: 7px; background: #132235; }
+  #dp-dialog .dp-metric h4 { margin: 0; font-size: .76rem; color: var(--dp-muted); font-weight: 650; }
+  #dp-dialog .dp-metric output { display: block; margin-top: 3px; color: var(--dp-sky); overflow-wrap: anywhere; }
+  #dp-dialog .dp-metric.dp-limit output { color: var(--dp-warn); }
+  #dp-dialog canvas { display: block; width: 100%; height: 52px; margin-top: 5px; }
+  #dp-dialog .dp-alarm-panel { display: grid; gap: 5px; padding-top: 8px; border-top: 1px solid var(--dp-border); }
+  #dp-dialog #dp-alarms { color: var(--dp-muted); font-size: .82rem; }
+  #dp-dialog #dp-alarms.dp-active { color: var(--dp-warn); font-weight: 700; }
+  #dp-dialog .dp-actions select { flex: 1 1 150px; min-width: 0; max-width: 100%; }
+  #dp-dialog .dp-feedback:empty { display: none; }
+  #dp-dialog .dp-feedback { padding: 8px; border-radius: 5px; background: #20334a; color: #e3f0fd; font-size: .83rem; }
+  #dp-dialog fieldset { min-width: 0; border: 1px solid var(--dp-border); border-radius: 6px; padding: 8px; }
+  #dp-dialog legend { padding: 0 4px; font-weight: 650; }
+  #dp-dialog .dp-options { display: grid; gap: 6px; margin-top: 7px; }
+  #dp-dialog .dp-options button { text-align: left; }
+  #dp-dialog progress { display: block; width: 100%; height: 12px; margin-top: 6px; accent-color: var(--dp-mint); }
+  #dp-dialog .dp-review { grid-column: 1 / -1; background: #142d29; border-color: #3b685f; }
+  #dp-dialog .dp-review h3 { color: var(--dp-mint); }
+  #dp-dialog .dp-fault { font-size: 1.03rem; font-weight: 700; }
+  #dp-dialog .dp-timeline { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 7px; }
+  #dp-dialog .dp-timeline li { display: grid; gap: 5px; padding: 7px; border-top: 1px solid #42726a; font-size: .8rem; }
+  #dp-dialog .dp-timeline time { color: var(--dp-mint); }
+  @media (max-width: 880px) { #dp-dialog .dp-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 730px) { #dp-dialog .dp-dashboard { grid-template-columns: 1fr; } }
+  @media (max-width: 370px) { #dp-dialog .dp-metrics { grid-template-columns: 1fr; } }
+</style>
+
+</head>
+<body>
+<nav aria-label="Portfolio" style="padding:10px 16px;background:#09262e;color:#e4f2ee;font:14px/1.5 system-ui"><a href="/Portfolio/ci/projects/equipment-learning-simulators/" style="color:#9ce6d7">← All training simulations</a><span style="margin-left:18px">Portfolio demo · Illustrative values · For conceptual practice</span></nav>
+
+<header class="scada-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">▤</div>
+      <div>
+        <h1>Tablet Compression Simulation</h1>
+        <p class="muted">Die filling, compression, and tablet ejection</p>
+      </div>
+    </div>
+    <div class="toolbar" aria-label="Practice session">
+      <div class="pill"><label for="profile">Equipment</label><select id="profile"></select></div>
+      <div class="pill"><label for="scenario">Scenario</label><select id="scenario"></select></div>
+      <div class="pill"><label for="operator">Operator</label><input id="operator" maxlength="64" autocomplete="off" placeholder="Optional ID"></div>
+      <div class="speed-group" role="group" aria-label="Simulation speed">
+        <button class="button" id="pause" aria-pressed="false">Pause</button>
+        <button class="button" data-speed="1" aria-pressed="true">1×</button>
+        <button class="button" data-speed="2" aria-pressed="false">2×</button>
+        <button class="button" data-speed="4" aria-pressed="false">4×</button>
+      </div>
+      <button class="button" id="reset">Reset</button>
+      <div class="pill">Solved <span id="solved" class="mono green"></span></div>
+      <button type="button" class="button sky" id="dp-launch" aria-haspopup="dialog" aria-controls="dp-dialog">Detection Practice</button>
+      <button class="button sky" id="openGuide">Process Guide</button>
+      <button class="button" id="fullscreen">Fullscreen</button>
+      <button class="button green" id="export">Export Record</button>
+    </div>
+  </div>
+</header>
+<main class="workspace" aria-label="Simulation dashboard">
+  <section class="stack" aria-label="Equipment and readings">
+    <section class="panel">
+      <div class="panel-head">
+        <div><h2 class="panel-title">Rotary Press Cutaway</h2><p id="profileDetail" class="subtitle"></p></div>
+        <div class="clock"><p class="eyebrow muted">Run time</p><time id="clock" class="mono">00:00</time></div>
+      </div>
+      <div class="phase-line"><span class="eyebrow muted">Machine state</span><span id="phase" class="badge"></span></div>
+      <figure class="stage"><canvas id="mimic" aria-label="Animated cutaway of a rotary tablet press. Powder enters a rotating die, paired punches compact it, and the tablet is ejected to discharge.">Animated cutaway of a rotary tablet press. Powder enters a rotating die, paired punches compact it, and the tablet is ejected to discharge.</canvas></figure>
+      <div class="mimic-legend" id="mimicLegend" aria-label="Cutaway legend"></div>
+      <div class="telemetry" id="telemetry" aria-label="Modeled process readings"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><h2 class="panel-title">Tablet Quality</h2><p class="subtitle">Modeled measurements for this practice run</p></div></div>
+      <div class="telemetry" id="quality"></div>
+    </section>
+  </section>
+  <section class="panel controls-panel" aria-labelledby="controlsTitle">
+    <div class="panel-head"><div><h2 class="panel-title" id="controlsTitle">Operator Control Panel</h2><p class="subtitle">Adjust the simulated equipment and monitor the response.</p></div></div>
+    <div id="controlGroups" class="stack"></div>
+    <div class="control-group">
+      <h3 class="green">Machine control</h3>
+      <div class="actions">
+        <button class="button green" id="run">Start simulation</button>
+        <button class="button amber" id="corrective" hidden disabled></button>
+      </div>
+      <p class="action-status" id="runStatus" role="status"></p>
+    </div>
+  </section>
+  <aside class="stack diagnosis" aria-label="Scenario, alarms, and trends">
+    <section class="panel scenario-panel">
+      <div class="scenario-head">
+        <div><span id="scenarioTag" class="badge"></span><h2 id="scenarioTitle"></h2></div>
+        <button class="button amber" id="hintButton" aria-expanded="false" aria-controls="hint">Diagnostic Hint</button>
+      </div>
+      <p id="scenarioBrief"></p>
+      <p id="hint" class="hint" hidden></p>
+      <div id="goalPanel" hidden>
+        <div class="goal-head"><h3 class="eyebrow muted">Exercise goals</h3><span id="holdText" class="mono sky"></span></div>
+        <ul id="goals" class="goals"></ul>
+        <progress id="hold" value="0" max="8" aria-label="Exercise goal hold"></progress>
+      </div>
+      <div id="success" class="success" role="status" hidden>
+        <strong>Exercise completed</strong>
+        <p id="debrief"></p>
+        <button class="button green" id="next">Next scenario</button>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">SCADA Alarm Annunciator</h2><span id="alarmCount" class="mono green"></span></div>
+      <div id="alarms" class="alarm-list" aria-label="Simulated alarms"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><h2 class="panel-title">Live Process Trend</h2><p class="subtitle">Last 60 simulated seconds of running time</p></div></div>
+      <canvas id="trend" aria-label="Trend of modeled process quality readings"></canvas>
+      <div id="trendLegend" class="trend-legend"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2 class="panel-title">Practice Event Log</h2></div>
+      <ol id="log" class="event-log mono"></ol>
+    </section>
+  </aside>
+</main>
+<p class="bottom-note">Practice uses synthetic settings and readings. Follow the approved site procedure and batch record on production equipment.</p>
+<p id="toast" role="status" hidden></p>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <h2 id="guideTitle">How rotary tablet compression works</h2>
+  <div id="guideContent"></div>
+  <form method="dialog" class="dialog-actions"><button class="button" autofocus>Close</button></form>
+</dialog>
+<script>
+// Illustrative rotary press model. Settings and results are synthetic training values.
+const SIM_INPUTS = [
+  { key: "turretSpeed", label: "Turret speed", min: 10, max: 60, step: 1, unit: "rpm" },
+  { key: "feederSpeed", label: "Feeder speed", min: 10, max: 70, step: 1, unit: "rpm" },
+  { key: "fillDepth", label: "Fill depth", min: 4, max: 12, step: 0.1, unit: "mm" },
+  { key: "preForce", label: "Precompression setting", min: 0.5, max: 8, step: 0.1, unit: "kN" },
+  { key: "mainForce", label: "Main compression setting", min: 4, max: 30, step: 0.5, unit: "kN" }
+];
+
+const PRESS_DEFAULT_INPUTS = {
+  turretSpeed: 32,
+  feederSpeed: 35,
+  fillDepth: 7.6,
+  preForce: 3,
+  mainForce: 16
+};
+
+const pressValue = (value, digits, unit) => `${value.toFixed(digits)}${unit === "%" ? "" : " "}${unit}`;
+const pressMassTarget = {
+  label: "Mean tablet mass 335–365 mg",
+  test: (state) => state.tabletMass >= 335 && state.tabletMass <= 365,
+  display: (state) => pressValue(state.tabletMass, 0, "mg")
+};
+const pressHardnessTarget = {
+  label: "Tablet breaking force 78–110 N",
+  test: (state) => state.hardness >= 78 && state.hardness <= 110,
+  display: (state) => pressValue(state.hardness, 0, "N")
+};
+const pressRejectTarget = (max) => ({
+  label: `Modeled reject fraction ≤ ${max}%`,
+  test: (state) => state.rejects <= max,
+  display: (state) => pressValue(state.rejects, 1, "%")
+});
+const pressRateTarget = {
+  label: "Press making accepted tablets",
+  test: (state) => state.running && state.throughput > 0,
+  display: (state) => pressValue(state.throughput, 0, "tablets/min")
+};
+
+const SIM_SCENARIOS = [
+  {
+    id: "sandbox",
+    title: "Free-Run Tablet Compression",
+    symptom: "The simulated rotary press is stopped. Trace powder through the feed frame and die, then follow the punches through precompression, main compression, and ejection.",
+    hint: "Choose Start press and watch the readings settle. Change fill depth to compare tablet mass, then change main compression to compare tablet breaking force. Change one setting at a time.",
+    debrief: "The fill station sets the powder charge in the die. The punches compress it, then the lower punch raises the tablet for take-off and discharge.",
+    goals: []
+  },
+  {
+    id: "underfill",
+    title: "Low Tablet Mass",
+    symptom: "The tablets are consistently too light in this exercise. The feeder keeps up with the turret, but the simulated die fill depth is shallow.",
+    hint: "Try 7.6 mm fill depth with the turret at 32 rpm and the feeder at 35 rpm. Watch mean mass recover while the spread stays low.",
+    debrief: "The simulated fill depth changed how much powder was metered into each die. A consistent mean shift with low spread points to a different fault than irregular die fill.",
+    startingInputs: { fillDepth: 5.9 },
+    goals: [
+      pressMassTarget,
+      {
+        label: "Mass RSD ≤ 2.2%",
+        test: (state) => state.massRsd <= 2.2,
+        display: (state) => pressValue(state.massRsd, 1, "%")
+      },
+      pressRejectTarget(6),
+      pressRateTarget
+    ]
+  },
+  {
+    id: "overfill",
+    title: "High Tablet Mass and Compression Load",
+    symptom: "The tablets are consistently heavy. The deeper fill has increased the modeled compression load and pushed the mean mass above target.",
+    hint: "Try 7.6 mm fill depth and 18 kN main compression. Compare the measured force with the main compression setting as the tablets return to target mass.",
+    debrief: "Reducing the simulated die charge corrected mean mass and lowered the measured force. The model treats die fill and compression settings as separate inputs.",
+    startingInputs: { fillDepth: 9.4, mainForce: 22 },
+    goals: [
+      pressMassTarget,
+      {
+        label: "Measured main force ≤ 22 kN",
+        test: (state) => state.actualForce <= 22,
+        display: (state) => pressValue(state.actualForce, 1, "kN")
+      },
+      pressHardnessTarget,
+      pressRateTarget
+    ]
+  },
+  {
+    id: "soft",
+    title: "Low Tablet Breaking Force",
+    symptom: "Tablet mass and fill consistency are on target. The tablets have low simulated breaking force at the current main compression setting.",
+    hint: "Try 16 kN main compression. Leave fill depth at 7.6 mm and watch tablet breaking force rise while mean mass remains near 350 mg.",
+    debrief: "The modeled tablet breaking force responded to main compression while the charge mass stayed steady. The mass and strength readings help distinguish fill from compression.",
+    startingInputs: { mainForce: 8.5 },
+    goals: [
+      pressMassTarget,
+      pressHardnessTarget,
+      pressRejectTarget(6),
+      pressRateTarget
+    ]
+  },
+  {
+    id: "capping",
+    title: "Tablet Capping",
+    symptom: "The exercise predicts an increased risk of the tablet crown separating. The simulated turret is fast and the precompression setting is low.",
+    hint: "Try 34 rpm turret speed and 3.0 kN precompression. Keep main compression at 17.5 kN and watch new capping risk as the press runs.",
+    debrief: "The modeled compression profile and turret speed changed how the powder bed was consolidated. The capping indicator describes newly formed tablets.",
+    startingInputs: { turretSpeed: 50, feederSpeed: 48, preForce: 0.7, mainForce: 17.5 },
+    goals: [
+      {
+        label: "New capping risk ≤ 5%",
+        test: (state) => state.capping <= 5,
+        display: (state) => pressValue(state.capping, 1, "%")
+      },
+      {
+        label: "Precompression 2.5–4.5 kN",
+        test: (state) => state.inputs.preForce >= 2.5 && state.inputs.preForce <= 4.5,
+        display: (state) => pressValue(state.inputs.preForce, 1, "kN")
+      },
+      pressHardnessTarget,
+      pressRateTarget
+    ]
+  },
+  {
+    id: "sticking",
+    title: "Punch Face Residue and Picking",
+    symptom: "A simulated deposit on the punch face is causing picking. New tablets show a high modeled sticking risk even though mean mass is close to target.",
+    hint: "Choose Stop press, then Clear simulated punch residue. Choose Start press to confirm new sticking risk and rejects settle while tablets are being produced.",
+    debrief: "The simulated residue was a tooling fault. The model scores recovery only after the press runs again and produces new tablets with lower defect risk.",
+    faultActive: true,
+    goals: [
+      {
+        label: "Simulated punch residue cleared",
+        test: (state) => !state.faultActive,
+        display: (state) => state.faultActive ? "Residue present" : "Cleared"
+      },
+      {
+        label: "New sticking risk ≤ 5%",
+        test: (state) => state.sticking <= 5,
+        display: (state) => pressValue(state.sticking, 1, "%")
+      },
+      pressRejectTarget(6),
+      pressRateTarget
+    ]
+  },
+  {
+    id: "variation",
+    title: "Die Fill Variation",
+    symptom: "Mean mass is close to target, but tablet mass varies more from die to die. The simulated feeder is slow relative to turret demand.",
+    hint: "Try 36 rpm turret speed, 40 rpm feeder speed, and 7.6 mm fill depth. Confirm that the mean tablet mass and its RSD recover together.",
+    debrief: "Matching the simulated feed supply to turret demand improved charge consistency. The mean alone could conceal unstable filling.",
+    startingInputs: { turretSpeed: 48, feederSpeed: 28, fillDepth: 8.5 },
+    goals: [
+      pressMassTarget,
+      {
+        label: "Mass RSD ≤ 2.0%",
+        test: (state) => state.massRsd <= 2,
+        display: (state) => pressValue(state.massRsd, 1, "%")
+      },
+      pressRejectTarget(6),
+      pressRateTarget
+    ]
+  }
+];
+
+function createSimEngine() {
+  const defaultStationCount = 24;
+  const holdSeconds = 8;
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const drift = (value, target, dt, timeConstant) =>
+    value + (target - value) * (1 - Math.exp(-dt / timeConstant));
+
+  let scenario;
+  let state;
+  let hasSample;
+  let selectedStationCount = defaultStationCount;
+  let selectedLaneCount = 1;
+
+  function metricsTarget() {
+    const { turretSpeed, feederSpeed, fillDepth, preForce, mainForce } = state.inputs;
+
+    // Metered charge follows depth and the powder supply available to each passing die.
+    const feederDemand = turretSpeed * 0.78 + 5.5;
+    const feedRatio = feederSpeed / feederDemand;
+    const fillFraction = clamp(0.8 + Math.min(1, feedRatio) * 0.2 - Math.max(0, 0.81 - feedRatio) * 0.35, 0.5, 1);
+    const tabletMass = fillDepth * 46 * fillFraction;
+    const massRsd = clamp(0.8 + Math.max(0, 0.96 - feedRatio) * 13 + Math.max(0, turretSpeed - 42) * 0.06, 0, 14);
+
+    const actualForce = clamp(mainForce + (tabletMass - 350) * 0.032 + preForce * 0.06, 0.5, 35);
+    const reducedDwell = Math.max(0, turretSpeed - 34);
+    const hardness = clamp(17 + actualForce * 4.3 + preForce * 1.5 + (tabletMass - 350) * 0.018 - reducedDwell, 5, 185);
+    const thickness = clamp(2.8 + (tabletMass - 350) * 0.007 + (18 - actualForce) * 0.02, 1.4, 5.6);
+
+    // These risk readings describe new tablets. They do not change previously ejected tablets.
+    const lowPrecompression = Math.max(0, 2.7 - preForce) * 4.5;
+    const highTurretSpeed = Math.max(0, turretSpeed - 37) * 0.36;
+    const capping = clamp(0.8 + lowPrecompression + highTurretSpeed + Math.max(0, actualForce - 25) * 0.9, 0, 65);
+    const sticking = clamp(1.2 + (state.faultActive ? 25 : 0) + Math.max(0, actualForce - 23) * 0.6, 0, 65);
+
+    const massRejects = Math.max(0, Math.abs(tabletMass - 350) - 10) * 0.27;
+    const strengthRejects = Math.max(0, 75 - hardness) * 0.22 + Math.max(0, hardness - 120) * 0.15;
+    const variationRejects = Math.max(0, massRsd - 2) * 3.5;
+    const rejects = clamp(
+      0.9 + massRejects + strengthRejects + variationRejects + capping * 0.68 + sticking * 0.73 +
+        Math.max(0, actualForce - 23) * 2,
+      0,
+      95
+    );
+    const throughput = turretSpeed * state.stationCount * (1 - rejects / 100);
+    return { tabletMass, massRsd, actualForce, hardness, thickness, capping, sticking, rejects, throughput };
+  }
+
+  function load(id) {
+    scenario = SIM_SCENARIOS.find((entry) => entry.id === id) ?? SIM_SCENARIOS[0];
+    const running = scenario.id !== "sandbox";
+    state = {
+      scenarioId: scenario.id,
+      elapsed: 0,
+      inputs: { ...PRESS_DEFAULT_INPUTS, ...scenario.startingInputs },
+      running,
+      phase: running ? "Compressing" : "Stopped",
+      faultActive: scenario.faultActive ?? false,
+      hold: 0,
+      resolved: false,
+      tabletMass: 0,
+      massRsd: 0,
+      actualForce: 0,
+      hardness: 0,
+      thickness: 0,
+      capping: 0,
+      sticking: 0,
+      rejects: 0,
+      throughput: 0,
+      combinedThroughput: 0,
+      stationCount: selectedStationCount,
+      laneCount: selectedLaneCount
+    };
+    hasSample = running;
+    if (running) {
+      Object.assign(state, metricsTarget());
+      state.combinedThroughput = state.throughput * state.laneCount;
+    }
+    return snapshot();
+  }
+
+  function set(key, value) {
+    const control = SIM_INPUTS.find((entry) => entry.key === key);
+    if (!control) return false;
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) return false;
+    const bounded = clamp(numeric, control.min, control.max);
+    const stepped = control.min + Math.round((bounded - control.min) / control.step) * control.step;
+    state.inputs[key] = Number(stepped.toFixed(1));
+    return true;
+  }
+
+  function setProfile(stationCount, laneCount = 1) {
+    if (!Number.isInteger(stationCount) || stationCount < 1 || stationCount > 200) return false;
+    if (laneCount !== 1 && laneCount !== 2) return false;
+    state.throughput *= stationCount / state.stationCount;
+    selectedStationCount = stationCount;
+    selectedLaneCount = laneCount;
+    state.stationCount = stationCount;
+    state.laneCount = laneCount;
+    state.combinedThroughput = state.throughput * laneCount;
+    return true;
+  }
+
+  function toggleRun() {
+    state.running = !state.running;
+    state.phase = state.running ? "Compressing" : "Stopped";
+    if (!state.running) {
+      state.actualForce = 0;
+      state.throughput = 0;
+      state.combinedThroughput = 0;
+      if (!state.resolved) state.hold = 0;
+    }
+    return state.running;
+  }
+
+  function applyAction() {
+    if (state.running || !state.faultActive || state.scenarioId !== "sticking") return false;
+    state.faultActive = false;
+    return true;
+  }
+
+  function advance(dt) {
+    state.elapsed += dt;
+    if (!state.running) return;
+
+    const targets = metricsTarget();
+    if (!hasSample) {
+      Object.assign(state, targets);
+      hasSample = true;
+    } else {
+      state.tabletMass = drift(state.tabletMass, targets.tabletMass, dt, 2.3);
+      state.massRsd = drift(state.massRsd, targets.massRsd, dt, 3.8);
+      state.actualForce = drift(state.actualForce, targets.actualForce, dt, 1.4);
+      state.hardness = drift(state.hardness, targets.hardness, dt, 3.6);
+      state.thickness = drift(state.thickness, targets.thickness, dt, 2.7);
+      state.capping = drift(state.capping, targets.capping, dt, 4);
+      state.sticking = drift(state.sticking, targets.sticking, dt, 3.5);
+      state.rejects = drift(state.rejects, targets.rejects, dt, 3.7);
+      state.throughput = drift(state.throughput, targets.throughput, dt, 2.8);
+    }
+
+    state.combinedThroughput = state.throughput * state.laneCount;
+
+    if (scenario.goals.length === 0 || state.resolved) return;
+    const allMet = scenario.goals.every(({ test }) => test(state));
+    state.hold = allMet ? Math.min(holdSeconds, state.hold + dt) : 0;
+    if (state.hold + 1e-9 >= holdSeconds) {
+      state.hold = holdSeconds;
+      state.resolved = true;
+    }
+  }
+
+  function step(dt) {
+    if (!Number.isFinite(dt) || dt <= 0) return;
+    const steps = Math.ceil(dt / 0.2);
+    const stepDuration = dt / steps;
+    for (let index = 0; index < steps; index += 1) advance(stepDuration);
+  }
+
+  function snapshot() {
+    return { ...state, inputs: { ...state.inputs } };
+  }
+
+  load("sandbox");
+  return { load, set, setProfile, step, toggleRun, applyAction, snapshot };
+}
+
+const SIM_VIEW = {
+  key: 'rotary-tablet-press',
+  title: 'Rotary Tablet Press Simulator',
+  profiles: [
+    { id: 'profileA-b', label: 'Compression Profile A · B', stations: 61, detail: 'Compression Profile A with B tooling · 61 stations · single-lane cutaway' },
+    { id: 'profileA-d', label: 'Compression Profile A · D', stations: 49, detail: 'Compression Profile A with D tooling · 49 stations · single-lane cutaway' },
+    { id: 'xt-b', label: 'COMPRESSION PROFILE B · B', stations: 65, detail: 'COMPRESSION PROFILE B with B tooling · 65 stations · single-lane cutaway' },
+    { id: 'xt-d', label: 'COMPRESSION PROFILE B · D', stations: 53, detail: 'COMPRESSION PROFILE B with D tooling · 53 stations · single-lane cutaway' }
+  ],
+  applyProfile: (engine, profile) => engine.setProfile(profile.stations),
+  legend: [['Powder feed', 'amber'], ['Punches and dies', 'sky'], ['Accepted tablets', 'green'], ['Reject path', 'rose']],
+  groups: [
+    { label: 'Turret and die filling', tone: 'sky', keys: ['turretSpeed', 'feederSpeed', 'fillDepth'] },
+    { label: 'Compaction', tone: 'violet', keys: ['preForce', 'mainForce'] }
+  ],
+  metrics: [
+    { key: 'actualForce', label: 'Measured main force', unit: 'kN', digits: 1, tone: 'violet', group: 'telemetry' },
+    { key: 'throughput', label: 'Accepted output, one lane', unit: 'tablets/min', digits: 0, tone: 'green', group: 'telemetry' },
+    { key: 'tabletMass', label: 'Mean tablet mass', unit: 'mg', digits: 0, tone: 'sky', group: 'quality' },
+    { key: 'massRsd', label: 'Mass variation (RSD)', unit: '%', digits: 1, tone: 'sky', group: 'quality' },
+    { key: 'hardness', label: 'Tablet breaking force', unit: 'N', digits: 0, tone: 'violet', group: 'quality' },
+    { key: 'thickness', label: 'Tablet thickness', unit: 'mm', digits: 2, tone: 'violet', group: 'quality' },
+    { key: 'capping', label: 'New capping risk', unit: '%', digits: 1, tone: 'amber', group: 'quality' },
+    { key: 'sticking', label: 'New sticking risk', unit: '%', digits: 1, tone: 'amber', group: 'quality' },
+    { key: 'rejects', label: 'Modeled rejects', unit: '%', digits: 1, tone: 'rose', group: 'quality' }
+  ],
+  trends: [
+    { key: 'massRsd', label: 'Mass variation', tone: 'sky' },
+    { key: 'capping', label: 'New capping risk', tone: 'amber' },
+    { key: 'rejects', label: 'Rejects', tone: 'rose' }
+  ],
+  alarms(state) {
+    const messages = [];
+    if (state.faultActive) messages.push('Punch face residue');
+    if (!state.running) return messages;
+    if (state.tabletMass < 335 || state.tabletMass > 365) messages.push('Mean mass outside target');
+    if (state.massRsd > 2.2) messages.push('Variable die fill');
+    if (state.actualForce > 22) messages.push('Elevated main force');
+    if (state.hardness < 78) messages.push('Low tablet breaking force');
+    if (state.capping > 5) messages.push('Capping risk elevated');
+    if (state.rejects > 6) messages.push('Reject rate elevated');
+    return messages;
+  },
+  startLabel: 'Start press',
+  stopLabel: 'Stop press',
+  startEvent: 'Simulated press started',
+  stopEvent: 'Simulated press stopped',
+  runningStatus: 'The turret is moving. Compare mass, breaking force, and rejects.',
+  action: {
+    id: 'sticking',
+    label: 'Clear simulated punch residue',
+    event: 'Simulated punch residue cleared',
+    stopHint: 'Stop the press to clear the simulated residue.',
+    readyHint: 'The press is stopped. Clear the simulated residue, then restart.'
+  },
+  guideIntro: 'A rotary tablet press meters powder into dies and compresses each charge between upper and lower punches. The lower punch raises the tablet to the die surface so a take-off blade can send it to discharge.',
+  guideSteps: [
+    'Select a generic tooling profile and open Free-Run Tablet Compression.',
+    'Select Start press and trace one die through fill, precompression, main compression, and ejection.',
+    'Change fill depth and watch mean tablet mass. Then change main compression and compare breaking force. RSD shows the spread of tablet weights relative to the mean.',
+    'Choose a fault and compare the cutaway, readings, and alarms. Use Diagnostic Hint if you need a starting point. Hold the recovered conditions for eight simulated seconds.'
+  ],
+  equipment: [],
+  guideNote: 'Generic learning profiles. All controls, targets, and readings are illustrative practice values.'
+};
+
+function createSimMimic(canvas) {
+  const ctx = canvas.getContext("2d");
+  const color = {
+    bg: "#0b1525", navy: "#14283e", steel: "#263b51", edge: "#778da4",
+    muted: "#a8bed2", text: "#e1edf7", air: "#7edcf0",
+    mint: "#98e2ce", amber: "#f2b277", rose: "#f294ab", violet: "#cbb5f3"
+  };
+  let elapsedBefore = 0;
+  let scenarioBefore;
+  let cycle = 0;
+
+  function clamp(value, low, high) { return Math.min(high, Math.max(low, value)); }
+  function number(source, field, fallback = 0) {
+    return typeof source[field] === "number" && Number.isFinite(source[field]) ? source[field] : fallback;
+  }
+
+  function line(points, stroke, width = 1) {
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  function shape(points, fill, stroke, width = 1) {
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+  }
+
+  function circle(x, y, radius, fill, stroke) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  function label(text, x, y, align = "left", fill = color.text, size = 10) {
+    ctx.fillStyle = fill;
+    ctx.textAlign = align;
+    ctx.font = "700 " + size + "px system-ui, sans-serif";
+    ctx.fillText(text, x, y);
+  }
+
+  function arrow(x, y, angle, fill, size = 4.8) {
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    shape([
+      [x + dx * size, y + dy * size],
+      [x - dx * size - dy * size * 0.60, y - dy * size + dx * size * 0.60],
+      [x - dx * size + dy * size * 0.60, y - dy * size - dx * size * 0.60]
+    ], fill);
+  }
+
+  function prepare() {
+    if (!ctx) return null;
+    const view = canvas.getBoundingClientRect();
+    if (view.width < 155 || view.height < 160) return null;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.round(view.width * dpr);
+    const height = Math.round(view.height * dpr);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    ctx.setTransform(width / view.width, 0, 0, height / view.height, 0, 0);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.fillStyle = color.bg;
+    ctx.fillRect(0, 0, view.width, view.height);
+    return { w: view.width, h: view.height };
+  }
+
+  function advance(state, rate) {
+    const now = number(state, "elapsed");
+    if (scenarioBefore !== state.scenarioId || now < elapsedBefore) cycle = 0;
+    else if (state.running) cycle += (now - elapsedBefore) * rate;
+    scenarioBefore = state.scenarioId;
+    elapsedBefore = now;
+  }
+
+
+  function tablet(x, y, radius, fill, cap = false) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, radius, radius * 0.38, 0, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (cap) line([[x - radius * 0.82, y], [x + radius * 0.82, y]], color.bg, 1.2);
+  }
+
+  function roller(x, y, radius, load, direction) {
+    const ring = load > 0.85 ? color.amber : color.edge;
+    circle(x, y, radius, color.steel, ring);
+    circle(x, y, radius - 4, color.navy, color.edge);
+    const angle = cycle * Math.PI * 2 * direction;
+    for (let i = 0; i < 6; i++) {
+      const spoke = angle + i * Math.PI / 3;
+      line([[x, y], [x + Math.cos(spoke) * (radius - 5), y + Math.sin(spoke) * (radius - 5)]],
+        i === 0 ? color.air : "#4b6783", i === 0 ? 1.7 : 1);
+    }
+    circle(x, y, 3, ring);
+  }
+
+  function draw(state) {
+    const view = prepare();
+    if (!view) return;
+
+    const { w, h } = view;
+    const inputs = state.inputs || state;
+    const metrics = state.metrics || state;
+    const rpm = number(inputs, "turretSpeed");
+    const feeder = number(inputs, "feederSpeed");
+    const fill = number(inputs, "fillDepth");
+    const pre = number(inputs, "preForce");
+    const main = number(inputs, "mainForce");
+    const force = number(metrics, "actualForce", main);
+    const weight = number(metrics, "tabletMass");
+    const variation = number(metrics, "massRsd");
+    const capRate = clamp(number(metrics, "capping") / 100, 0, 1);
+    const stick = clamp(number(metrics, "sticking") / 100, 0, 1);
+    const reject = clamp(number(metrics, "rejects") / 100, 0, 1);
+    const thickness = clamp(number(metrics, "thickness", 3), 0.6, 8);
+    const hardness = number(metrics, "hardness");
+    const throughput = number(metrics, "throughput");
+    advance(state, 0.05 + rpm * 0.0075);
+
+    const small = w < 390;
+    const tableY = h * 0.582;
+    const dieH = 18;
+    const fillX = w * 0.18;
+    const preX = w * 0.395;
+    const mainX = w * 0.615;
+    const ejectX = w * 0.808;
+    const trackL = w * 0.08;
+    const trackR = w * 0.89;
+    const rollRadius = Math.min(20, w * 0.045);
+    const upperRail = h * 0.338;
+    const lowerRail = h * 0.758;
+    const hopperY = h * 0.301;
+    const chuteY = tableY - 20;
+
+    label("ROTARY PRESS CUTAWAY", w * 0.05, h * 0.082, "left", color.air, 10);
+    label(state.running ? "RUNNING" : "STOPPED", w * 0.95, h * 0.082, "right", state.running ? color.mint : color.amber, 10);
+    label("DIE FILL", fillX, h * 0.194, "center", color.text, 9);
+    label(w < 510 ? "PRE-COMP." : "PRE-COMPRESSION", preX, h * 0.194, "center", color.text, 9);
+    label(w < 510 ? "MAIN COMP." : "MAIN COMPRESSION", mainX, h * 0.194, "center", color.text, 9);
+    label("EJECT", ejectX, h * 0.194, "center", color.text, 9);
+    label(fill.toFixed(1) + " mm", fillX, h * 0.194 + 13, "center", color.muted, 9);
+    label(pre.toFixed(1) + " kN", preX, h * 0.194 + 13, "center", color.muted, 9);
+    label(force.toFixed(1) + " kN actual", mainX, h * 0.194 + 13, "center", color.muted, 9);
+
+    // A single station path is opened out for instruction.
+    const chassis = ctx.createLinearGradient(0, tableY - 9, 0, tableY + 22);
+    chassis.addColorStop(0, "#2d506c");
+    chassis.addColorStop(1, "#152c43");
+    shape([[trackL, tableY - 4], [trackR, tableY - 4], [trackR, tableY + dieH],
+      [trackL, tableY + dieH]], chassis, color.edge, 1.4);
+    line([[trackL + 3, tableY + dieH + 7], [trackR - 5, tableY + dieH + 7]], "#4f6b82");
+    arrow(trackR - 3, tableY + dieH + 7, 0, color.air);
+    label("ROTATING DIE TABLE", trackL, tableY + dieH + 20, "left", color.air, 8);
+
+    // Hopper feeds a metering shoe above the first dies.
+    const hopperHalf = Math.min(w * 0.101, 44);
+    const narrowHalf = hopperHalf * 0.37;
+    shape([[fillX - hopperHalf, hopperY], [fillX + hopperHalf, hopperY],
+      [fillX + hopperHalf, hopperY + 14], [fillX + narrowHalf, tableY - 23],
+      [fillX - narrowHalf, tableY - 23], [fillX - hopperHalf, hopperY + 14]],
+      color.steel, color.edge, 1.5);
+    const powderY = hopperY + 8;
+    const powderFill = clamp((fill - 2) / 16, 0, 1);
+    shape([[fillX - hopperHalf + 4, powderY + 10 - powderFill * 8],
+      [fillX - hopperHalf * 0.3, powderY + 5 - powderFill * 7],
+      [fillX + hopperHalf - 4, powderY + 8 - powderFill * 6],
+      [fillX + narrowHalf - 2, tableY - 24], [fillX - narrowHalf + 2, tableY - 24]],
+      "#6b7783");
+    const shoeY = tableY - 22;
+    shape([[fillX - hopperHalf, shoeY], [fillX + hopperHalf, shoeY],
+      [fillX + hopperHalf, tableY - 5], [fillX - hopperHalf, tableY - 5]], color.navy, color.edge, 1.3);
+    const feederPhase = cycle * (1.2 + feeder * 0.02);
+    for (let i = 0; i < 7; i++) {
+      const shift = (feederPhase + i / 7) % 1;
+      const x = fillX - hopperHalf + 4 + shift * (hopperHalf * 2 - 8);
+      circle(x, shoeY + 5 + (i % 3) * 3, 1.15, "#d8d4bf");
+    }
+
+    // Upper/lower roller pairs drive the punches toward the die cavity.
+    for (const [x, setForce, effective] of [[preX, pre, pre], [mainX, main, force]]) {
+      const isMain = x === mainX;
+      const load = clamp(effective / (isMain ? 30 : 8), 0, 1.4);
+      const engagement = clamp(setForce / (isMain ? 32 : 13), 0.08, 0.92);
+      roller(x, upperRail, rollRadius, load, 1);
+      roller(x, lowerRail, rollRadius, load, -1);
+      const upperPunch = tableY - 15 + engagement * 12;
+      const lowerPunch = tableY + dieH + 16 - engagement * 10;
+      line([[x, upperRail + rollRadius + 1], [x, upperPunch]], "#b5c9da", 3.8);
+      line([[x - 6, upperPunch], [x + 6, upperPunch]], color.air, 2.1);
+      line([[x, lowerRail - rollRadius - 1], [x, lowerPunch]], "#b5c9da", 3.8);
+      line([[x - 6, lowerPunch], [x + 6, lowerPunch]], color.air, 2.1);
+      if (state.running) {
+        arrow(x + 11, upperPunch - 6, Math.PI / 2, color.air, 3.5);
+        arrow(x + 11, lowerPunch + 6, -Math.PI / 2, color.air, 3.5);
+      }
+    }
+    label(small ? "UPPER PUNCHES" : "UPPER PUNCHES / ROLLS", (preX + mainX) / 2, upperRail + rollRadius + 21,
+      "center", color.muted, 8);
+    label(small ? "LOWER PUNCHES" : "LOWER PUNCHES / ROLLS", (preX + mainX) / 2, lowerRail + rollRadius + 14,
+      "center", color.muted, 8);
+
+    // Powder-filled cavities become compacted tablets as the table turns.
+    for (let i = 0; i < 10; i++) {
+      const phase = (cycle + i / 10) % 1;
+      const x = trackL + 7 + (trackR - trackL - 14) * phase;
+      const dosePocket = x < preX;
+      const compressing = x >= preX && x < mainX;
+      const startEject = x > ejectX - 8;
+      const cavityDepth = dosePocket ? 6 + 6 * powderFill : compressing ? 7 : 3 + thickness * 0.55;
+      shape([[x - 6.5, tableY - 2], [x + 6.5, tableY - 2], [x + 6.5, tableY + 11], [x - 6.5, tableY + 11]],
+        "#142539", "#5e829d", 0.8);
+      if (dosePocket) {
+        shape([[x - 5, tableY + 9 - cavityDepth], [x + 5, tableY + 9 - cavityDepth],
+          [x + 5, tableY + 9], [x - 5, tableY + 9]], "#d8cfaf");
+      } else {
+        const rise = startEject ? clamp((x - ejectX + 8) / 20, 0, 1) * 29 : 0;
+        const cap = i / 10 < capRate;
+        const tabletColor = cap ? color.rose : i / 10 < stick ? color.amber : color.mint;
+        tablet(x, tableY + 7 - cavityDepth / 2 - rise, 5.65, tabletColor, cap);
+      }
+    }
+
+    // Lower punch rises at ejection; chutes route accepted and rejected tablets.
+    line([[ejectX, lowerRail - 6], [ejectX, tableY - 17]], "#adc3d7", 3.5);
+    line([[ejectX - 6, tableY - 17], [ejectX + 6, tableY - 17]], color.air, 2);
+    arrow(ejectX + 11, tableY - 25, -Math.PI / 2, color.air, 3.7);
+    const chuteEnd = w * 0.956;
+    const chuteSize = (chuteEnd - ejectX) * 0.77;
+    line([[ejectX + 7, chuteY - 6], [chuteEnd, chuteY + 14]], color.edge, 2);
+    line([[ejectX + 7, chuteY + 4], [chuteEnd, chuteY + 25]], color.edge, 2);
+    const rejectedY = h * 0.85;
+    line([[ejectX + 15, chuteY + 11], [ejectX + chuteSize * 0.42, rejectedY]], "#955569", 1.8);
+    for (let i = 0; i < 3; i++) {
+      const progress = (cycle * 2.5 + i / 3) % 1;
+      const rejectTablet = reject > 0.005 && i / 3 <= reject * 2;
+      const x = ejectX + 9 + progress * (rejectTablet ? chuteSize * 0.39 : chuteSize);
+      const y = chuteY + 2 + progress * (rejectTablet ? rejectedY - chuteY - 4 : 18);
+      tablet(x, y, 4.6, rejectTablet ? color.rose : color.mint, rejectTablet && capRate > 0.01);
+    }
+    label("TAKE-OFF", chuteEnd, chuteY - 11, "right", color.mint, 8);
+    label("REJECT", chuteEnd, rejectedY + 9, "right", color.rose, 8);
+
+    label(weight ? Math.round(weight) + " mg  ·  " + variation.toFixed(1) + "% mass RSD" : "TABLET MASS", w * 0.05, h * 0.95,
+      "left", state.faultActive ? color.amber : color.muted, 9);
+    label(hardness ? Math.round(hardness) + " N hardness" : Math.round(throughput).toLocaleString() + " tablets/min",
+      w * 0.95, h * 0.95, "right", color.muted, 9);
+  }
+
+  return { draw };
+}
+
+const byId = id => document.getElementById(id);
+const engine = createSimEngine();
+const mimicCanvas = byId('mimic');
+const mimic = createSimMimic(mimicCanvas);
+const trendCanvas = byId('trend');
+const trendContext = trendCanvas.getContext('2d');
+const controlGroups = byId('controlGroups');
+const profileSelect = byId('profile');
+const scenarioSelect = byId('scenario');
+const storageKey = SIM_VIEW.key + '-training-progress-v1';
+const totalFaults = SIM_SCENARIOS.filter(scenario => scenario.goals.length).length;
+const speedButtons = Array.from(document.querySelectorAll('[data-speed]'));
+const colorValues = { sky: '#38bdf8', amber: '#fbbf24', green: '#34d399', rose: '#fb7185', violet: '#c084fc' };
+const events = [];
+const history = [];
+const solved = new Set();
+let profile;
+let activeScenario;
+let goalRows = [];
+let speed = 1;
+let paused = false;
+let nextSample = 0;
+let previousFrame;
+let lastRefresh = 0;
+let announcedSuccess = false;
+let toastTimer;
+
+try {
+  const stored = JSON.parse(localStorage.getItem(storageKey) || '[]');
+  if (Array.isArray(stored)) {
+    SIM_SCENARIOS.filter(s => s.goals.length && stored.includes(s.id)).forEach(s => solved.add(s.id));
+  }
+} catch {
+  // Embedded file viewers may run with storage disabled.
+}
+
+function node(tag, className, content) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (content !== undefined) element.textContent = content;
+  return element;
+}
+
+function timeText(elapsed) {
+  const seconds = Math.max(0, Math.floor(elapsed));
+  return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+}
+
+const numberFormats = [0, 1, 2].map(digits => new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: digits,
+  maximumFractionDigits: digits
+}));
+function valueText(value, digits, unit) {
+  return Number.isFinite(value)
+    ? numberFormats[digits].format(value) + (unit ? (unit === '%' ? unit : ' ' + unit.trim()) : '')
+    : '—';
+}
+
+function addEvent(message) {
+  const line = '[' + timeText(engine.snapshot().elapsed) + '] ' + message;
+  events.unshift(line);
+  if (events.length > 120) events.pop();
+  const log = byId('log');
+  log.prepend(node('li', '', line));
+  if (log.children.length > 120) log.lastElementChild.remove();
+}
+
+function notify(message) {
+  const toast = byId('toast');
+  toast.textContent = message;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 4200);
+}
+
+function displayLabels(container, labels) {
+  container.replaceChildren(...labels.map(([label, tone]) => node('span', tone, '● ' + label)));
+}
+
+const groupElements = SIM_VIEW.groups.map(group => {
+  const section = node('section', 'control-group');
+  section.append(node('h3', group.tone, group.label));
+  const fields = node('div', 'control-group-fields');
+  section.append(fields);
+  controlGroups.append(section);
+  return { ...group, section, fields };
+});
+
+const controls = SIM_INPUTS.map(definition => {
+  const { key, label, min, max, step, unit } = definition;
+  const group = groupElements.find(entry => entry.keys.includes(key));
+  if (!group) throw new Error('No control group for ' + key);
+  const wrapper = node('div');
+  const row = node('div', 'range-top');
+  const values = node('div', 'range-values');
+  const id = 'control-' + key;
+  const title = node('label', '', label);
+  title.htmlFor = id;
+  const minus = node('button', 'step', '−');
+  minus.setAttribute('aria-label', 'Decrease ' + label.toLowerCase());
+  const plus = node('button', 'step', '+');
+  plus.setAttribute('aria-label', 'Increase ' + label.toLowerCase());
+  const output = node('output', 'mono ' + group.tone);
+  output.htmlFor = id;
+  output.setAttribute('aria-live', 'off');
+  const input = node('input');
+  input.type = 'range';
+  input.id = id;
+  input.min = min;
+  input.max = max;
+  input.step = step;
+  values.append(minus, output, plus);
+  row.append(title, values);
+  wrapper.append(row, input);
+  group.fields.append(wrapper);
+  const digits = step < 0.1 ? 2 : step < 1 ? 1 : 0;
+
+  function update(value) {
+    input.value = value;
+    output.value = valueText(value, digits, unit);
+    input.setAttribute('aria-valuetext', output.value);
+  }
+
+  function apply(logChange) {
+    engine.set(key, Number(input.value));
+    const state = engine.snapshot();
+    update(state.inputs[key]);
+    render(state);
+    if (logChange) addEvent(label + ' set to ' + output.value);
+  }
+
+  input.addEventListener('input', () => apply(false));
+  input.addEventListener('change', () => addEvent(label + ' set to ' + output.value));
+  function nudge(direction) {
+    const previous = Number(input.value);
+    const next = Math.min(max, Math.max(min, previous + step * direction));
+    if (next === previous) return;
+    input.value = next;
+    apply(true);
+  }
+  minus.addEventListener('click', () => nudge(-1));
+  plus.addEventListener('click', () => nudge(1));
+  return { key, wrapper, update };
+});
+
+const metrics = SIM_VIEW.metrics.map(metric => {
+  const card = node('div', 'metric');
+  const output = node('output', 'mono ' + metric.tone);
+  output.setAttribute('aria-live', 'off');
+  card.append(node('div', 'metric-label', metric.label), output);
+  byId(metric.group).append(card);
+  return { ...metric, card, output };
+});
+
+function scenariosFor(profileDefinition) {
+  return SIM_SCENARIOS.filter(scenario => profileDefinition.scenarios?.includes(scenario.id) ?? true);
+}
+
+function hintVisible(visible) {
+  byId('hint').hidden = !visible;
+  byId('hintButton').setAttribute('aria-expanded', String(visible));
+}
+
+function setPlayback(nextSpeed, nextPause = false) {
+  speed = nextSpeed;
+  paused = nextPause;
+  byId('pause').textContent = paused ? 'Resume' : 'Pause';
+  byId('pause').setAttribute('aria-pressed', String(paused));
+  for (const button of speedButtons) {
+    button.setAttribute('aria-pressed', String(!paused && Number(button.dataset.speed) === speed));
+  }
+}
+
+function loadScenario(id) {
+  const available = scenariosFor(profile);
+  activeScenario = available.find(entry => entry.id === id) ?? available[0];
+  engine.load(activeScenario.id);
+  SIM_VIEW.applyProfile?.(engine, profile);
+  scenarioSelect.value = activeScenario.id;
+  history.length = 0;
+  events.length = 0;
+  nextSample = 0;
+  previousFrame = undefined;
+  announcedSuccess = false;
+  byId('log').replaceChildren();
+  byId('success').hidden = true;
+  const goals = activeScenario.goals;
+  byId('scenarioTag').textContent = goals.length ? 'Fault exercise' : 'Free run';
+  byId('scenarioTitle').textContent = activeScenario.title;
+  byId('scenarioBrief').textContent = activeScenario.symptom;
+  byId('hint').textContent = activeScenario.hint;
+  byId('goalPanel').hidden = !goals.length;
+  byId('corrective').hidden = activeScenario.id !== SIM_VIEW.action.id;
+  byId('corrective').textContent = SIM_VIEW.action.label;
+  hintVisible(false);
+  goalRows = goals.map(goal => {
+    const marker = node('span', 'goal-mark', '○');
+    const reading = node('strong', 'mono');
+    const row = node('li', 'goal');
+    row.append(marker, node('span', '', goal.label), reading);
+    return { row, marker, reading, goal };
+  });
+  byId('goals').replaceChildren(...goalRows.map(entry => entry.row));
+  const state = engine.snapshot();
+  for (const control of controls) control.update(state.inputs[control.key]);
+  sample(state);
+  render(state);
+  mimic.draw(state);
+  addEvent('Loaded ' + activeScenario.title);
+}
+
+function setProfile(id) {
+  profile = SIM_VIEW.profiles.find(entry => entry.id === id) ?? SIM_VIEW.profiles[0];
+  profileSelect.value = profile.id;
+  byId('profileDetail').textContent = profile.detail;
+  displayLabels(byId('mimicLegend'), profile.legend ?? SIM_VIEW.legend);
+  displayLabels(byId('trendLegend'), SIM_VIEW.trends.map(trend => [trend.label, trend.tone]));
+  for (const control of controls) control.wrapper.hidden = !!profile.inputs && !profile.inputs.includes(control.key);
+  for (const group of groupElements) group.section.hidden = !!profile.inputs && !group.keys.some(key => profile.inputs.includes(key));
+  for (const metric of metrics) metric.card.hidden = !!profile.hideMetrics && profile.hideMetrics.includes(metric.key);
+  const scenarios = scenariosFor(profile);
+  let count = 0;
+  scenarioSelect.replaceChildren(...scenarios.map(scenario => {
+    const label = scenario.goals.length ? String(++count) + '. ' + scenario.title : scenario.title;
+    const option = node('option', '', label);
+    option.value = scenario.id;
+    return option;
+  }));
+  setPlayback(1);
+  loadScenario(scenarios[0].id);
+}
+
+function sample(state) {
+  if (state.elapsed < nextSample) return;
+  nextSample = Math.floor(state.elapsed) + 1;
+  const values = SIM_VIEW.trends.map(trend => trend.value ? trend.value(state) : state[trend.key]);
+  history.push({ time: state.elapsed, values });
+  while (history.length && state.elapsed - history[0].time > 60) history.shift();
+}
+
+function drawTrend() {
+  const bounds = trendCanvas.getBoundingClientRect();
+  const width = bounds.width;
+  const height = bounds.height;
+  if (width < 1 || height < 1 || !trendContext) return;
+  const scale = Math.min(window.devicePixelRatio || 1, 2);
+  const pixelWidth = Math.round(width * scale);
+  const pixelHeight = Math.round(height * scale);
+  if (trendCanvas.width !== pixelWidth || trendCanvas.height !== pixelHeight) {
+    trendCanvas.width = pixelWidth;
+    trendCanvas.height = pixelHeight;
+  }
+  const ctx = trendContext;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  const maxObserved = Math.max(0, ...history.flatMap(sample => sample.values.filter(Number.isFinite)));
+  const ceiling = Math.max(10, Math.ceil(maxObserved / 10) * 10);
+  const left = 33;
+  const top = 13;
+  const plotWidth = width - left - 10;
+  const plotHeight = height - top - 14;
+  ctx.font = '9px Consolas, monospace';
+  for (let i = 0; i <= 4; i++) {
+    const pos = top + plotHeight * i / 4;
+    ctx.strokeStyle = '#263246';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(left, pos);
+    ctx.lineTo(left + plotWidth, pos);
+    ctx.stroke();
+    ctx.fillStyle = '#9aadc6';
+    ctx.fillText(String(Math.round(ceiling * (1 - i / 4))) + '%', 4, pos + 3);
+  }
+  const rightTime = Math.max(60, history.at(-1)?.time ?? 0);
+  SIM_VIEW.trends.forEach(({ tone }, index) => {
+    ctx.strokeStyle = colorValues[tone];
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    history.forEach(({ time, values }, point) => {
+      const x = left + (time - rightTime + 60) / 60 * plotWidth;
+      const y = top + (1 - values[index] / ceiling) * plotHeight;
+      if (point) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+  });
+}
+
+function render(state) {
+  byId('clock').textContent = timeText(state.elapsed);
+  const phase = byId('phase');
+  phase.textContent = state.phase;
+  phase.classList.toggle('phase-fault', state.faultActive);
+  byId('run').textContent = state.running ? SIM_VIEW.stopLabel : SIM_VIEW.startLabel;
+  byId('run').classList.toggle('rose', state.running);
+  byId('run').classList.toggle('green', !state.running);
+  byId('corrective').disabled = state.running || !state.faultActive;
+  const runStatus = byId('runStatus');
+  const status = state.faultActive
+    ? (state.running ? SIM_VIEW.action.stopHint : SIM_VIEW.action.readyHint)
+    : (state.running ? SIM_VIEW.runningStatus : 'Stopped. Adjust the practice controls, then start when ready.');
+  if (runStatus.textContent !== status) runStatus.textContent = status;
+  for (const metric of metrics) {
+    if (!metric.card.hidden) metric.output.value = valueText(state[metric.key], metric.digits, metric.unit);
+  }
+  for (const { row, marker, reading, goal } of goalRows) {
+    const met = goal.test(state);
+    row.classList.toggle('met', met);
+    const status = met ? '✓' : '○';
+    marker.textContent = status;
+    marker.setAttribute('aria-label', met ? 'Goal met' : 'Goal pending');
+    reading.textContent = goal.display(state);
+  }
+  byId('holdText').textContent = state.hold.toFixed(1) + ' / 8 s';
+  byId('hold').value = state.hold;
+  const alarmText = SIM_VIEW.alarms(state);
+  const alarmList = byId('alarms');
+  const signature = alarmText.join('|');
+  if (alarmList.dataset.signature !== signature) {
+    alarmList.replaceChildren(...(alarmText.length
+      ? alarmText.map(alarm => node('span', 'alarm', alarm))
+      : [node('p', 'subtitle', 'No active model alarms.')]));
+    alarmList.dataset.signature = signature;
+  }
+  const alarmCount = byId('alarmCount');
+  alarmCount.textContent = alarmText.length + ' active';
+  alarmCount.classList.toggle('rose', alarmText.length > 0);
+  alarmCount.classList.toggle('green', alarmText.length === 0);
+
+  if (state.resolved && !announcedSuccess && activeScenario.goals.length) {
+    announcedSuccess = true;
+    solved.add(activeScenario.id);
+    try { localStorage.setItem(storageKey, JSON.stringify([...solved])); } catch {}
+    byId('debrief').textContent = activeScenario.debrief;
+    byId('success').hidden = false;
+    addEvent('Exercise completed');
+  }
+  byId('solved').textContent = solved.size + ' / ' + totalFaults;
+  sample(state);
+  drawTrend();
+}
+
+for (const optionProfile of SIM_VIEW.profiles) {
+  const option = node('option', '', optionProfile.label);
+  option.value = optionProfile.id;
+  profileSelect.append(option);
+}
+profileSelect.addEventListener('change', () => setProfile(profileSelect.value));
+scenarioSelect.addEventListener('change', () => loadScenario(scenarioSelect.value));
+byId('reset').addEventListener('click', () => loadScenario(activeScenario.id));
+byId('next').addEventListener('click', () => {
+  const list = scenariosFor(profile);
+  loadScenario(list[(list.indexOf(activeScenario) + 1) % list.length].id);
+});
+byId('hintButton').addEventListener('click', () => hintVisible(byId('hint').hidden));
+byId('pause').addEventListener('click', () => setPlayback(speed, !paused));
+for (const button of speedButtons) button.addEventListener('click', () => setPlayback(Number(button.dataset.speed)));
+byId('run').addEventListener('click', () => {
+  const running = engine.toggleRun();
+  addEvent(running ? SIM_VIEW.startEvent : SIM_VIEW.stopEvent);
+  render(engine.snapshot());
+});
+byId('corrective').addEventListener('click', () => {
+  if (engine.applyAction()) addEvent(SIM_VIEW.action.event);
+  render(engine.snapshot());
+});
+
+const guide = byId('guideContent');
+guide.append(node('p', '', SIM_VIEW.guideIntro));
+const steps = node('ol');
+steps.append(...SIM_VIEW.guideSteps.map(step => node('li', '', step)));
+guide.append(steps);
+const equipmentList = node('ul', 'equipment-list');
+for (const equipment of SIM_VIEW.equipment) {
+  const entry = node('li');
+  entry.append(node('strong', '', equipment.name), node('p', '', equipment.detail));
+  if (equipment.url) {
+    const link = node('a', '', equipment.linkLabel ?? 'Manufacturer overview');
+    link.href = equipment.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    entry.append(link);
+  }
+  equipmentList.append(entry);
+}
+guide.append(equipmentList, node('p', 'muted', SIM_VIEW.guideNote));
+byId('openGuide').addEventListener('click', () => byId('guide').showModal());
+
+byId('fullscreen').addEventListener('click', async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    notify('Use the Fullscreen button or your browser fullscreen shortcut.');
+  }
+});
+document.addEventListener('fullscreenchange', () => {
+  byId('fullscreen').textContent = document.fullscreenElement ? 'Exit full screen' : 'Fullscreen';
+});
+
+byId('export').addEventListener('click', () => {
+  const state = engine.snapshot();
+  const activeInputs = controls.filter(control => !control.wrapper.hidden);
+  const activeMetrics = metrics.filter(metric => !metric.card.hidden);
+  const lines = [
+    SIM_VIEW.title + ' practice record',
+    'Operator: ' + (byId('operator').value.trim() || 'Unspecified'),
+    'Equipment: ' + profile.label,
+    'Scenario: ' + activeScenario.title,
+    'Simulated time: ' + timeText(state.elapsed),
+    'Result: ' + (activeScenario.goals.length ? (state.resolved ? 'Completed' : 'In progress') : 'Free run'),
+    'Practice data only',
+    '',
+    'Final controls',
+    ...activeInputs.map(({ key }) => {
+      const definition = SIM_INPUTS.find(input => input.key === key);
+      return definition.label + ': ' + state.inputs[key] + ' ' + definition.unit;
+    }),
+    '',
+    'Final readings',
+    ...activeMetrics.map(metric => metric.label + ': ' + metric.output.value),
+    '',
+    'Event log',
+    ...[...events].reverse()
+  ];
+  const link = node('a');
+  link.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain' }));
+  link.download = SIM_VIEW.key + '-practice-record.txt';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+  if (window.self !== window.top) notify('If the download is blocked, open the saved HTML in Edge and export the practice record there.');
+});
+
+function animate(now) {
+  if (previousFrame === undefined) previousFrame = now;
+  const delta = Math.min(0.1, (now - previousFrame) / 1000);
+  previousFrame = now;
+  if (!paused) engine.step(delta * speed);
+  const state = engine.snapshot();
+  mimic.draw(state);
+  if (now - lastRefresh > 95) {
+    lastRefresh = now;
+    render(state);
+  }
+  requestAnimationFrame(animate);
+}
+
+setProfile(SIM_VIEW.profiles[0].id);
+requestAnimationFrame(animate);
+</script>
+<dialog id="dp-dialog" aria-labelledby="dp-title">
+  <div class="dp-shell">
+    <header class="dp-head">
+      <div>
+        <p id="dp-machine" class="dp-eyebrow"></p>
+        <h2 id="dp-title">Detection Practice</h2>
+      </div>
+      <button type="button" id="dp-close">Return to simulator</button>
+    </header>
+    <p id="dp-process" class="dp-process"></p>
+    <section class="dp-transport" aria-label="Practice run controls">
+      <div class="dp-timer"><span>Run time</span><time id="dp-time">00:00.0</time></div>
+      <div id="dp-state" class="dp-state" role="status">Stopped</div>
+      <button type="button" id="dp-run" class="dp-primary">Start machine</button>
+      <label class="dp-speed">Speed
+        <select id="dp-speed" aria-label="Detection simulation speed">
+          <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option>
+        </select>
+      </label>
+      <button type="button" id="dp-reset">New random run</button>
+    </section>
+    <div class="dp-dashboard">
+      <section class="dp-trends" aria-labelledby="dp-trend-title">
+        <div class="dp-section-head"><h3 id="dp-trend-title">Live readings and trends</h3><span class="dp-muted">Last 60 simulated seconds · dashed red lines show alarm limits</span></div>
+        <div id="dp-metrics" class="dp-metrics"></div>
+        <div class="dp-alarm-panel">
+          <h3>Process alarms</h3>
+          <p id="dp-alarms" role="status">No active alarms</p>
+        </div>
+      </section>
+      <section class="dp-operator" aria-labelledby="dp-operator-title">
+        <h3 id="dp-operator-title">Operator response</h3>
+        <p class="dp-muted">Each run draws a hidden fault. Watch for a change, flag the reading you noticed, and choose a response.</p>
+        <label for="dp-signal">First reading you noticed change</label>
+        <div class="dp-actions">
+          <select id="dp-signal"></select>
+          <button type="button" id="dp-flag" class="dp-primary">Flag a change</button>
+        </div>
+        <p id="dp-notice" class="dp-feedback" role="status"></p>
+        <fieldset id="dp-response" hidden>
+          <legend>Choose a simulated response</legend>
+          <p class="dp-muted">Some actions require the machine or spray to be stopped or running.</p>
+          <div id="dp-options" class="dp-options"></div>
+        </fieldset>
+        <p id="dp-feedback" class="dp-feedback" role="status"></p>
+        <div id="dp-verification" hidden>
+          <div class="dp-section-head"><label for="dp-hold">Stable readings</label><output id="dp-hold-text"></output></div>
+          <progress id="dp-hold" value="0" max="8"></progress>
+        </div>
+      </section>
+      <section id="dp-review" class="dp-review" aria-labelledby="dp-review-title" hidden>
+        <h3 id="dp-review-title"></h3>
+        <p id="dp-fault" class="dp-fault"></p>
+        <p id="dp-debrief"></p>
+        <p id="dp-summary"></p>
+        <ol id="dp-timeline" class="dp-timeline" aria-label="Detection and recovery timeline"></ol>
+        <div><button type="button" id="dp-next" class="dp-primary">Next randomized run</button></div>
+      </section>
+    </div>
+    <p class="dp-foot">Synthetic training readings and responses. Follow the approved site procedure and batch record on production equipment.</p>
+  </div>
+</dialog>
+
+<script>
+(function mountDetectionPractice(config, pauseId, createRun, createDeck) {
+  const get = id => document.getElementById('dp-' + id);
+  const modal = get('dialog');
+  const launch = get('launch');
+  const originalPause = document.getElementById(pauseId);
+  const playback = config.runLabels ?? { start: 'Start machine', stop: 'Stop machine', running: 'Running', stopped: 'Stopped' };
+  const drawScenario = createDeck(config.scenarios);
+  let scenario;
+  let pausedOriginal = false;
+  let run;
+  let history = [];
+  let lastSample = -1;
+  let lastFrame;
+  let animation = null;
+  let reviewShown = false;
+  const number = (metric, value) => value.toFixed(metric.digits);
+  const format = (metric, value) => number(metric, value) + (metric.unit === '%' ? '%' : ' ' + metric.unit);
+  const clock = elapsed => {
+    const tenths = Math.max(0, Math.round(elapsed * 10));
+    const minutes = String(Math.floor(tenths / 600)).padStart(2, '0');
+    const seconds = String(Math.floor(tenths / 10) % 60).padStart(2, '0');
+    return minutes + ':' + seconds + '.' + (tenths % 10);
+  };
+  function write(element, value) {
+    if (element.textContent !== value) element.textContent = value;
+  }
+  function node(tag, text, className) {
+    const element = document.createElement(tag);
+    if (text) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+
+  write(get('machine'), config.name);
+  write(get('process'), config.process);
+  const signal = get('signal');
+  signal.add(new Option('Choose a reading', ''));
+  const cards = config.metrics.map(metric => {
+    signal.add(new Option(metric.label, metric.id));
+    const card = node('article', '', 'dp-metric');
+    const title = node('h4', metric.label);
+    const reading = node('output');
+    reading.setAttribute('aria-label', metric.label);
+    reading.setAttribute('aria-live', 'off');
+    const curve = node('canvas');
+    curve.setAttribute('aria-hidden', 'true');
+    card.append(title, reading, curve);
+    get('metrics').append(card);
+    const endpoints = config.scenarios.map(fault => fault.changes[metric.id]?.to ?? metric.baseline);
+    const low = Math.min(metric.baseline, metric.low ?? metric.baseline, ...endpoints);
+    const high = Math.max(metric.baseline, metric.high ?? metric.baseline, ...endpoints);
+    return { metric, card, reading, curve, low, high, drawing: curve.getContext('2d') };
+  });
+  const choices = config.actions.map(action => {
+    const control = node('button', action.label);
+    control.type = 'button';
+    control.addEventListener('click', () => recordResponse(action));
+    get('options').append(control);
+    return control;
+  });
+
+  function reset() {
+    scenario = drawScenario();
+    run = createRun(config, scenario, 12 + Math.random() * 8);
+    history = [];
+    lastSample = -1;
+    lastFrame = undefined;
+    reviewShown = false;
+    signal.value = '';
+    get('speed').value = '1';
+    write(get('notice'), '');
+    write(get('feedback'), '');
+    write(get('fault'), '');
+    write(get('debrief'), '');
+    write(get('summary'), '');
+    get('timeline').replaceChildren();
+    get('review').hidden = true;
+    // Rotate the options so learners choose a response based on the readings.
+    const order = choices.map(control => ({ control, order: Math.random() })).sort((a, b) => a.order - b.order);
+    get('options').replaceChildren(...order.map(item => item.control));
+    render(run.snapshot());
+  }
+
+  function drawCard(entry, time) {
+    const { metric, curve, low, high, drawing: ctx } = entry;
+    const width = curve.clientWidth;
+    const height = curve.clientHeight;
+    if (!ctx || !width || !height) return;
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    const pixelsWide = Math.round(width * ratio);
+    const pixelsHigh = Math.round(height * ratio);
+    if (curve.width !== pixelsWide || curve.height !== pixelsHigh) {
+      curve.width = pixelsWide;
+      curve.height = pixelsHigh;
+    }
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const span = Math.max(10 ** -metric.digits * 4, high - low);
+    const minimum = low - span * .18;
+    const maximum = high + span * .18;
+    const leftTime = Math.max(0, time - 60);
+    const timeSpan = Math.max(25, time - leftTime);
+    const x = at => 3 + (at - leftTime) / timeSpan * (width - 6);
+    const y = value => 4 + (1 - (value - minimum) / (maximum - minimum)) * (height - 8);
+
+    function horizontal(level, color, dash) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(3, y(level));
+      ctx.lineTo(width - 3, y(level));
+      ctx.stroke();
+    }
+    horizontal(metric.baseline, '#405772', [2, 4]);
+    if (metric.low != null) horizontal(metric.low, '#ce7280', [4, 4]);
+    if (metric.high != null) horizontal(metric.high, '#ce7280', [4, 4]);
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#7ed9ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const [index, point] of history.entries()) {
+      if (index) ctx.lineTo(x(point.time), y(point.readings[metric.id]));
+      else ctx.moveTo(x(point.time), y(point.readings[metric.id]));
+    }
+    ctx.stroke();
+  }
+
+  function render(state) {
+    if (state.elapsed - lastSample >= .5) {
+      history.push({ time: state.elapsed, readings: state.readings });
+      while (history.length > 1 && history[0].time < state.elapsed - 60) history.shift();
+      lastSample = state.elapsed;
+    }
+    write(get('time'), clock(state.elapsed));
+    const { observation, marks } = state;
+    const corrected = marks.correctedAt != null;
+    const complete = marks.stableAt != null;
+    const completedLabel = scenario.outcome === 'hold' ? 'Material held' : 'Recovery verified';
+    write(get('state'), complete ? completedLabel : state.running ? playback.running : playback.stopped);
+    const runButton = get('run');
+    runButton.disabled = complete;
+    write(runButton, state.running ? playback.stop : playback.start);
+    write(get('alarms'), state.alarms.length ? state.alarms.join(' · ') : 'No active alarms');
+    get('alarms').classList.toggle('dp-active', state.alarms.length > 0);
+    for (const entry of cards) {
+      const { metric, reading, card } = entry;
+      const value = state.readings[metric.id];
+      write(reading, format(metric, value));
+      const alarmed = value < (metric.low ?? -Infinity) || value > (metric.high ?? Infinity);
+      card.classList.toggle('dp-limit', alarmed);
+      drawCard(entry, state.elapsed);
+    }
+    signal.disabled = Boolean(observation);
+    get('flag').disabled = !signal.value || Boolean(observation);
+    get('response').hidden = !observation || corrected;
+    get('verification').hidden = !corrected || scenario.outcome === 'hold';
+    get('hold').value = state.stableFor;
+    write(get('hold-text'), state.stableFor.toFixed(1) + ' / 8 s');
+    if (complete && !reviewShown) {
+      reviewShown = true;
+      showReview(state);
+    }
+  }
+
+  function showReview(state) {
+    const { observation, marks } = state;
+    const metric = config.metrics.find(item => item.id === observation.id);
+    const noticeDelay = (marks.noticedAt - marks.onsetAt).toFixed(1);
+    const retrySummary = state.unsuccessful ? ' Other responses tried ' + state.unsuccessful + '.' : '';
+    const alarmTiming = marks.alarmAt == null ? 'No process alarm occurred.'
+      : marks.noticedAt < marks.alarmAt ? 'You flagged the change before the first alarm.'
+      : 'The first alarm had already occurred when you flagged the change.';
+    const containment = scenario.outcome === 'hold';
+    write(get('review-title'), containment ? 'Containment verified' : 'Recovery verified');
+    write(get('fault'), scenario.name);
+    write(get('debrief'), scenario.debrief);
+    write(get('summary'), metric.label + ' moved from ' + format(metric, Number(observation.start))
+      + ' to ' + format(metric, Number(observation.value)) + '. You flagged it ' + noticeDelay
+      + ' simulated seconds after the drift began. ' + alarmTiming + retrySummary);
+    const timeline = [
+      ['Drift began', marks.onsetAt],
+      ['Change flagged', marks.noticedAt],
+      ['First alarm', marks.alarmAt],
+      ['First response', marks.responseAt],
+      [containment ? 'Material held and verified' : 'Corrective action applied', marks.correctedAt],
+      ['Recovery verified', containment ? null : marks.stableAt]
+    ].filter(([, at]) => at != null).sort((a, b) => a[1] - b[1]);
+    get('timeline').replaceChildren(...timeline.map(([label, at]) => {
+      const step = node('li');
+      step.append(node('span', label), node('time', clock(at)));
+      return step;
+    }));
+    get('review').hidden = false;
+  }
+
+  function recordResponse(action) {
+    const result = run.respond(action.id);
+    const state = run.snapshot();
+    if (result === 'interlocked') {
+      const required = action.mode === 'running' ? playback.start : playback.stop;
+      write(get('feedback'), 'Select “' + required + '” before applying that action.');
+    } else if (result === 'retry') {
+      write(get('feedback'), 'That action did not correct the fault. Compare the readings that changed and choose another response.');
+    } else if (result === 'corrected') {
+      const message = scenario.outcome === 'hold' ? 'The simulated material is held for review.'
+        : state.running ? 'Watch the readings recover and hold steady.'
+        : 'Select “' + playback.start + '” and check that the readings recover and hold steady.';
+      write(get('feedback'), message);
+    }
+    render(state);
+  }
+
+  signal.addEventListener('change', () => render(run.snapshot()));
+  get('flag').addEventListener('click', () => {
+    const result = run.flag(signal.value);
+    const state = run.snapshot();
+    if (result === 'unchanged') write(get('notice'), 'That reading still matches its starting value. Keep watching the readings and trends.');
+    if (result === 'flagged') write(get('notice'), 'Change flagged at ' + clock(state.marks.noticedAt) + '. Choose a response and verify the result.');
+    render(state);
+  });
+  get('run').addEventListener('click', () => {
+    run.toggle();
+    render(run.snapshot());
+  });
+  get('reset').addEventListener('click', reset);
+  get('next').addEventListener('click', () => { reset(); get('run').focus(); });
+  get('close').addEventListener('click', () => modal.close());
+
+  function animate(now) {
+    if (!modal.open) return;
+    if (lastFrame != null) run.step(Math.min((now - lastFrame) / 1000, .12) * Number(get('speed').value));
+    lastFrame = now;
+    render(run.snapshot());
+    animation = requestAnimationFrame(animate);
+  }
+  launch.addEventListener('click', () => {
+    if (modal.open) return;
+    modal.showModal();
+    const originalAlreadyPaused = !originalPause || originalPause.getAttribute('aria-pressed') === 'true'
+      || originalPause.classList.contains('active-amber');
+    pausedOriginal = !originalAlreadyPaused;
+    if (pausedOriginal) originalPause.click();
+    if (!run) reset();
+    lastFrame = undefined;
+    animation = requestAnimationFrame(animate);
+  });
+  modal.addEventListener('close', () => {
+    cancelAnimationFrame(animation);
+    lastFrame = undefined;
+    if (pausedOriginal) originalPause.click();
+    pausedOriginal = false;
+  });
+})({"name":"Rotary Tablet Press","process":"The simulated press is filling dies, compressing tablets, and discharging them. Compare the readings as new tablets pass through the stations.","runLabels":{"start":"Start press","stop":"Stop press","running":"Compressing","stopped":"Press stopped"},"metrics":[{"id":"actualForce","label":"Measured main force","unit":"kN","digits":1,"baseline":16.2},{"id":"hardness","label":"Tablet breaking force","unit":"N","digits":0,"baseline":91,"low":78,"alarm":"Low tablet breaking force"},{"id":"tabletMass","label":"Mean tablet mass","unit":"mg","digits":0,"baseline":350},{"id":"massRsd","label":"Mass variation (RSD)","unit":"%","digits":1,"baseline":0.8,"high":2.2,"alarm":"Variable die fill"},{"id":"feederSpeed","label":"Feeder speed","unit":"rpm","digits":0,"baseline":35},{"id":"sticking","label":"New sticking risk","unit":"%","digits":1,"baseline":1.2,"high":18,"alarm":"Sticking risk elevated"},{"id":"rejects","label":"Modeled rejects","unit":"%","digits":1,"baseline":2.3}],"actions":[{"id":"compression","label":"Restore the practice main compression setting and verify breaking force","mode":"running"},{"id":"clear-punch","label":"Clear simulated punch residue before restarting","mode":"stopped"},{"id":"match-feed","label":"Match the simulated feeder supply to turret demand","mode":"running"}],"scenarios":[{"id":"soft","name":"Low tablet breaking force","changes":{"actualForce":{"to":10.8},"hardness":{"to":68,"delay":8},"rejects":{"to":3.9,"delay":10}},"correctAction":"compression","outcome":"recover","debrief":"Measured main force fell before tablet breaking force declined, while mean tablet mass stayed near baseline. Restoring the practice compression setting corrected the trend for newly made simulated tablets."},{"id":"variation","name":"Variable die fill","changes":{"feederSpeed":{"to":25},"massRsd":{"to":2.6,"delay":4},"tabletMass":{"to":337,"delay":5},"rejects":{"to":5.3,"delay":8}},"correctAction":"match-feed","outcome":"recover","debrief":"Feeder speed fell before die-to-die mass variation widened, while mean tablet mass stayed within the practice band. Matching the simulated feed to turret demand improved fill consistency in the new tablets."},{"id":"sticking","name":"Punch face residue and picking","changes":{"sticking":{"to":26.2},"rejects":{"to":20.6,"delay":6}},"correctAction":"clear-punch","outcome":"recover","debrief":"Sticking risk rose while mass and compression readings stayed steady. A stopped virtual punch reset addressed the tooling issue. After restart, lower sticking and rejects confirmed improvement on new tablets."}]}, "pause", function createDetectionRun(config, scenario, onsetAt) {
+  const rampTime = 27;
+  const holdTime = 8;
+  const baseline = Object.fromEntries(config.metrics.map(metric => [metric.id, metric.baseline]));
+  const readings = { ...baseline };
+  const changed = {};
+  const marks = { onsetAt, alarmAt: null, noticedAt: null, responseAt: null, correctedAt: null, stableAt: null };
+  let running = false;
+  let elapsed = 0;
+  let stableFor = 0;
+  let observation = null;
+  let unsuccessful = 0;
+
+  function alarms() {
+    return config.metrics.filter(metric => readings[metric.id] < (metric.low ?? -Infinity)
+      || readings[metric.id] > (metric.high ?? Infinity));
+  }
+
+  function toggle() {
+    if (marks.stableAt != null) return false;
+    if (running && elapsed > onsetAt && marks.responseAt == null) marks.responseAt = elapsed;
+    running = !running;
+    return running;
+  }
+
+  function step(dt) {
+    if (!running || !Number.isFinite(dt) || dt <= 0) return;
+    elapsed += dt;
+    for (const [id, effect] of Object.entries(scenario.changes)) {
+      const exposure = Math.min(1, Math.max(0, (elapsed - onsetAt - (effect.delay || 0)) / rampTime));
+      const target = baseline[id] + (marks.correctedAt == null ? (effect.to - baseline[id]) * exposure : 0);
+      readings[id] += (target - readings[id]) * (1 - Math.exp(-dt / 2.7));
+      if (Math.abs(readings[id] - baseline[id]) > Math.abs((changed[id] ?? baseline[id]) - baseline[id])) {
+        changed[id] = readings[id];
+      }
+    }
+    if (marks.alarmAt == null && alarms().length) marks.alarmAt = elapsed;
+    if (marks.correctedAt == null || scenario.outcome === 'hold') return;
+
+    const healthy = !alarms().length && config.metrics.every(metric => {
+      const span = Math.abs((scenario.changes[metric.id]?.to ?? metric.baseline) - metric.baseline);
+      const tolerance = Math.max(10 ** -metric.digits, span * 0.1);
+      return Math.abs(readings[metric.id] - metric.baseline) <= tolerance;
+    });
+    stableFor = healthy ? Math.min(holdTime, stableFor + dt) : 0;
+    if (stableFor >= holdTime) {
+      marks.stableAt = elapsed;
+      running = false;
+    }
+  }
+
+  function flag(id) {
+    if (observation) return 'recorded';
+    const metric = config.metrics.find(item => item.id === id);
+    if (!metric) return 'missing';
+    const current = readings[id].toFixed(metric.digits);
+    const start = metric.baseline.toFixed(metric.digits);
+    const previous = (changed[id] ?? metric.baseline).toFixed(metric.digits);
+    if (elapsed <= onsetAt || (current === start && previous === start)) return 'unchanged';
+    observation = { id, start, value: current === start ? previous : current };
+    marks.noticedAt = elapsed;
+    return 'flagged';
+  }
+
+  function respond(id) {
+    if (!observation || marks.correctedAt != null) return 'unavailable';
+    const action = config.actions.find(item => item.id === id);
+    if (!action) return 'unavailable';
+    if (action.mode !== 'either' && running !== (action.mode === 'running')) return 'interlocked';
+    if (marks.responseAt == null) marks.responseAt = elapsed;
+    if (id !== scenario.correctAction) {
+      unsuccessful += 1;
+      return 'retry';
+    }
+    marks.correctedAt = elapsed;
+    if (scenario.outcome === 'hold') {
+      marks.stableAt = elapsed;
+      running = false;
+    }
+    return 'corrected';
+  }
+
+  function snapshot() {
+    return {
+      running, elapsed, stableFor, unsuccessful, readings: { ...readings }, marks: { ...marks },
+      alarms: [...new Set(alarms().map(metric => metric.alarm || metric.label))],
+      observation: observation && { ...observation }
+    };
+  }
+
+  return { toggle, step, flag, respond, snapshot };
+}, function createScenarioDeck(scenarios, random = Math.random) {
+  let pending = [];
+  let previous;
+  return function draw() {
+    if (!pending.length) {
+      pending = [...scenarios];
+      for (let index = pending.length - 1; index > 0; index -= 1) {
+        const swap = Math.floor(random() * (index + 1));
+        [pending[index], pending[swap]] = [pending[swap], pending[index]];
+      }
+      if (pending.length > 1 && pending.at(-1) === previous) {
+        [pending[0], pending[pending.length - 1]] = [pending.at(-1), pending[0]];
+      }
+    }
+    previous = pending.pop();
+    return previous;
+  };
+});
+</script>
+</body>
+</html>

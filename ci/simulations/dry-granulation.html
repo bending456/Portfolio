@@ -1,0 +1,1970 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Dry Granulation | Training Simulation</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --app: #0b1120;
+      --panel: #111827;
+      --well: #0d1525;
+      --surface: #1a2436;
+      --border: #28364b;
+      --text: #f1f5f9;
+      --muted: #a5b4c8;
+      --sky: #38bdf8;
+      --amber: #fbbf24;
+      --green: #34d399;
+      --rose: #fb7185;
+      --violet: #c084fc;
+      --mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--app);
+      color: var(--text);
+      font: 14px/1.45 Inter, 'Segoe UI', system-ui, sans-serif;
+    }
+    h1, h2, h3, p, figure { margin: 0; }
+    button, input, select { font: inherit; }
+    button, select, input[type='range'] { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; }
+    a { color: var(--sky); }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .sky { color: var(--sky); }
+    .amber { color: var(--amber); }
+    .green { color: var(--green); }
+    .rose { color: var(--rose); }
+    .violet { color: var(--violet); }
+
+    .scada-header {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: #111827;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 5px 18px #0005;
+    }
+    .header-inner {
+      max-width: 1712px;
+      margin: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 24px;
+    }
+    .brand, .toolbar, .title-line { display: flex; align-items: center; gap: 8px; }
+    .brand { gap: 11px; }
+    .toolbar, .title-line { flex-wrap: wrap; }
+    .toolbar { flex: 1; }
+    .brand-icon {
+      display: grid;
+      flex: 0 0 40px;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid #276180;
+      background: #11334a;
+      color: var(--sky);
+    }
+    h1 { font-size: 1.1rem; line-height: 1.15; letter-spacing: -.02em; }
+    .eyebrow, .metric-label { font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; }
+    .unit, .badge {
+      border: 1px solid #275747;
+      background: #142f2a;
+      color: #7be3b7;
+      font: 700 .68rem/1.3 var(--mono);
+      padding: 3px 6px;
+      border-radius: 5px;
+    }
+    .brand p { margin-top: 4px; font-size: .75rem; }
+    .pill {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: .72rem;
+    }
+    .pill label { color: var(--muted); font-weight: 700; }
+    .pill select, .pill input {
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--well);
+      color: var(--text);
+      min-height: 24px;
+      padding: 2px 5px;
+    }
+    .pill select { color: #9ee2ff; max-width: min(245px, 64vw); }
+    .pill input { width: 112px; }
+    .button, .step {
+      padding: 5px 9px;
+      min-height: 30px;
+      border: 1px solid #34465f;
+      border-radius: 6px;
+      background: #1d293c;
+      color: var(--text);
+      font-size: .75rem;
+      font-weight: 650;
+    }
+    .button:hover, .step:hover { filter: brightness(1.24); }
+    .button:disabled { cursor: default; opacity: .45; filter: none; }
+    .button.sky { border-color: #2b6880; background: #123044; color: #7ad5fd; }
+    .button.amber { border-color: #76591e; background: #352b17; color: #ffd16b; }
+    .button.green { border-color: #1e6855; background: #11392e; color: #81ebc5; }
+    .button.rose { border-color: #633443; background: #361f2a; color: #ff9aab; }
+    .speed-group { display: inline-flex; gap: 2px; }
+    .speed-group .button { padding-inline: 7px; }
+    .speed-group .button[aria-pressed='true'] { background: #1170a5; border-color: #54c7f9; color: white; }
+    .workspace {
+      max-width: 1712px;
+      margin: auto;
+      padding: 15px 16px 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr) minmax(0, 1.03fr);
+      align-items: start;
+      gap: 14px;
+    }
+    .stack { display: grid; gap: 12px; min-width: 0; }
+    .panel {
+      min-width: 0;
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel);
+      box-shadow: inset 0 1px #ffffff08, 0 3px 10px #0003;
+    }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .panel-title { font-size: .83rem; line-height: 1.25; font-weight: 750; text-transform: uppercase; letter-spacing: .025em; }
+    .subtitle { color: var(--muted); font-size: .73rem; margin-top: 3px; }
+    .clock { text-align: right; white-space: nowrap; }
+    .clock time { font-weight: 700; font-size: .91rem; }
+    .stage {
+      position: relative;
+      overflow: hidden;
+      height: clamp(318px, 33vw, 445px);
+      border-radius: 8px;
+      border: 1px solid #243047;
+      background: #070d1a;
+    }
+    #mimic { display: block; width: 100%; height: 100%; }
+    .mimic-legend { display: flex; flex-wrap: wrap; gap: 5px 13px; margin: 8px 0 10px; font-size: .71rem; }
+    .telemetry { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .metric {
+      min-width: 0;
+      padding: 7px 8px;
+      border: 1px solid #2b3a50;
+      border-radius: 7px;
+      background: var(--surface);
+    }
+    .metric-label { color: var(--muted); line-height: 1.22; }
+    .metric output { display: block; font-weight: 750; font-size: .9rem; margin-top: 3px; white-space: nowrap; }
+    .controls-panel { display: grid; gap: 10px; }
+    .controls-panel .panel-head { margin-bottom: 0; }
+    .control-group { display: grid; gap: 10px; padding: 10px; border: 1px solid #26354b; border-radius: 8px; background: var(--well); }
+    .control-group-fields { display: grid; gap: 9px; }
+    .control-group h3 { font-size: .72rem; letter-spacing: .035em; text-transform: uppercase; }
+    .range-top { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+    .range-top label, .field label { color: #d7e1ef; font-size: .75rem; font-weight: 550; }
+    .range-values { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .range-values output { min-width: 55px; text-align: center; font-weight: 700; font-size: .73rem; }
+    .step { padding: 1px 5px; width: 23px; min-height: 23px; }
+    input[type='range'] { display: block; width: 100%; margin: 3px 0 0; accent-color: #41b6f2; }
+    .field { min-width: 0; }
+    .field select {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+      padding: 5px;
+      background: #111b2d;
+      border: 1px solid #33445c;
+      border-radius: 5px;
+      color: var(--text);
+      font-size: .73rem;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .action-status { color: var(--muted); font-size: .72rem; }
+    .scenario-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 7px; margin-bottom: 7px; }
+    .scenario-head button { flex-shrink: 0; }
+    #scenarioTitle { font-size: 1.05rem; margin-top: 5px; line-height: 1.2; }
+    #scenarioBrief { margin: 8px 0; color: #cbd5e1; font-size: .83rem; }
+    .hint, .success { margin: 8px 0; border: 1px solid #614d23; border-radius: 6px; background: #322714; padding: 8px; font-size: .79rem; }
+    .success { border-color: #25634c; background: #102e26; color: #d1fae5; }
+    .success p { margin: 5px 0 7px; }
+    .goal-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; align-items: baseline; }
+    .goals { list-style: none; margin: 6px 0 8px; padding: 0; display: grid; gap: 5px; }
+    .goal { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; padding: 6px 7px; border-radius: 6px; background: var(--well); border: 1px solid var(--border); font-size: .76rem; }
+    .goal strong { white-space: nowrap; font-size: .73rem; color: var(--amber); }
+    .goal-mark { color: var(--amber); }
+    .goal.met { border-color: #285542; }
+    .goal.met .goal-mark, .goal.met strong { color: var(--green); }
+    progress { display: block; width: 100%; height: 10px; accent-color: var(--green); }
+    .alarm-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .alarm { font-size: .68rem; padding: 3px 5px; background: #3b202b; color: #fda4af; border: 1px solid #693441; border-radius: 4px; }
+    .trend-legend { display: flex; flex-wrap: wrap; gap: 4px 9px; margin-top: 6px; font-size: .69rem; }
+    #trend { width: 100%; height: 122px; display: block; background: #080e1c; border: 1px solid #243047; border-radius: 7px; }
+    .event-log { min-height: 64px; max-height: 130px; overflow: auto; margin: 0; padding: 6px 8px; list-style: none; border-radius: 6px; background: #080e1c; font-size: .72rem; color: #b7cce3; }
+    .event-log li + li { margin-top: 4px; }
+    .bottom-note { max-width: 1712px; margin: 0 auto; padding: 0 16px 16px; font-size: .73rem; color: var(--muted); }
+    #toast { position: fixed; right: 12px; bottom: 12px; max-width: min(420px, calc(100vw - 24px)); z-index: 5; padding: 8px 12px; border-radius: 6px; border: 1px solid #306383; background: #122c40; color: #def3ff; font-size: .8rem; }
+    dialog { width: min(560px, calc(100vw - 24px)); max-height: 88dvh; overflow: auto; color: var(--text); background: var(--panel); border: 1px solid #3b506a; border-radius: 10px; padding: 18px; }
+    dialog::backdrop { background: #040911bd; }
+    dialog p, dialog ol { margin: 9px 0; }
+    dialog ol { padding-left: 22px; }
+    dialog li + li { margin-top: 4px; }
+    .dialog-actions { text-align: right; }
+
+    @media (max-width: 1160px) {
+      .toolbar { flex-basis: 100%; }
+      .workspace { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .workspace > section:first-child { grid-row: span 2; }
+      .diagnosis { display: contents; }
+      .scenario-panel { grid-column: 2; grid-row: 1; }
+      .controls-panel { grid-column: 2; grid-row: 2; }
+      .stage { height: clamp(340px, 42vw, 454px); }
+    }
+    @media (max-width: 720px) {
+      .scada-header { position: relative; }
+      .header-inner, .workspace { padding: 10px; }
+      .workspace { display: flex; flex-direction: column; gap: 10px; }
+      .workspace > *, .diagnosis > * { width: 100%; }
+      .scenario-panel { order: -1; }
+      .stage { height: clamp(325px, 88vw, 425px); }
+    }
+    @media (max-width: 360px) {
+      .telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .panel { padding: 9px; }
+    }
+  </style>
+<style>
+  #dp-dialog {
+    --dp-bg: #111b2b;
+    --dp-well: #0b1422;
+    --dp-border: #32475e;
+    --dp-text: #edf5fd;
+    --dp-muted: #b0c2d6;
+    --dp-sky: #7ed9ff;
+    --dp-mint: #a1efcf;
+    --dp-warn: #ffbcbf;
+    color-scheme: dark;
+    width: min(1100px, calc(100vw - 24px));
+    max-width: none;
+    max-height: 92vh;
+    padding: 0;
+    margin: auto;
+    overflow: auto;
+    border: 1px solid #52718d;
+    border-radius: 12px;
+    background: var(--dp-bg);
+    color: var(--dp-text);
+    box-shadow: 0 12px 60px #0009;
+    font: 14px/1.45 'Segoe UI', system-ui, sans-serif;
+  }
+  #dp-dialog::backdrop { background: #020613d9; }
+  #dp-dialog *, #dp-dialog *::before, #dp-dialog *::after { box-sizing: border-box; }
+  #dp-dialog [hidden] { display: none !important; }
+  #dp-dialog h2, #dp-dialog h3, #dp-dialog p, #dp-dialog ol, #dp-dialog fieldset { margin: 0; }
+  #dp-dialog h2 { font-size: 1.55rem; line-height: 1.2; }
+  #dp-dialog h3 { font-size: .92rem; }
+  #dp-dialog button, #dp-dialog select {
+    min-height: 36px;
+    border: 1px solid var(--dp-border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    background: #172a40;
+    color: var(--dp-text);
+    font: inherit;
+  }
+  #dp-dialog button:hover:not(:disabled) { background: #26445e; }
+  #dp-dialog button:disabled, #dp-dialog select:disabled { opacity: .55; cursor: default; }
+  #dp-dialog button:focus-visible, #dp-dialog select:focus-visible { outline: 2px solid var(--dp-sky); outline-offset: 2px; }
+  #dp-dialog .dp-primary { border-color: #497c98; background: #164660; color: #f4fbff; }
+  #dp-dialog .dp-shell { padding: clamp(12px, 2.7vw, 24px); display: grid; gap: 14px; }
+  #dp-dialog .dp-head, #dp-dialog .dp-section-head, #dp-dialog .dp-transport, #dp-dialog .dp-actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
+  }
+  #dp-dialog .dp-head, #dp-dialog .dp-section-head { justify-content: space-between; }
+  #dp-dialog .dp-eyebrow { font-size: .72rem; color: var(--dp-sky); font-weight: 700; margin-bottom: 3px; }
+  #dp-dialog .dp-process, #dp-dialog .dp-muted, #dp-dialog .dp-foot { color: var(--dp-muted); }
+  #dp-dialog .dp-muted, #dp-dialog .dp-foot { font-size: .78rem; }
+  #dp-dialog .dp-transport {
+    border-block: 1px solid var(--dp-border); padding: 10px 0;
+  }
+  #dp-dialog .dp-timer { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  #dp-dialog .dp-timer span { color: var(--dp-muted); font-size: .78rem; }
+  #dp-dialog time, #dp-dialog output { font: 700 .9rem Consolas, 'Cascadia Mono', monospace; }
+  #dp-dialog .dp-state { padding: 3px 8px; border-radius: 4px; background: #23354a; font-size: .76rem; }
+  #dp-dialog .dp-speed { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; }
+  #dp-dialog .dp-dashboard { display: grid; grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  #dp-dialog .dp-trends, #dp-dialog .dp-operator, #dp-dialog .dp-review {
+    padding: 12px; border: 1px solid var(--dp-border); border-radius: 8px; background: var(--dp-well);
+  }
+  #dp-dialog .dp-trends, #dp-dialog .dp-operator, #dp-dialog .dp-review { display: grid; gap: 10px; min-width: 0; }
+  #dp-dialog .dp-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #dp-dialog .dp-metric { min-width: 0; padding: 8px; border: 1px solid #293f56; border-radius: 7px; background: #132235; }
+  #dp-dialog .dp-metric h4 { margin: 0; font-size: .76rem; color: var(--dp-muted); font-weight: 650; }
+  #dp-dialog .dp-metric output { display: block; margin-top: 3px; color: var(--dp-sky); overflow-wrap: anywhere; }
+  #dp-dialog .dp-metric.dp-limit output { color: var(--dp-warn); }
+  #dp-dialog canvas { display: block; width: 100%; height: 52px; margin-top: 5px; }
+  #dp-dialog .dp-alarm-panel { display: grid; gap: 5px; padding-top: 8px; border-top: 1px solid var(--dp-border); }
+  #dp-dialog #dp-alarms { color: var(--dp-muted); font-size: .82rem; }
+  #dp-dialog #dp-alarms.dp-active { color: var(--dp-warn); font-weight: 700; }
+  #dp-dialog .dp-actions select { flex: 1 1 150px; min-width: 0; max-width: 100%; }
+  #dp-dialog .dp-feedback:empty { display: none; }
+  #dp-dialog .dp-feedback { padding: 8px; border-radius: 5px; background: #20334a; color: #e3f0fd; font-size: .83rem; }
+  #dp-dialog fieldset { min-width: 0; border: 1px solid var(--dp-border); border-radius: 6px; padding: 8px; }
+  #dp-dialog legend { padding: 0 4px; font-weight: 650; }
+  #dp-dialog .dp-options { display: grid; gap: 6px; margin-top: 7px; }
+  #dp-dialog .dp-options button { text-align: left; }
+  #dp-dialog progress { display: block; width: 100%; height: 12px; margin-top: 6px; accent-color: var(--dp-mint); }
+  #dp-dialog .dp-review { grid-column: 1 / -1; background: #142d29; border-color: #3b685f; }
+  #dp-dialog .dp-review h3 { color: var(--dp-mint); }
+  #dp-dialog .dp-fault { font-size: 1.03rem; font-weight: 700; }
+  #dp-dialog .dp-timeline { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 7px; }
+  #dp-dialog .dp-timeline li { display: grid; gap: 5px; padding: 7px; border-top: 1px solid #42726a; font-size: .8rem; }
+  #dp-dialog .dp-timeline time { color: var(--dp-mint); }
+  @media (max-width: 880px) { #dp-dialog .dp-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 730px) { #dp-dialog .dp-dashboard { grid-template-columns: 1fr; } }
+  @media (max-width: 370px) { #dp-dialog .dp-metrics { grid-template-columns: 1fr; } }
+</style>
+
+</head>
+<body>
+<nav aria-label="Portfolio" style="padding:10px 16px;background:#09262e;color:#e4f2ee;font:14px/1.5 system-ui"><a href="/Portfolio/ci/projects/equipment-learning-simulators/" style="color:#9ce6d7">← All training simulations</a><span style="margin-left:18px">Portfolio demo · Illustrative values · For conceptual practice</span></nav>
+  <header class="scada-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="6.5" cy="11" r="4"/><circle cx="17.5" cy="11" r="4"/><path stroke-linecap="round" d="M12 3v4m0 9v5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="title-line"><h1>Dry Granulation Simulation</h1><span class="unit">DRY GRANULATION</span></div>
+          <p class="muted">Powder feed, ribbon formation, and milling</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="pill"><label for="scenario">Scenario</label><select id="scenario"></select></div>
+        <div class="pill"><label for="operator">Operator</label><input id="operator" type="text" maxlength="64" autocomplete="off" placeholder="Optional ID"></div>
+        <div class="speed-group" role="group" aria-label="Simulation speed">
+          <button class="button" id="pause" aria-pressed="false">Pause</button>
+          <button class="button mono" data-speed="1" aria-pressed="true">1×</button>
+          <button class="button mono" data-speed="2" aria-pressed="false">2×</button>
+          <button class="button mono" data-speed="4" aria-pressed="false">4×</button>
+        </div>
+        <button class="button" id="reset">Reset</button>
+        <div class="pill">Solved <span id="solved" class="mono green">0</span></div>
+        <button type="button" class="button sky" id="dp-launch" aria-haspopup="dialog" aria-controls="dp-dialog">Detection Practice</button>
+        <button class="button sky" id="openGuide">Process Guide</button>
+        <button class="button" id="fullscreen">Fullscreen</button>
+        <button class="button green" id="export">Export Record</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stack" aria-label="Machine cutaway and telemetry">
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2 class="panel-title">Roller Compactor Mimic</h2><p class="subtitle">Hopper, feed screw, rolls, and integrated mill</p></div>
+          <div class="clock"><p class="eyebrow muted">Run time</p><time id="clock" class="mono">00:00</time></div>
+        </div>
+        <figure>
+          <div class="stage"><canvas id="mimic" aria-label="Animated roller compactor cutaway. A feed screw moves powder from the hopper between the rolls to form ribbon. The ribbon enters the mill and granules exit through the screen.">Dry powder enters the roll nip, forms a ribbon, and is milled into granules.</canvas></div>
+          <figcaption class="mimic-legend"><span>● Dry powder</span><span class="sky">▬ Ribbon</span><span class="green">● Milled granules</span></figcaption>
+        </figure>
+        <div class="telemetry" id="telemetry" aria-label="Live process readings"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><div><h2 class="panel-title">Ribbon and granule quality</h2><p class="subtitle">Modeled measurements for this practice run</p></div></div>
+        <div class="telemetry" id="quality" aria-label="Ribbon and granule quality"></div>
+      </section>
+    </section>
+
+    <section class="panel controls-panel" aria-labelledby="controlsTitle">
+      <div class="panel-head"><div><h2 class="panel-title" id="controlsTitle">Operator CPP Control Panel</h2><p class="subtitle">Adjust the simulated process and hardware</p></div></div>
+      <section class="control-group">
+        <h3 class="amber">Powder feed</h3>
+        <div id="feedControls" class="control-group-fields"></div>
+        <div class="actions"><button class="button rose" id="pauseFeed" aria-pressed="false">Pause feed</button></div>
+        <p id="feedStatus" class="action-status" role="status"></p>
+      </section>
+      <section class="control-group">
+        <h3 class="sky">Roll compaction</h3>
+        <div id="rollControls" class="control-group-fields"></div>
+      </section>
+      <section class="control-group">
+        <h3 class="violet">Milling and sizing</h3>
+        <div id="millControls" class="control-group-fields"></div>
+        <div class="field"><label for="screen">Mill screen opening</label><select id="screen"><option value="fine">Fine · 0.8 mm</option><option value="standard">Standard · 1.2 mm</option><option value="coarse">Coarse · 1.8 mm</option></select></div>
+        <div class="actions"><button class="button green" id="clearScreen">Reset simulated screen</button></div>
+        <p id="screenStatus" class="action-status" role="status"></p>
+      </section>
+    </section>
+
+    <aside class="stack diagnosis" aria-label="Scenario, alarms, and trends">
+      <section class="panel scenario-panel">
+        <div class="scenario-head">
+          <div><span id="scenarioTag" class="badge">Free run</span><h2 id="scenarioTitle"></h2></div>
+          <button class="button amber" id="hintButton" aria-expanded="false" aria-controls="hint">Diagnostic Hint</button>
+        </div>
+        <p id="scenarioBrief"></p>
+        <p id="hint" class="hint" hidden></p>
+        <div id="goalPanel" hidden>
+          <div class="goal-head"><h3 class="eyebrow muted">Stabilization targets</h3><span id="holdText" class="mono sky">0 / 8 s</span></div>
+          <ul id="goals" class="goals"></ul>
+          <progress id="hold" value="0" max="8" aria-label="Stabilization hold"></progress>
+        </div>
+        <div id="success" class="success" role="status" hidden>
+          <strong>Process stabilized</strong>
+          <p id="debrief"></p>
+          <button class="button green" id="next">Next scenario →</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2 class="panel-title">SCADA Alarm Annunciator</h2><span id="alarmCount" class="mono green"></span></div>
+        <div id="alarms" class="alarm-list" aria-label="Current simulated alarms"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><div><h2 class="panel-title">Live Process Trend</h2><p class="subtitle">Last 60 simulated seconds · %</p></div></div>
+        <canvas id="trend" aria-label="Chart of ribbon continuity, mill load, and fines over the last 60 simulated seconds."></canvas>
+        <div class="trend-legend"><span class="sky">● Ribbon continuity</span><span class="violet">● Mill load</span><span class="amber">● Fines</span></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2 class="panel-title">Practice Event Log</h2></div>
+        <ol id="log" class="event-log mono"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <p class="bottom-note">Simulation for operator practice. On production equipment, follow the approved site procedure and batch record.</p>
+  <p id="toast" role="status" hidden></p>
+
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <h2 id="guideTitle">How roller compaction works</h2>
+    <p>A feed screw meters dry powder into the nip between two counter-rotating rolls. The rolls compact it into a ribbon. The integrated mill breaks the ribbon into granules, and the screen helps control the size that passes through.</p>
+    <ol>
+      <li>Start in <strong>Free Run</strong>. Follow the powder, ribbon, and granules through the cutaway.</li>
+      <li>Change feed screw speed and compare actual feed, roll gap, and ribbon continuity. Then vary the mill speed or screen and watch fines and oversize.</li>
+      <li>Select a fault, read the alarms and trends, and use the example in <strong>Diagnostic Hint</strong> if needed.</li>
+      <li>Hold the goals for eight simulated seconds. Explain the cause and identify two readings that confirmed recovery.</li>
+    </ol>
+    <p>Density, fines, and oversize are simulated indicators. The actual relationship between settings and granule size depends on the equipment and formulation. <strong>Reset simulated screen</strong> represents a state change inside the exercise.</p>
+    
+    <form method="dialog" class="dialog-actions"><button class="button" autofocus>Close</button></form>
+  </dialog>
+
+  <script>
+    'use strict';
+    // The loads, targets, and worked settings are synthetic training examples.
+    const COMPACTOR_INPUT_LIMITS = {
+      feedRate: [0, 80, 1],
+      rollSpeed: [2, 20, 1],
+      rollForce: [1, 15, 0.5],
+      gap: [0.8, 4, 0.1],
+      millSpeed: [200, 1400, 50]
+    };
+    
+    const COMPACTOR_MODEL_DEFAULTS = {
+      feedRate: 42,
+      rollSpeed: 9,
+      rollForce: 7,
+      gap: 1.8,
+      millSpeed: 650,
+      screen: "standard"
+    };
+    
+    const COMPACTOR_MODEL_SCREENS = {
+      fine: { aperture: 0.8, capacity: 0.8 },
+      standard: { aperture: 1.2, capacity: 1 },
+      coarse: { aperture: 1.8, capacity: 1.15 }
+    };
+    
+    const compactorThroughputGoal = (minimum) => ({
+      label: `Active granule throughput ≥ ${minimum} kg/h`,
+      test: (state) => !state.feedPaused && state.actualFeed > 0 && state.granuleThroughput >= minimum,
+      display: (state) => `${state.granuleThroughput.toFixed(0)} kg/h`
+    });
+    
+    const compactorContinuityGoal = (minimum) => ({
+      label: `Ribbon continuity ≥ ${minimum}%`,
+      test: (state) => state.ribbonContinuity >= minimum,
+      display: (state) => `${state.ribbonContinuity.toFixed(0)}%`
+    });
+    
+    const compactorDensityGoal = {
+      label: "Ribbon density 0.92–1.24 g/cm³",
+      test: (state) => state.ribbonDensity >= 0.92 && state.ribbonDensity <= 1.24,
+      display: (state) => `${state.ribbonDensity.toFixed(2)} g/cm³`
+    };
+    
+    const compactorFinesGoal = {
+      label: "Granule fines ≤ 10%",
+      test: (state) => state.fines <= 10,
+      display: (state) => `${state.fines.toFixed(1)}%`
+    };
+    
+    const compactorOversizeGoal = {
+      label: "Oversize granules ≤ 10%",
+      test: (state) => state.oversize <= 10,
+      display: (state) => `${state.oversize.toFixed(1)}%`
+    };
+    
+    const compactorMillLoadGoal = {
+      label: "Mill load ≤ 80%",
+      test: (state) => state.millLoad <= 80,
+      display: (state) => `${state.millLoad.toFixed(0)}%`
+    };
+    
+    const COMPACTOR_SCENARIOS = [
+      {
+        id: "sandbox",
+        title: "Free-Run Dry Granulation",
+        symptom: "Follow the powder from the feed screw to the rolls. Watch the ribbon form in the nip and break into granules at the mill and screen.",
+        hint: "Change one control at a time. Try a different roll force while holding feed steady, then change the screen and observe the granule size indicators.",
+        debrief: "The rolls compact powder into ribbon. The mill breaks that ribbon into granules, and the screen influences which sizes pass.",
+        goals: []
+      },
+      {
+        id: "starved",
+        title: "Feed Starvation",
+        symptom: "The feed screw is delivering too little powder for the roll speed in this exercise. The ribbon is intermittent and granule throughput is low.",
+        hint: "Try 42 rpm on the feed screw and 9 rpm on the rolls. Watch actual feed, ribbon continuity, and granule throughput recover.",
+        debrief: "Balancing powder delivery with roll demand supplied the nip more evenly. The ribbon became more continuous and more granules reached the outlet.",
+        startingInputs: { feedRate: 16, rollSpeed: 12 },
+        goals: [
+          {
+            label: "Actual powder feed ≥ 75 kg/h",
+            test: (state) => state.actualFeed >= 75,
+            display: (state) => `${state.actualFeed.toFixed(0)} kg/h`
+          },
+          compactorContinuityGoal(84),
+          compactorThroughputGoal(70)
+        ]
+      },
+      {
+        id: "surge",
+        title: "Overfeeding and Gap Surging",
+        symptom: "Powder arrives faster than the rolls can accept in this exercise. Roll load is high, the measured gap swings, and ribbon continuity falls.",
+        hint: "Try lowering the feed screw to 43 rpm and raising the roll speed to 9 rpm. Watch the measured gap as the roll load drops.",
+        debrief: "The simulated measured gap responded to the load at the nip. A steadier supply relative to roll capacity stabilized both the gap and the ribbon.",
+        startingInputs: { feedRate: 68, rollSpeed: 7 },
+        goals: [
+          {
+            label: "Roll load ≤ 88%",
+            test: (state) => state.rollLoad <= 88,
+            display: (state) => `${state.rollLoad.toFixed(0)}%`
+          },
+          {
+            label: "Measured roll gap 1.5–2.2 mm",
+            test: (state) => state.rollGap >= 1.5 && state.rollGap <= 2.2,
+            display: (state) => `${state.rollGap.toFixed(2)} mm`
+          },
+          compactorContinuityGoal(84),
+          compactorThroughputGoal(70)
+        ]
+      },
+      {
+        id: "weak",
+        title: "Weak Ribbon",
+        symptom: "The ribbon density is low even though powder reaches the rolls. The fragile ribbon yields extra fines in the mill under the simulated conditions.",
+        hint: "Raise simulated roll force to 7.0 kN/cm and keep the standard screen and 650 rpm mill speed. Watch ribbon density and the fines indicator.",
+        debrief: "The simulated force change improved the ribbon before it reached the mill. The lower fines result came from correcting the material entering the mill.",
+        startingInputs: { rollForce: 2.5 },
+        goals: [
+          compactorDensityGoal,
+          compactorFinesGoal,
+          compactorContinuityGoal(84),
+          compactorThroughputGoal(70)
+        ]
+      },
+      {
+        id: "dense",
+        title: "Overcompacted Ribbon",
+        symptom: "Ribbon density is high in this exercise. Large fragments are more common after milling and the mill carries a heavier load.",
+        hint: "Try 7.0 kN/cm roll force and a 1.8 mm gap. Keep the mill at 650 rpm with the standard 1.2 mm screen while you watch the ribbon and granule readings.",
+        debrief: "The simulated roll settings produced a less dense ribbon. Follow the ribbon density and oversize readings together to see how the upstream change affected milling.",
+        startingInputs: { rollForce: 14, gap: 1.3 },
+        goals: [
+          compactorDensityGoal,
+          compactorOversizeGoal,
+          compactorMillLoadGoal,
+          compactorThroughputGoal(70)
+        ]
+      },
+      {
+        id: "fines",
+        title: "Excess Fines After Milling",
+        symptom: "Ribbon density is within the target range, yet the discharge shows more fines. The simulated mill is running fast with a fine screen.",
+        hint: "Try 650 rpm mill speed and the standard 1.2 mm screen. Leave the roll force at 7.0 kN/cm and compare the fines and oversize indicators.",
+        debrief: "The ribbon was already within the simulated density target. Changing the milling conditions altered the size distribution at the granule outlet.",
+        startingInputs: { millSpeed: 1150, screen: "fine" },
+        goals: [
+          compactorDensityGoal,
+          compactorFinesGoal,
+          compactorOversizeGoal,
+          compactorThroughputGoal(70)
+        ]
+      },
+      {
+        id: "screen",
+        title: "Restricted Mill Screen",
+        symptom: "Powder feed and ribbon formation continue, but granule throughput is low and the simulated mill load is high.",
+        hint: "Pause feed, select Reset simulated screen, then resume feed. Verify that mill load falls and granule throughput returns.",
+        debrief: "Comparing upstream feed with downstream throughput helped locate the modeled restriction. Resuming feed confirmed recovery under active load.",
+        screenRestricted: true,
+        goals: [
+          {
+            label: "Simulated screen restriction cleared",
+            test: (state) => !state.screenRestricted,
+            display: (state) => state.screenRestricted ? "Restricted" : "Available"
+          },
+          compactorMillLoadGoal,
+          compactorThroughputGoal(70)
+        ]
+      }
+    ];
+    
+    function createCompactorEngine() {
+      const holdSeconds = 8;
+      const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+      const drift = (value, target, dt, timeConstant) =>
+        value + (target - value) * (1 - Math.exp(-dt / timeConstant));
+    
+      let scenario;
+      let state;
+    
+      function modelTargets() {
+        const { feedRate, rollSpeed, rollForce, gap, millSpeed, screen } = state.inputs;
+        const screenType = COMPACTOR_MODEL_SCREENS[screen];
+    
+        // Powder delivery and roll intake can be out of balance.
+        const rollCapacity = rollSpeed * 12 * (0.74 + 0.26 * (gap / 1.8));
+        const commandedFeed = state.feedPaused ? 0 : feedRate * 2.5;
+        const feedRatio = commandedFeed / rollCapacity;
+        const surgeSize = clamp((feedRatio - 1.12) * 0.24, 0, 0.32);
+        const surge = Math.sin(state.elapsed * 2.3) * surgeSize;
+        const actualFeed = commandedFeed * (1 + surge);
+        const actualFeedRatio = actualFeed / rollCapacity;
+        const ribbonRate = Math.min(actualFeed, rollCapacity);
+    
+        // The actual gap moves with the modeled load at the nip.
+        const gapShift = clamp((actualFeedRatio - 0.96) * 0.34, -0.28, 0.72);
+        const rollGap = clamp(gap + gapShift + surge * 1.4, 0.5, 5.2);
+        const rollLoad = clamp(12 + actualFeedRatio * 52 + rollForce * 1.6, 0, 100);
+        const starvation = Math.max(0, 0.82 - actualFeedRatio);
+        const overfeeding = Math.max(0, actualFeedRatio - 1.13);
+        const weakForce = Math.max(0, 3.4 - rollForce);
+        const ribbonContinuity = clamp(98 - starvation * 100 - overfeeding * 50 - weakForce * 6, 0, 100);
+        const ribbonThickness = rollGap * (0.99 + Math.max(0, rollForce - 6) * 0.005);
+        const ribbonDensity = clamp(
+          0.99 + (rollForce - 6) * 0.074 + (1.8 - rollGap) * 0.1 +
+            (8.8 - rollSpeed) * 0.007 - starvation * 0.22,
+          0.35,
+          1.85
+        );
+    
+        // Milling responds to both ribbon properties and the selected screen.
+        const densityResistance = 1 + Math.max(0, ribbonDensity - 1.16) * 0.6;
+        const restriction = state.screenRestricted ? 0.31 : 1;
+        const millCapacity =
+          (120 + (millSpeed - 650) * 0.105) * screenType.capacity * restriction / densityResistance;
+        const granuleThroughput = Math.min(ribbonRate, millCapacity);
+        const restrictionLoad = state.screenRestricted ? 12 : 0;
+        const millLoad = clamp(15 + (ribbonRate / millCapacity) * 55 + restrictionLoad, 0, 100);
+    
+        const millingFines = Math.max(0, millSpeed - 700) * 0.026 + Math.max(0, 1.2 - screenType.aperture) * 10.5;
+        const fines = clamp(
+          3.5 + Math.max(0, 0.94 - ribbonDensity) * 46 + millingFines + Math.max(0, millLoad - 85) * 0.08,
+          0,
+          45
+        );
+        const oversize = clamp(
+          3.2 + Math.max(0, ribbonDensity - 1.18) * 30 + Math.max(0, 650 - millSpeed) * 0.02 +
+            Math.max(0, screenType.aperture - 1.2) * 13,
+          0,
+          45
+        );
+    
+        const producingRibbon = ribbonRate > 0;
+        return {
+          actualFeed,
+          rollGap,
+          ribbonThickness: producingRibbon ? ribbonThickness : 0,
+          ribbonDensity: producingRibbon ? ribbonDensity : 0,
+          ribbonContinuity: producingRibbon ? ribbonContinuity : 0,
+          rollLoad,
+          millLoad,
+          granuleThroughput,
+          fines: producingRibbon ? fines : 0,
+          oversize: producingRibbon ? oversize : 0
+        };
+      }
+    
+      function load(id) {
+        scenario = COMPACTOR_SCENARIOS.find((entry) => entry.id === id) ?? COMPACTOR_SCENARIOS[0];
+        state = {
+          scenarioId: scenario.id,
+          elapsed: 0,
+          inputs: { ...COMPACTOR_MODEL_DEFAULTS, ...scenario.startingInputs },
+          feedPaused: false,
+          screenRestricted: scenario.screenRestricted ?? false,
+          hold: 0,
+          resolved: false
+        };
+        Object.assign(state, modelTargets());
+        return snapshot();
+      }
+    
+      function set(name, value) {
+        if (name === "screen") {
+          if (!Object.hasOwn(COMPACTOR_MODEL_SCREENS, value)) return false;
+        } else {
+          if (!Object.hasOwn(COMPACTOR_INPUT_LIMITS, name)) return false;
+          const [min, max, increment] = COMPACTOR_INPUT_LIMITS[name];
+          const numericValue = Number(value);
+          if (!Number.isFinite(numericValue)) return false;
+          const boundedValue = clamp(numericValue, min, max);
+          value = Number((min + Math.round((boundedValue - min) / increment) * increment).toFixed(1));
+        }
+        state.inputs[name] = value;
+        return true;
+      }
+    
+      function toggleFeed() {
+        state.feedPaused = !state.feedPaused;
+        if (state.feedPaused) {
+          state.actualFeed = 0;
+          if (!state.resolved) state.hold = 0;
+        }
+        return state.feedPaused;
+      }
+    
+      function clearScreen() {
+        if (!state.feedPaused || !state.screenRestricted) return false;
+        state.screenRestricted = false;
+        return true;
+      }
+    
+      function advance(dt) {
+        state.elapsed += dt;
+        const target = modelTargets();
+        state.actualFeed = drift(state.actualFeed, target.actualFeed, dt, 0.8);
+        state.rollGap = drift(state.rollGap, target.rollGap, dt, 0.55);
+        state.ribbonThickness = drift(state.ribbonThickness, target.ribbonThickness, dt, 1.5);
+        state.ribbonDensity = drift(state.ribbonDensity, target.ribbonDensity, dt, 2.7);
+        state.ribbonContinuity = drift(state.ribbonContinuity, target.ribbonContinuity, dt, 1.9);
+        state.rollLoad = drift(state.rollLoad, target.rollLoad, dt, 1);
+        state.millLoad = drift(state.millLoad, target.millLoad, dt, 2.1);
+        state.granuleThroughput = drift(state.granuleThroughput, target.granuleThroughput, dt, 2);
+        state.fines = drift(state.fines, target.fines, dt, 3.2);
+        state.oversize = drift(state.oversize, target.oversize, dt, 3.2);
+    
+        if (scenario.goals.length === 0 || state.resolved) return;
+        const allMet = scenario.goals.every(({ test }) => test(state));
+        state.hold = allMet ? Math.min(holdSeconds, state.hold + dt) : 0;
+        if (state.hold + 1e-9 >= holdSeconds) {
+          state.hold = holdSeconds;
+          state.resolved = true;
+        }
+      }
+    
+      function step(dt) {
+        if (!Number.isFinite(dt) || dt <= 0) return;
+        const steps = Math.ceil(dt / 0.2);
+        const duration = dt / steps;
+        for (let index = 0; index < steps; index += 1) advance(duration);
+      }
+    
+      function snapshot() {
+        return { ...state, inputs: { ...state.inputs } };
+      }
+    
+      load("sandbox");
+      return { load, step, set, toggleFeed, clearScreen, snapshot };
+    }
+    
+    function createCompactorMimic(canvas) {
+      const ctx = canvas.getContext("2d");
+      const palette = {
+        background: "#0a1424",
+        outline: "#74869c",
+        steel: "#263a50",
+        darkSteel: "#14243a",
+        cyan: "#78d9ee",
+        powder: "#e0eaf3",
+        ribbon: "#83cce3",
+        output: "#95e2cc",
+        amber: "#edaa61",
+        rose: "#f0879f",
+        label: "#d8e6f2",
+        muted: "#96abc3",
+        track: "#36536d"
+      };
+    
+      const screens = {
+        fine: { size: "0.8", holes: 13 },
+        standard: { size: "1.2", holes: 10 },
+        coarse: { size: "1.8", holes: 7 }
+      };
+    
+      const grains = Array.from({ length: 48 }, (_, index) => ({
+        phase: (index * 0.61803398875) % 1,
+        lane: (index * 0.75487766625) % 1,
+        size: (index * 17 % 11) / 10
+      }));
+    
+      function clamp(value, lower, upper) {
+        return Math.min(upper, Math.max(lower, value));
+      }
+    
+      function dot(x, y, radius, fill) {
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+    
+      function line(points, stroke, width = 1) {
+        ctx.beginPath();
+        ctx.moveTo(points[0][0], points[0][1]);
+        for (let index = 1; index < points.length; index++) {
+          ctx.lineTo(points[index][0], points[index][1]);
+        }
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+    
+      function polygon(points, fill, stroke, width = 1) {
+        ctx.beginPath();
+        ctx.moveTo(points[0][0], points[0][1]);
+        for (let index = 1; index < points.length; index++) {
+          ctx.lineTo(points[index][0], points[index][1]);
+        }
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = width;
+          ctx.stroke();
+        }
+      }
+    
+      function arrow(x, y, angle, fill, size = 5) {
+        const cosine = Math.cos(angle);
+        const sine = Math.sin(angle);
+        polygon([
+          [x + cosine * size, y + sine * size],
+          [x - cosine * size - sine * size * 0.61, y - sine * size + cosine * size * 0.61],
+          [x - cosine * size + sine * size * 0.61, y - sine * size - cosine * size * 0.61]
+        ], fill);
+      }
+    
+      function text(value, x, y, align, color, size = 10, weight = 600) {
+        ctx.textAlign = align;
+        ctx.font = weight + " " + size + "px system-ui, sans-serif";
+        ctx.fillStyle = color;
+        ctx.fillText(value, x, y);
+      }
+    
+      function label(title, x, y, sub, accent = palette.muted) {
+        text(title, x, y, "left", palette.label, 10, 700);
+        if (sub) text(sub, x, y + 13, "left", accent, 9);
+      }
+    
+      function drawRoll(x, y, radius, angle, clockwise, load) {
+        const ring = load >= 85 ? palette.amber : palette.outline;
+        dot(x, y, radius + 1, ring);
+        dot(x, y, radius - 1, palette.steel);
+        dot(x, y, radius - 5, palette.darkSteel);
+        dot(x, y, radius - 7, palette.steel);
+        for (let index = 0; index < 10; index++) {
+          const spoke = angle + index * Math.PI * 0.2;
+          const cosine = Math.cos(spoke);
+          const sine = Math.sin(spoke);
+          line([
+            [x + cosine * radius * 0.37, y + sine * radius * 0.37],
+            [x + cosine * radius * 0.91, y + sine * radius * 0.91]
+          ], index === 0 ? palette.cyan : palette.track, index === 0 ? 2.1 : 1);
+        }
+        dot(x, y, 4, ring);
+    
+        const arcRadius = radius + 7;
+        const start = clockwise ? Math.PI * 0.79 : Math.PI * 0.21;
+        const end = clockwise ? Math.PI * 1.23 : -Math.PI * 0.23;
+        ctx.beginPath();
+        ctx.arc(x, y, arcRadius, start, end, !clockwise);
+        ctx.strokeStyle = palette.cyan;
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+        arrow(
+          x + Math.cos(end) * arcRadius,
+          y + Math.sin(end) * arcRadius,
+          end + (clockwise ? Math.PI / 2 : -Math.PI / 2),
+          palette.cyan,
+          3.6
+        );
+      }
+    
+      function draw(state) {
+        if (!ctx) return;
+        const bounds = canvas.getBoundingClientRect();
+        const width = bounds.width;
+        const height = bounds.height;
+        if (width < 160 || height < 130) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const pixelWidth = Math.round(width * dpr);
+        const pixelHeight = Math.round(height * dpr);
+        if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+          canvas.width = pixelWidth;
+          canvas.height = pixelHeight;
+        }
+        ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = palette.background;
+        ctx.fillRect(0, 0, width, height);
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+    
+        const inputs = state.inputs;
+        const elapsed = state.elapsed;
+        const screen = screens[inputs.screen] || screens.standard;
+        const feed = clamp(state.actualFeed / Math.max(1, inputs.feedRate), 0, 1.25);
+        const output = clamp(state.granuleThroughput / Math.max(1, inputs.feedRate), 0, 1.35);
+        const continuity = clamp(state.ribbonContinuity / 100, 0, 1);
+        const fines = clamp(state.fines / 100, 0, 1);
+        const oversize = clamp(state.oversize / 100, 0, 1);
+        const density = clamp((state.ribbonDensity - 0.35) / 0.85, 0, 1);
+        const feedActive = state.actualFeed > 0.1 && !state.feedPaused;
+        const outputActive = state.granuleThroughput > 0.1;
+        const millFault = state.screenRestricted || state.millLoad >= 85;
+        const rollFault = state.rollLoad >= 85;
+        const powderTint = feedActive ? palette.powder : "#8ea6bd";
+        const ribbonTint = continuity < 0.65 ? palette.amber : palette.ribbon;
+        const feedAccent = state.feedPaused ? palette.amber : palette.cyan;
+        const outputAccent = millFault ? palette.amber : palette.output;
+    
+        const cx = width * 0.48;
+        const rightLabelX = width > 410 ? width * 0.70 : width * 0.69;
+        const leftLabelX = Math.max(10, width * 0.04);
+        const hopperTop = height * 0.115;
+        const hopperSide = height * 0.213;
+        const screwTop = height * 0.288;
+        const screwBottom = height * 0.393;
+        const rollY = height * 0.49;
+        const radius = Math.min(width * 0.095, height * 0.097);
+        const nipWidth = clamp(5 + state.rollGap * 3.1, 6, 23);
+        const rollLeft = cx - radius - nipWidth / 2;
+        const rollRight = cx + radius + nipWidth / 2;
+        const ribbonTop = rollY + radius * 0.42;
+        const millTop = height * 0.68;
+        const millY = height * 0.745;
+        const millRadius = Math.min(height * 0.045, width * 0.059);
+        const screenRadius = millRadius + Math.min(12, radius * 0.29);
+        const screenBottom = millY + screenRadius;
+        const outletBottom = height * 0.955;
+        const hopperHalf = Math.min(width * 0.161, height * 0.158);
+        const screwHalf = Math.min(20, width * 0.057);
+        const millHalf = screenRadius + 8;
+        const ribbonHalf = clamp(3 + state.ribbonThickness * 2.6, 4, nipWidth * 0.47 + 2);
+        const shaftCasingHalf = Math.max(millHalf * 0.65, screwHalf + 2);
+    
+        // Light centerline and base references organize the cutaway.
+        ctx.setLineDash([3, 5]);
+        line([[cx, hopperTop - 9], [cx, outletBottom + 2]], "#2d445a");
+        ctx.setLineDash([]);
+        label("POWDER HOPPER", leftLabelX, hopperTop + 11, state.feedPaused ? "Feed paused" : "Powder in", feedAccent);
+        label("FEED SCREW", rightLabelX, screwTop + 8, Math.round(state.actualFeed) + " kg/h actual", feedAccent);
+        label("ROLLS + NIP", leftLabelX, rollY - radius - 9, state.rollGap.toFixed(1) + " mm gap", rollFault ? palette.amber : palette.cyan);
+        label("RIBBON", rightLabelX, rollY + radius + 5, Math.round(state.ribbonContinuity) + "% continuous", ribbonTint);
+        label("MILL + SCREEN", leftLabelX, millY + 5, screen.size + " mm " + (state.screenRestricted ? "restricted" : "open"), outputAccent);
+        label("GRANULES", rightLabelX, screenBottom + 27, Math.round(state.granuleThroughput) + " kg/h out", outputAccent);
+    
+        // Powder hopper and feed screw guide loose powder into the roll nip.
+        const hopper = [
+          [cx - hopperHalf, hopperTop], [cx + hopperHalf, hopperTop],
+          [cx + hopperHalf, hopperSide], [cx + screwHalf, screwTop],
+          [cx - screwHalf, screwTop], [cx - hopperHalf, hopperSide]
+        ];
+        polygon(hopper, palette.darkSteel, palette.outline, 1.6);
+        ctx.save();
+        ctx.clip();
+        const fillHeight = hopperSide - hopperTop;
+        const fillY = hopperSide - fillHeight * clamp(0.38 + feed * 0.22, 0.37, 0.67);
+        polygon([
+          [cx - hopperHalf, fillY + 3], [cx - hopperHalf * 0.35, fillY - 5],
+          [cx + hopperHalf * 0.35, fillY - 4], [cx + hopperHalf, fillY + 4],
+          [cx + hopperHalf, screwTop], [cx - hopperHalf, screwTop]
+        ], feedActive ? "#1f4256" : "#1d3449");
+        for (let index = 0; index < 34; index++) {
+          const grain = grains[index];
+          const fall = (grain.phase + elapsed * (feedActive ? 0.19 * feed : 0)) % 1;
+          const y = fillY + Math.max(3, (screwTop - fillY - 3) * fall);
+          const taper = Math.max(0, (y - hopperSide) / (screwTop - hopperSide));
+          const half = hopperHalf - taper * (hopperHalf - screwHalf);
+          const x = cx + (grain.lane * 2 - 1) * (half - 3);
+          dot(x, y, 0.75 + grain.size * 1.22, powderTint);
+        }
+        ctx.restore();
+        line([[cx - hopperHalf - 4, hopperTop], [cx + hopperHalf + 4, hopperTop]], "#91a6bc", 1.8);
+    
+        polygon([
+          [cx - screwHalf, screwTop], [cx + screwHalf, screwTop],
+          [cx + screwHalf, screwBottom], [cx - screwHalf, screwBottom]
+        ], "#162b40", palette.outline, 1.5);
+        line([[cx, screwTop + 2], [cx, screwBottom - 2]], palette.track, 2);
+        const screwPhase = feedActive ? elapsed * (5 + feed * 3) : 0;
+        ctx.beginPath();
+        for (let index = 0; index < 41; index++) {
+          const fraction = index / 40;
+          const x = cx + (screwHalf - 4) * Math.sin(fraction * Math.PI * 7 - screwPhase);
+          const y = screwTop + 3 + fraction * (screwBottom - screwTop - 6);
+          if (index === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = feedAccent;
+        ctx.stroke();
+    
+        polygon([
+          [cx - screwHalf, screwBottom], [cx + screwHalf, screwBottom],
+          [cx + nipWidth * 0.45, rollY - 4], [cx - nipWidth * 0.45, rollY - 4]
+        ], "#1e3a50", palette.outline, 1.15);
+        if (feedActive) {
+          for (let index = 0; index < 7; index++) {
+            const grain = grains[index];
+            const flowPhase = (grain.phase + elapsed * 0.7 * feed) % 1;
+            const y = screwBottom - 1 + flowPhase * (rollY - screwBottom + 3);
+            const half = screwHalf * (1 - flowPhase) + nipWidth * 0.36 * flowPhase;
+            dot(cx + (grain.lane * 2 - 1) * half * 0.8, y, 0.9 + grain.size, powderTint);
+          }
+        }
+    
+        // Clockwise left roll and counterclockwise right roll pull material down.
+        const rollAngle = elapsed * inputs.rollSpeed * Math.PI / 30;
+        drawRoll(rollLeft, rollY, radius, rollAngle, true, state.rollLoad);
+        drawRoll(rollRight, rollY, radius, -rollAngle, false, state.rollLoad);
+        if (feedActive) arrow(cx, rollY + 3, Math.PI / 2, palette.cyan, 3.6);
+    
+        // Ribbon geometry follows thickness, continuity and density.
+        const ribbonSpan = Math.max(4, millTop - ribbonTop);
+        const ribbonGradient = ctx.createLinearGradient(cx - ribbonHalf, 0, cx + ribbonHalf, 0);
+        ribbonGradient.addColorStop(0, ribbonTint);
+        ribbonGradient.addColorStop(0.46, density > 0.47 ? "#c0e6f0" : "#aab8c7");
+        ribbonGradient.addColorStop(1, ribbonTint);
+        if (feedActive) {
+          const shift = (elapsed * (12 + inputs.rollSpeed * 1.1)) % 11;
+          for (let index = -1; index < Math.ceil(ribbonSpan / 11); index++) {
+            const y1 = Math.max(ribbonTop, ribbonTop + index * 11 + shift);
+            const y2 = Math.min(millTop, ribbonTop + index * 11 + shift + 3 + continuity * 9);
+            if (y2 <= y1) continue;
+            const edge = (1 - continuity) * ((index % 3) - 1) * 1.75;
+            polygon([
+              [cx - ribbonHalf + edge, y1], [cx + ribbonHalf + edge, y1],
+              [cx + ribbonHalf - edge * 0.6, y2], [cx - ribbonHalf - edge * 0.6, y2]
+            ], ribbonGradient);
+          }
+        }
+    
+        // The mill rotor breaks the ribbon above the perforated screen.
+        polygon([
+          [cx - shaftCasingHalf, millTop], [cx + shaftCasingHalf, millTop],
+          [cx + millHalf, millY - 2], [cx + millHalf, screenBottom - 7],
+          [cx + millHalf * 0.53, screenBottom + 9], [cx - millHalf * 0.53, screenBottom + 9],
+          [cx - millHalf, screenBottom - 7], [cx - millHalf, millY - 2]
+        ], palette.darkSteel, palette.outline, 1.6);
+        dot(cx, millY, millRadius + 1.5, millFault ? palette.amber : palette.track);
+        dot(cx, millY, millRadius - 0.5, "#142c42");
+        const millAngle = elapsed * Math.min(7.5, inputs.millSpeed * 0.008) % (Math.PI * 2);
+        for (let index = 0; index < 4; index++) {
+          const angle = millAngle + index * Math.PI * 0.5;
+          const dx = Math.cos(angle);
+          const dy = Math.sin(angle);
+          line([
+            [cx + dx * 3, millY + dy * 3],
+            [cx + dx * (millRadius - 3), millY + dy * (millRadius - 3)]
+          ], millFault ? palette.amber : palette.cyan, 2.3);
+        }
+        dot(cx, millY, 2.7, palette.label);
+    
+        ctx.beginPath();
+        ctx.arc(cx, millY, screenRadius, Math.PI * 0.145, Math.PI * 0.855);
+        ctx.strokeStyle = state.screenRestricted ? palette.rose : palette.outline;
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+        for (let index = 0; index < screen.holes; index++) {
+          const angle = Math.PI * (0.17 + index * 0.66 / (screen.holes - 1));
+          const isBlocked = state.screenRestricted && index % 3 !== 2;
+          const holeSize = screen.holes === 13 ? 0.85 : screen.holes === 7 ? 1.55 : 1.15;
+          dot(
+            cx + Math.cos(angle) * screenRadius,
+            millY + Math.sin(angle) * screenRadius,
+            isBlocked ? holeSize + 0.65 : holeSize,
+            isBlocked ? palette.rose : palette.background
+          );
+        }
+    
+        if (outputActive) {
+          const count = Math.round(clamp(8 + output * 24, 10, 36));
+          const dropSpan = Math.max(3, outletBottom - screenBottom - 6);
+          for (let index = 0; index < count; index++) {
+            const grain = grains[index];
+            const progress = (elapsed * (0.25 + 0.57 * output) + grain.phase) % 1;
+            const y = screenBottom + 6 + progress * dropSpan;
+            const x = cx + (grain.lane * 2 - 1) * (millHalf * 0.43 + progress * 6);
+            const isFine = grain.phase < fines;
+            const isOversize = !isFine && grain.phase > 1 - oversize;
+            const size = isFine ? 0.8 + grain.size * 0.4 : isOversize ? 2.9 + grain.size * 0.8 : 1.45 + grain.size * 1.15;
+            dot(x, y, size, isFine || isOversize ? palette.amber : palette.output);
+          }
+        }
+      }
+    
+      return { draw };
+    }
+    const byId = (id) => document.getElementById(id);
+    const engine = createCompactorEngine();
+    const mimic = createCompactorMimic(byId('mimic'));
+    const scenarioSelect = byId('scenario');
+    const screenSelect = byId('screen');
+    const faults = COMPACTOR_SCENARIOS.filter(({ goals }) => goals.length > 0);
+    const progressKey = 'roller-compactor-simulator-solved-v1';
+    const solved = new Set();
+    const events = [];
+    const history = [];
+    let activeScenario;
+    let goalRows = [];
+    let speed = 1;
+    let paused = false;
+    let reportedSuccess = false;
+    let previousFrame;
+    let nextSample = 0;
+    let lastDashboard = -Infinity;
+    let toastTimer;
+
+    const controls = [
+      ['feedControls', 'feedRate', 'Feed screw speed', ' rpm', 'amber'],
+      ['rollControls', 'rollSpeed', 'Roll speed', ' rpm', 'sky'],
+      ['rollControls', 'rollForce', 'Specific roll force', ' kN/cm', 'sky'],
+      ['rollControls', 'gap', 'Roll gap setpoint', ' mm', 'violet'],
+      ['millControls', 'millSpeed', 'Mill rotor speed', ' rpm', 'green']
+    ];
+    const readings = [
+      ['telemetry', 'actualFeed', 'Actual powder feed', ' kg/h', 1, 'amber'],
+      ['telemetry', 'rollGap', 'Actual roll gap', ' mm', 2, 'sky'],
+      ['telemetry', 'rollForce', 'Roll force setpoint', ' kN/cm', 1, 'sky'],
+      ['telemetry', 'rollLoad', 'Roll load', '%', 0, 'violet'],
+      ['telemetry', 'millLoad', 'Mill load', '%', 0, 'violet'],
+      ['telemetry', 'granuleThroughput', 'Granule output', ' kg/h', 1, 'green'],
+      ['quality', 'ribbonThickness', 'Ribbon thickness', ' mm', 2, 'sky'],
+      ['quality', 'ribbonDensity', 'Ribbon density', ' g/cm³', 2, 'sky'],
+      ['quality', 'ribbonContinuity', 'Ribbon continuity', '%', 0, 'sky'],
+      ['quality', 'fines', 'Fines', '%', 1, 'amber'],
+      ['quality', 'oversize', 'Oversize', '%', 1, 'rose'],
+      ['quality', 'inRange', 'In-range granules', '%', 1, 'green']
+    ];
+    const numberFormats = [0, 1, 2].map((digits) => new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    }));
+    const displayNumber = (value, digits, unit) => numberFormats[digits].format(value) + unit;
+    const readingValue = (state, key) => {
+      if (key === 'inRange') return state.granuleThroughput > .05 ? 100 - state.fines - state.oversize : 0;
+      return state[key] ?? state.inputs[key];
+    };
+    const clockText = (elapsed) => {
+      const seconds = Math.floor(elapsed);
+      return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(progressKey) || '[]');
+      if (Array.isArray(saved)) faults.forEach(({ id }) => { if (saved.includes(id)) solved.add(id); });
+    } catch {
+      // Embedded viewers may block browser storage. Progress still works in this session.
+    }
+
+    const controlElements = controls.map(([container, key, label, unit, tone]) => {
+      const [min, max, step] = COMPACTOR_INPUT_LIMITS[key];
+      const inputId = `control-${key}`;
+      const displayValue = (value) => displayNumber(value, step < 1 ? 1 : 0, unit);
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = `
+        <div class="range-top">
+          <label for="${inputId}">${label}</label>
+          <div class="range-values">
+            <button class="step" aria-label="Decrease ${label.toLowerCase()}">−</button>
+            <output for="${inputId}" class="mono ${tone}" aria-live="off"></output>
+            <button class="step" aria-label="Increase ${label.toLowerCase()}">+</button>
+          </div>
+        </div>
+        <input type="range" id="${inputId}" min="${min}" max="${max}" step="${step}">
+      `;
+      byId(container).append(wrapper);
+      const input = wrapper.querySelector('input');
+      const output = wrapper.querySelector('output');
+      const [minus, plus] = wrapper.querySelectorAll('button');
+      const commit = () => addEvent(`${label} set to ${displayValue(Number(input.value))}`);
+      const applyValue = () => {
+        engine.set(key, input.value);
+        const snapshot = engine.snapshot();
+        output.value = displayValue(snapshot.inputs[key]);
+        input.setAttribute('aria-valuetext', output.value);
+        renderDashboard(snapshot, true);
+      };
+      input.addEventListener('input', applyValue);
+      input.addEventListener('change', commit);
+      function nudge(direction) {
+        const previous = input.value;
+        input.value = String(Number(previous) + direction * step);
+        if (input.value === previous) return;
+        applyValue();
+        commit();
+      }
+      minus.addEventListener('click', () => nudge(-1));
+      plus.addEventListener('click', () => nudge(1));
+      return (inputs) => {
+        input.value = inputs[key];
+        output.value = displayValue(inputs[key]);
+        input.setAttribute('aria-valuetext', output.value);
+      };
+    });
+
+    const readingElements = readings.map(([container, name, label, unit, digits, tone]) => {
+      const card = document.createElement('div');
+      card.className = 'metric';
+      const labelNode = document.createElement('div');
+      labelNode.className = 'metric-label';
+      labelNode.textContent = label;
+      const valueNode = document.createElement('output');
+      valueNode.className = `mono ${tone}`;
+      valueNode.setAttribute('aria-live', 'off');
+      card.append(labelNode, valueNode);
+      byId(container).append(card);
+      return (state) => { valueNode.value = displayNumber(readingValue(state, name), digits, unit); };
+    });
+
+    COMPACTOR_SCENARIOS.forEach(({ id, title }, index) => {
+      scenarioSelect.add(new Option(index ? `${index}. ${title}` : title, id));
+    });
+    const showSolved = () => { byId('solved').textContent = `${solved.size} / ${faults.length}`; };
+    const trendContext = byId('trend').getContext('2d');
+    const trendSeries = [['ribbonContinuity', '#38bdf8'], ['millLoad', '#c084fc'], ['fines', '#fbbf24']];
+
+    function addEvent(text) {
+      const entry = `[${clockText(engine.snapshot().elapsed)}] ${text}`;
+      events.push(entry);
+      const node = document.createElement('li');
+      node.textContent = entry;
+      byId('log').prepend(node);
+      if (events.length > 60) {
+        events.shift();
+        byId('log').lastElementChild.remove();
+      }
+    }
+
+    function drawTrend() {
+      if (!trendContext || !history.length) return;
+      const canvas = trendContext.canvas;
+      const { width, height } = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const pixelWidth = Math.round(width * pixelRatio);
+      const pixelHeight = Math.round(height * pixelRatio);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+      trendContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      trendContext.clearRect(0, 0, width, height);
+      const left = 30;
+      const top = 11;
+      const plotHeight = height - 23;
+      const plotWidth = width - left - 10;
+      const elapsed = history.at(-1).elapsed;
+      const x = (sample) => left + (sample.elapsed - Math.max(0, elapsed - 60)) / 60 * plotWidth;
+      const y = (value) => top + (1 - value / 100) * plotHeight;
+
+      trendContext.font = '10px Consolas, monospace';
+      trendContext.fillStyle = '#9fb0c7';
+      trendContext.strokeStyle = '#273550';
+      trendContext.lineWidth = 1;
+      for (const tick of [0, 25, 50, 75, 100]) {
+        trendContext.fillText(String(tick), 5, y(tick) + 3);
+        trendContext.beginPath();
+        trendContext.moveTo(left, y(tick));
+        trendContext.lineTo(left + plotWidth, y(tick));
+        trendContext.stroke();
+      }
+      for (const [key, color] of trendSeries) {
+        trendContext.strokeStyle = color;
+        trendContext.lineWidth = 1.8;
+        trendContext.beginPath();
+        history.forEach((sample, index) => {
+          if (index === 0) trendContext.moveTo(x(sample), y(sample[key]));
+          else trendContext.lineTo(x(sample), y(sample[key]));
+        });
+        trendContext.stroke();
+      }
+    }
+
+    function setSpeed(nextSpeed, nextPaused = false) {
+      speed = nextSpeed;
+      paused = nextPaused;
+      byId('pause').textContent = paused ? 'Resume' : 'Pause';
+      byId('pause').setAttribute('aria-pressed', String(paused));
+      document.querySelectorAll('[data-speed]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(!paused && Number(button.dataset.speed) === speed));
+      });
+    }
+
+    function setHint(visible) {
+      byId('hint').hidden = !visible;
+      byId('hintButton').setAttribute('aria-expanded', String(visible));
+    }
+
+    function loadScenario(id) {
+      activeScenario = COMPACTOR_SCENARIOS.find((scenario) => scenario.id === id) ?? COMPACTOR_SCENARIOS[0];
+      engine.load(activeScenario.id);
+      const state = engine.snapshot();
+      scenarioSelect.value = activeScenario.id;
+      controlElements.forEach((sync) => sync(state.inputs));
+      screenSelect.value = state.inputs.screen;
+      const scenarioNumber = faults.indexOf(activeScenario) + 1;
+      byId('scenarioTag').textContent = scenarioNumber ? `Fault ${scenarioNumber} of ${faults.length}` : 'Free run';
+      byId('scenarioTitle').textContent = activeScenario.title;
+      byId('scenarioBrief').textContent = activeScenario.symptom;
+      byId('hint').textContent = activeScenario.hint;
+      byId('debrief').textContent = activeScenario.debrief;
+      setHint(false);
+      byId('success').hidden = true;
+      byId('next').textContent = scenarioNumber === faults.length ? 'Back to Free Run' : 'Next scenario →';
+      byId('goalPanel').hidden = !activeScenario.goals.length;
+      byId('goals').replaceChildren();
+      goalRows = activeScenario.goals.map((goal) => {
+        const row = document.createElement('li');
+        row.className = 'goal';
+        const icon = document.createElement('span');
+        icon.className = 'goal-mark';
+        icon.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('span');
+        label.textContent = goal.label;
+        const value = document.createElement('strong');
+        value.className = 'mono';
+        row.append(icon, label, value);
+        byId('goals').append(row);
+        return { goal, row, icon, value };
+      });
+      reportedSuccess = false;
+      events.length = 0;
+      history.length = 0;
+      byId('log').replaceChildren();
+      addEvent(`Loaded ${activeScenario.title}`);
+      nextSample = 0;
+      lastDashboard = -Infinity;
+      setSpeed(1);
+      renderDashboard(state, true);
+    }
+
+    function renderDashboard(state, force = false) {
+      if (!force && state.elapsed < lastDashboard + .2) return;
+      lastDashboard = state.elapsed;
+      byId('clock').textContent = clockText(state.elapsed);
+      readingElements.forEach((render) => render(state));
+      const feedButton = byId('pauseFeed');
+      feedButton.textContent = state.feedPaused ? 'Resume feed' : 'Pause feed';
+      feedButton.setAttribute('aria-pressed', String(state.feedPaused));
+      byId('clearScreen').disabled = !state.screenRestricted || !state.feedPaused;
+      const feedMessage = state.feedPaused ? 'Feed paused. Rolls and mill continue in the model.' : 'Feed enabled. Watch actual powder feed and ribbon continuity.';
+      if (byId('feedStatus').textContent !== feedMessage) byId('feedStatus').textContent = feedMessage;
+      const screenMessage = state.screenRestricted
+        ? (state.feedPaused ? 'Screen restricted. Reset the screen in the simulator.' : 'Screen restricted. Pause feed to reset the simulated screen.')
+        : 'Screen available. Compare mill load and granule output.';
+      if (byId('screenStatus').textContent !== screenMessage) byId('screenStatus').textContent = screenMessage;
+
+      for (const { goal, row, icon, value } of goalRows) {
+        const met = goal.test(state);
+        row.classList.toggle('met', met);
+        icon.textContent = met ? '✓' : '●';
+        value.textContent = goal.display(state);
+        value.setAttribute('aria-label', `${value.textContent}, ${met ? 'target met' : 'target pending'}`);
+      }
+      byId('hold').value = state.hold;
+      byId('holdText').textContent = state.resolved ? 'Stabilized' : `${state.hold.toFixed(1)} / 8 s`;
+      if (state.resolved && !reportedSuccess) {
+        reportedSuccess = true;
+        solved.add(activeScenario.id);
+        showSolved();
+        try { localStorage.setItem(progressKey, JSON.stringify([...solved])); } catch { /* session only */ }
+        byId('success').hidden = false;
+        addEvent('Stabilization targets held. Exercise completed.');
+      }
+
+      const alarms = [];
+      if (state.screenRestricted) alarms.push('Mill screen restricted');
+      if (state.rollLoad > 88) alarms.push('High roll load');
+      if (state.millLoad > 80) alarms.push('High mill load');
+      if (!state.feedPaused && state.ribbonContinuity < 75) alarms.push('Ribbon continuity low');
+      if (state.fines > 10) alarms.push('Fines elevated');
+      if (state.oversize > 10) alarms.push('Oversize elevated');
+      const alarmList = byId('alarms');
+      const fingerprint = alarms.join('|');
+      if (alarmList.dataset.active !== fingerprint) {
+        alarmList.dataset.active = fingerprint;
+        if (!alarms.length) {
+          alarmList.replaceChildren('No active model alarms.');
+          alarmList.classList.add('muted');
+        } else {
+          alarmList.classList.remove('muted');
+          alarmList.replaceChildren(...alarms.map((message) => {
+            const chip = document.createElement('span');
+            chip.className = 'alarm';
+            chip.textContent = message;
+            return chip;
+          }));
+        }
+        byId('alarmCount').textContent = `${alarms.length} active`;
+        byId('alarmCount').classList.toggle('rose', alarms.length > 0);
+        byId('alarmCount').classList.toggle('green', alarms.length === 0);
+      }
+      if (state.elapsed >= nextSample) {
+        history.push(state);
+        while (history[0].elapsed < state.elapsed - 60) history.shift();
+        nextSample = state.elapsed + .5;
+      }
+      drawTrend();
+    }
+
+    function notify(message) {
+      const toast = byId('toast');
+      toast.textContent = message;
+      toast.hidden = false;
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => { toast.hidden = true; }, 5500);
+    }
+
+    scenarioSelect.addEventListener('change', () => loadScenario(scenarioSelect.value));
+    screenSelect.addEventListener('change', () => {
+      engine.set('screen', screenSelect.value);
+      addEvent(`Mill screen opening set to ${screenSelect.selectedOptions[0].textContent}`);
+      renderDashboard(engine.snapshot(), true);
+    });
+    byId('pause').addEventListener('click', () => setSpeed(speed, !paused));
+    document.querySelectorAll('[data-speed]').forEach((button) => {
+      button.addEventListener('click', () => setSpeed(Number(button.dataset.speed)));
+    });
+    byId('reset').addEventListener('click', () => loadScenario(activeScenario.id));
+    byId('pauseFeed').addEventListener('click', () => {
+      const feedPaused = engine.toggleFeed();
+      addEvent(feedPaused ? 'Powder feed paused' : 'Powder feed resumed');
+      renderDashboard(engine.snapshot(), true);
+    });
+    byId('clearScreen').addEventListener('click', () => {
+      if (engine.clearScreen()) addEvent('Simulated mill screen reset');
+      renderDashboard(engine.snapshot(), true);
+    });
+    byId('hintButton').addEventListener('click', () => setHint(byId('hint').hidden));
+    byId('next').addEventListener('click', () => {
+      loadScenario(faults[faults.indexOf(activeScenario) + 1]?.id ?? COMPACTOR_SCENARIOS[0].id);
+    });
+    byId('openGuide').addEventListener('click', () => byId('guide').showModal());
+    byId('fullscreen').addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch {
+        notify('Use your browser fullscreen shortcut.');
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      byId('fullscreen').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+    });
+    byId('export').addEventListener('click', () => {
+      const stamp = new Date().toISOString();
+      const state = engine.snapshot();
+      const record = [
+        'ROLLER COMPACTOR PRACTICE SUMMARY',
+        `Export time (UTC) ${stamp}`,
+        `Operator ${byId('operator').value.trim().replace(/[\r\n]+/g, ' ') || 'Unspecified'}`,
+        `Scenario ${activeScenario.title}`,
+        `Elapsed simulated time ${clockText(state.elapsed)}`,
+        `Stabilization ${state.resolved ? 'completed' : 'in progress'}`,
+        `Completed exercises ${solved.size} / ${faults.length}`,
+        ...faults.filter(({ id }) => solved.has(id)).map(({ title }) => `  ${title}`),
+        '',
+        'Current process readings',
+        ...readings.map(([, key, label, unit, digits]) => `${label} ${displayNumber(readingValue(state, key), digits, unit)}`),
+        '',
+        'Practice event log',
+        ...events
+      ];
+      const url = URL.createObjectURL(new Blob([record.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `roller-compactor-practice-${stamp.slice(0, 10)}.txt`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    function animate(now) {
+      const frameSeconds = previousFrame === undefined ? 0 : Math.min((now - previousFrame) / 1000, .12);
+      previousFrame = now;
+      if (!paused) engine.step(frameSeconds * speed);
+      const state = engine.snapshot();
+      mimic.draw(state);
+      renderDashboard(state);
+      window.requestAnimationFrame(animate);
+    }
+
+    showSolved();
+    loadScenario(COMPACTOR_SCENARIOS[0].id);
+    window.addEventListener('resize', drawTrend);
+    window.requestAnimationFrame(animate);
+  </script>
+<dialog id="dp-dialog" aria-labelledby="dp-title">
+  <div class="dp-shell">
+    <header class="dp-head">
+      <div>
+        <p id="dp-machine" class="dp-eyebrow"></p>
+        <h2 id="dp-title">Detection Practice</h2>
+      </div>
+      <button type="button" id="dp-close">Return to simulator</button>
+    </header>
+    <p id="dp-process" class="dp-process"></p>
+    <section class="dp-transport" aria-label="Practice run controls">
+      <div class="dp-timer"><span>Run time</span><time id="dp-time">00:00.0</time></div>
+      <div id="dp-state" class="dp-state" role="status">Stopped</div>
+      <button type="button" id="dp-run" class="dp-primary">Start machine</button>
+      <label class="dp-speed">Speed
+        <select id="dp-speed" aria-label="Detection simulation speed">
+          <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option>
+        </select>
+      </label>
+      <button type="button" id="dp-reset">New random run</button>
+    </section>
+    <div class="dp-dashboard">
+      <section class="dp-trends" aria-labelledby="dp-trend-title">
+        <div class="dp-section-head"><h3 id="dp-trend-title">Live readings and trends</h3><span class="dp-muted">Last 60 simulated seconds · dashed red lines show alarm limits</span></div>
+        <div id="dp-metrics" class="dp-metrics"></div>
+        <div class="dp-alarm-panel">
+          <h3>Process alarms</h3>
+          <p id="dp-alarms" role="status">No active alarms</p>
+        </div>
+      </section>
+      <section class="dp-operator" aria-labelledby="dp-operator-title">
+        <h3 id="dp-operator-title">Operator response</h3>
+        <p class="dp-muted">Each run draws a hidden fault. Watch for a change, flag the reading you noticed, and choose a response.</p>
+        <label for="dp-signal">First reading you noticed change</label>
+        <div class="dp-actions">
+          <select id="dp-signal"></select>
+          <button type="button" id="dp-flag" class="dp-primary">Flag a change</button>
+        </div>
+        <p id="dp-notice" class="dp-feedback" role="status"></p>
+        <fieldset id="dp-response" hidden>
+          <legend>Choose a simulated response</legend>
+          <p class="dp-muted">Some actions require the machine or spray to be stopped or running.</p>
+          <div id="dp-options" class="dp-options"></div>
+        </fieldset>
+        <p id="dp-feedback" class="dp-feedback" role="status"></p>
+        <div id="dp-verification" hidden>
+          <div class="dp-section-head"><label for="dp-hold">Stable readings</label><output id="dp-hold-text"></output></div>
+          <progress id="dp-hold" value="0" max="8"></progress>
+        </div>
+      </section>
+      <section id="dp-review" class="dp-review" aria-labelledby="dp-review-title" hidden>
+        <h3 id="dp-review-title"></h3>
+        <p id="dp-fault" class="dp-fault"></p>
+        <p id="dp-debrief"></p>
+        <p id="dp-summary"></p>
+        <ol id="dp-timeline" class="dp-timeline" aria-label="Detection and recovery timeline"></ol>
+        <div><button type="button" id="dp-next" class="dp-primary">Next randomized run</button></div>
+      </section>
+    </div>
+    <p class="dp-foot">Synthetic training readings and responses. Follow the approved site procedure and batch record on production equipment.</p>
+  </div>
+</dialog>
+
+<script>
+(function mountDetectionPractice(config, pauseId, createRun, createDeck) {
+  const get = id => document.getElementById('dp-' + id);
+  const modal = get('dialog');
+  const launch = get('launch');
+  const originalPause = document.getElementById(pauseId);
+  const playback = config.runLabels ?? { start: 'Start machine', stop: 'Stop machine', running: 'Running', stopped: 'Stopped' };
+  const drawScenario = createDeck(config.scenarios);
+  let scenario;
+  let pausedOriginal = false;
+  let run;
+  let history = [];
+  let lastSample = -1;
+  let lastFrame;
+  let animation = null;
+  let reviewShown = false;
+  const number = (metric, value) => value.toFixed(metric.digits);
+  const format = (metric, value) => number(metric, value) + (metric.unit === '%' ? '%' : ' ' + metric.unit);
+  const clock = elapsed => {
+    const tenths = Math.max(0, Math.round(elapsed * 10));
+    const minutes = String(Math.floor(tenths / 600)).padStart(2, '0');
+    const seconds = String(Math.floor(tenths / 10) % 60).padStart(2, '0');
+    return minutes + ':' + seconds + '.' + (tenths % 10);
+  };
+  function write(element, value) {
+    if (element.textContent !== value) element.textContent = value;
+  }
+  function node(tag, text, className) {
+    const element = document.createElement(tag);
+    if (text) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+
+  write(get('machine'), config.name);
+  write(get('process'), config.process);
+  const signal = get('signal');
+  signal.add(new Option('Choose a reading', ''));
+  const cards = config.metrics.map(metric => {
+    signal.add(new Option(metric.label, metric.id));
+    const card = node('article', '', 'dp-metric');
+    const title = node('h4', metric.label);
+    const reading = node('output');
+    reading.setAttribute('aria-label', metric.label);
+    reading.setAttribute('aria-live', 'off');
+    const curve = node('canvas');
+    curve.setAttribute('aria-hidden', 'true');
+    card.append(title, reading, curve);
+    get('metrics').append(card);
+    const endpoints = config.scenarios.map(fault => fault.changes[metric.id]?.to ?? metric.baseline);
+    const low = Math.min(metric.baseline, metric.low ?? metric.baseline, ...endpoints);
+    const high = Math.max(metric.baseline, metric.high ?? metric.baseline, ...endpoints);
+    return { metric, card, reading, curve, low, high, drawing: curve.getContext('2d') };
+  });
+  const choices = config.actions.map(action => {
+    const control = node('button', action.label);
+    control.type = 'button';
+    control.addEventListener('click', () => recordResponse(action));
+    get('options').append(control);
+    return control;
+  });
+
+  function reset() {
+    scenario = drawScenario();
+    run = createRun(config, scenario, 12 + Math.random() * 8);
+    history = [];
+    lastSample = -1;
+    lastFrame = undefined;
+    reviewShown = false;
+    signal.value = '';
+    get('speed').value = '1';
+    write(get('notice'), '');
+    write(get('feedback'), '');
+    write(get('fault'), '');
+    write(get('debrief'), '');
+    write(get('summary'), '');
+    get('timeline').replaceChildren();
+    get('review').hidden = true;
+    // Rotate the options so learners choose a response based on the readings.
+    const order = choices.map(control => ({ control, order: Math.random() })).sort((a, b) => a.order - b.order);
+    get('options').replaceChildren(...order.map(item => item.control));
+    render(run.snapshot());
+  }
+
+  function drawCard(entry, time) {
+    const { metric, curve, low, high, drawing: ctx } = entry;
+    const width = curve.clientWidth;
+    const height = curve.clientHeight;
+    if (!ctx || !width || !height) return;
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    const pixelsWide = Math.round(width * ratio);
+    const pixelsHigh = Math.round(height * ratio);
+    if (curve.width !== pixelsWide || curve.height !== pixelsHigh) {
+      curve.width = pixelsWide;
+      curve.height = pixelsHigh;
+    }
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const span = Math.max(10 ** -metric.digits * 4, high - low);
+    const minimum = low - span * .18;
+    const maximum = high + span * .18;
+    const leftTime = Math.max(0, time - 60);
+    const timeSpan = Math.max(25, time - leftTime);
+    const x = at => 3 + (at - leftTime) / timeSpan * (width - 6);
+    const y = value => 4 + (1 - (value - minimum) / (maximum - minimum)) * (height - 8);
+
+    function horizontal(level, color, dash) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(3, y(level));
+      ctx.lineTo(width - 3, y(level));
+      ctx.stroke();
+    }
+    horizontal(metric.baseline, '#405772', [2, 4]);
+    if (metric.low != null) horizontal(metric.low, '#ce7280', [4, 4]);
+    if (metric.high != null) horizontal(metric.high, '#ce7280', [4, 4]);
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#7ed9ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const [index, point] of history.entries()) {
+      if (index) ctx.lineTo(x(point.time), y(point.readings[metric.id]));
+      else ctx.moveTo(x(point.time), y(point.readings[metric.id]));
+    }
+    ctx.stroke();
+  }
+
+  function render(state) {
+    if (state.elapsed - lastSample >= .5) {
+      history.push({ time: state.elapsed, readings: state.readings });
+      while (history.length > 1 && history[0].time < state.elapsed - 60) history.shift();
+      lastSample = state.elapsed;
+    }
+    write(get('time'), clock(state.elapsed));
+    const { observation, marks } = state;
+    const corrected = marks.correctedAt != null;
+    const complete = marks.stableAt != null;
+    const completedLabel = scenario.outcome === 'hold' ? 'Material held' : 'Recovery verified';
+    write(get('state'), complete ? completedLabel : state.running ? playback.running : playback.stopped);
+    const runButton = get('run');
+    runButton.disabled = complete;
+    write(runButton, state.running ? playback.stop : playback.start);
+    write(get('alarms'), state.alarms.length ? state.alarms.join(' · ') : 'No active alarms');
+    get('alarms').classList.toggle('dp-active', state.alarms.length > 0);
+    for (const entry of cards) {
+      const { metric, reading, card } = entry;
+      const value = state.readings[metric.id];
+      write(reading, format(metric, value));
+      const alarmed = value < (metric.low ?? -Infinity) || value > (metric.high ?? Infinity);
+      card.classList.toggle('dp-limit', alarmed);
+      drawCard(entry, state.elapsed);
+    }
+    signal.disabled = Boolean(observation);
+    get('flag').disabled = !signal.value || Boolean(observation);
+    get('response').hidden = !observation || corrected;
+    get('verification').hidden = !corrected || scenario.outcome === 'hold';
+    get('hold').value = state.stableFor;
+    write(get('hold-text'), state.stableFor.toFixed(1) + ' / 8 s');
+    if (complete && !reviewShown) {
+      reviewShown = true;
+      showReview(state);
+    }
+  }
+
+  function showReview(state) {
+    const { observation, marks } = state;
+    const metric = config.metrics.find(item => item.id === observation.id);
+    const noticeDelay = (marks.noticedAt - marks.onsetAt).toFixed(1);
+    const retrySummary = state.unsuccessful ? ' Other responses tried ' + state.unsuccessful + '.' : '';
+    const alarmTiming = marks.alarmAt == null ? 'No process alarm occurred.'
+      : marks.noticedAt < marks.alarmAt ? 'You flagged the change before the first alarm.'
+      : 'The first alarm had already occurred when you flagged the change.';
+    const containment = scenario.outcome === 'hold';
+    write(get('review-title'), containment ? 'Containment verified' : 'Recovery verified');
+    write(get('fault'), scenario.name);
+    write(get('debrief'), scenario.debrief);
+    write(get('summary'), metric.label + ' moved from ' + format(metric, Number(observation.start))
+      + ' to ' + format(metric, Number(observation.value)) + '. You flagged it ' + noticeDelay
+      + ' simulated seconds after the drift began. ' + alarmTiming + retrySummary);
+    const timeline = [
+      ['Drift began', marks.onsetAt],
+      ['Change flagged', marks.noticedAt],
+      ['First alarm', marks.alarmAt],
+      ['First response', marks.responseAt],
+      [containment ? 'Material held and verified' : 'Corrective action applied', marks.correctedAt],
+      ['Recovery verified', containment ? null : marks.stableAt]
+    ].filter(([, at]) => at != null).sort((a, b) => a[1] - b[1]);
+    get('timeline').replaceChildren(...timeline.map(([label, at]) => {
+      const step = node('li');
+      step.append(node('span', label), node('time', clock(at)));
+      return step;
+    }));
+    get('review').hidden = false;
+  }
+
+  function recordResponse(action) {
+    const result = run.respond(action.id);
+    const state = run.snapshot();
+    if (result === 'interlocked') {
+      const required = action.mode === 'running' ? playback.start : playback.stop;
+      write(get('feedback'), 'Select “' + required + '” before applying that action.');
+    } else if (result === 'retry') {
+      write(get('feedback'), 'That action did not correct the fault. Compare the readings that changed and choose another response.');
+    } else if (result === 'corrected') {
+      const message = scenario.outcome === 'hold' ? 'The simulated material is held for review.'
+        : state.running ? 'Watch the readings recover and hold steady.'
+        : 'Select “' + playback.start + '” and check that the readings recover and hold steady.';
+      write(get('feedback'), message);
+    }
+    render(state);
+  }
+
+  signal.addEventListener('change', () => render(run.snapshot()));
+  get('flag').addEventListener('click', () => {
+    const result = run.flag(signal.value);
+    const state = run.snapshot();
+    if (result === 'unchanged') write(get('notice'), 'That reading still matches its starting value. Keep watching the readings and trends.');
+    if (result === 'flagged') write(get('notice'), 'Change flagged at ' + clock(state.marks.noticedAt) + '. Choose a response and verify the result.');
+    render(state);
+  });
+  get('run').addEventListener('click', () => {
+    run.toggle();
+    render(run.snapshot());
+  });
+  get('reset').addEventListener('click', reset);
+  get('next').addEventListener('click', () => { reset(); get('run').focus(); });
+  get('close').addEventListener('click', () => modal.close());
+
+  function animate(now) {
+    if (!modal.open) return;
+    if (lastFrame != null) run.step(Math.min((now - lastFrame) / 1000, .12) * Number(get('speed').value));
+    lastFrame = now;
+    render(run.snapshot());
+    animation = requestAnimationFrame(animate);
+  }
+  launch.addEventListener('click', () => {
+    if (modal.open) return;
+    modal.showModal();
+    const originalAlreadyPaused = !originalPause || originalPause.getAttribute('aria-pressed') === 'true'
+      || originalPause.classList.contains('active-amber');
+    pausedOriginal = !originalAlreadyPaused;
+    if (pausedOriginal) originalPause.click();
+    if (!run) reset();
+    lastFrame = undefined;
+    animation = requestAnimationFrame(animate);
+  });
+  modal.addEventListener('close', () => {
+    cancelAnimationFrame(animation);
+    lastFrame = undefined;
+    if (pausedOriginal) originalPause.click();
+    pausedOriginal = false;
+  });
+})({"name":"Roller Compactor","process":"The simulator compacts powder into ribbon and sizes the ribbon in its integrated mill. Observe powder delivery, ribbon properties, and granule discharge.","runLabels":{"start":"Resume feed","stop":"Pause feed","running":"Feed running","stopped":"Feed paused"},"metrics":[{"id":"actualFeed","label":"Actual powder feed","unit":"kg/h","digits":1,"baseline":105},{"id":"rollForce","label":"Roll force setpoint","unit":"kN/cm","digits":1,"baseline":7},{"id":"ribbonDensity","label":"Ribbon density","unit":"g/cm³","digits":2,"baseline":1.06},{"id":"ribbonContinuity","label":"Ribbon continuity","unit":"%","digits":0,"baseline":98,"low":75,"alarm":"Ribbon continuity low"},{"id":"granuleThroughput","label":"Granule output","unit":"kg/h","digits":1,"baseline":105},{"id":"millLoad","label":"Mill load","unit":"%","digits":0,"baseline":63,"high":80,"alarm":"High mill load"},{"id":"fines","label":"Fines","unit":"%","digits":1,"baseline":3.5,"high":10,"alarm":"Fines elevated"}],"actions":[{"id":"restoreForce","label":"Restore simulated roll force and keep milling settings fixed.","mode":"running"},{"id":"resetScreen","label":"Reset the simulated mill screen.","mode":"stopped"},{"id":"restoreFeed","label":"Restore simulated feed screw speed to its baseline.","mode":"running"}],"scenarios":[{"id":"weak-ribbon","name":"Weak ribbon produces more fines","changes":{"rollForce":{"to":2.5},"ribbonDensity":{"to":0.73,"delay":2},"ribbonContinuity":{"to":93,"delay":2},"fines":{"to":13.2,"delay":8}},"correctAction":"restoreForce","outcome":"recover","debrief":"Ribbon density declined before fines rose while feed and granule output held steady. Restoring roll force addresses the modeled ribbon weakness upstream of milling."},{"id":"feed-starvation","name":"Roller compactor feed starvation","changes":{"actualFeed":{"to":40},"ribbonDensity":{"to":0.98,"delay":4},"ribbonContinuity":{"to":53,"delay":9},"granuleThroughput":{"to":40,"delay":3},"millLoad":{"to":33,"delay":5}},"correctAction":"restoreFeed","outcome":"recover","debrief":"Powder feed fell first. Ribbon continuity and granule output declined as the nip received less powder. Restoring feed screw speed addresses the modeled source of the problem."},{"id":"mill-screen-restriction","name":"Restricted integrated mill screen","changes":{"granuleThroughput":{"to":37.2,"delay":1},"millLoad":{"to":100,"delay":8},"fines":{"to":4.7,"delay":5}},"correctAction":"resetScreen","outcome":"recover","debrief":"Feed and ribbon readings held steady while granule output fell and mill load rose. The modeled restriction is downstream of ribbon formation. Pause feed to reset the virtual screen."}]}, "pause", function createDetectionRun(config, scenario, onsetAt) {
+  const rampTime = 27;
+  const holdTime = 8;
+  const baseline = Object.fromEntries(config.metrics.map(metric => [metric.id, metric.baseline]));
+  const readings = { ...baseline };
+  const changed = {};
+  const marks = { onsetAt, alarmAt: null, noticedAt: null, responseAt: null, correctedAt: null, stableAt: null };
+  let running = false;
+  let elapsed = 0;
+  let stableFor = 0;
+  let observation = null;
+  let unsuccessful = 0;
+
+  function alarms() {
+    return config.metrics.filter(metric => readings[metric.id] < (metric.low ?? -Infinity)
+      || readings[metric.id] > (metric.high ?? Infinity));
+  }
+
+  function toggle() {
+    if (marks.stableAt != null) return false;
+    if (running && elapsed > onsetAt && marks.responseAt == null) marks.responseAt = elapsed;
+    running = !running;
+    return running;
+  }
+
+  function step(dt) {
+    if (!running || !Number.isFinite(dt) || dt <= 0) return;
+    elapsed += dt;
+    for (const [id, effect] of Object.entries(scenario.changes)) {
+      const exposure = Math.min(1, Math.max(0, (elapsed - onsetAt - (effect.delay || 0)) / rampTime));
+      const target = baseline[id] + (marks.correctedAt == null ? (effect.to - baseline[id]) * exposure : 0);
+      readings[id] += (target - readings[id]) * (1 - Math.exp(-dt / 2.7));
+      if (Math.abs(readings[id] - baseline[id]) > Math.abs((changed[id] ?? baseline[id]) - baseline[id])) {
+        changed[id] = readings[id];
+      }
+    }
+    if (marks.alarmAt == null && alarms().length) marks.alarmAt = elapsed;
+    if (marks.correctedAt == null || scenario.outcome === 'hold') return;
+
+    const healthy = !alarms().length && config.metrics.every(metric => {
+      const span = Math.abs((scenario.changes[metric.id]?.to ?? metric.baseline) - metric.baseline);
+      const tolerance = Math.max(10 ** -metric.digits, span * 0.1);
+      return Math.abs(readings[metric.id] - metric.baseline) <= tolerance;
+    });
+    stableFor = healthy ? Math.min(holdTime, stableFor + dt) : 0;
+    if (stableFor >= holdTime) {
+      marks.stableAt = elapsed;
+      running = false;
+    }
+  }
+
+  function flag(id) {
+    if (observation) return 'recorded';
+    const metric = config.metrics.find(item => item.id === id);
+    if (!metric) return 'missing';
+    const current = readings[id].toFixed(metric.digits);
+    const start = metric.baseline.toFixed(metric.digits);
+    const previous = (changed[id] ?? metric.baseline).toFixed(metric.digits);
+    if (elapsed <= onsetAt || (current === start && previous === start)) return 'unchanged';
+    observation = { id, start, value: current === start ? previous : current };
+    marks.noticedAt = elapsed;
+    return 'flagged';
+  }
+
+  function respond(id) {
+    if (!observation || marks.correctedAt != null) return 'unavailable';
+    const action = config.actions.find(item => item.id === id);
+    if (!action) return 'unavailable';
+    if (action.mode !== 'either' && running !== (action.mode === 'running')) return 'interlocked';
+    if (marks.responseAt == null) marks.responseAt = elapsed;
+    if (id !== scenario.correctAction) {
+      unsuccessful += 1;
+      return 'retry';
+    }
+    marks.correctedAt = elapsed;
+    if (scenario.outcome === 'hold') {
+      marks.stableAt = elapsed;
+      running = false;
+    }
+    return 'corrected';
+  }
+
+  function snapshot() {
+    return {
+      running, elapsed, stableFor, unsuccessful, readings: { ...readings }, marks: { ...marks },
+      alarms: [...new Set(alarms().map(metric => metric.alarm || metric.label))],
+      observation: observation && { ...observation }
+    };
+  }
+
+  return { toggle, step, flag, respond, snapshot };
+}, function createScenarioDeck(scenarios, random = Math.random) {
+  let pending = [];
+  let previous;
+  return function draw() {
+    if (!pending.length) {
+      pending = [...scenarios];
+      for (let index = pending.length - 1; index > 0; index -= 1) {
+        const swap = Math.floor(random() * (index + 1));
+        [pending[index], pending[swap]] = [pending[swap], pending[index]];
+      }
+      if (pending.length > 1 && pending.at(-1) === previous) {
+        [pending[0], pending[pending.length - 1]] = [pending.at(-1), pending[0]];
+      }
+    }
+    previous = pending.pop();
+    return previous;
+  };
+});
+</script>
+</body>
+</html>
