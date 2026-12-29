@@ -40,6 +40,7 @@
   <a href="#processes">Process dynamics</a>
   <a href="#tissue">Tissue scenarios</a>
   <a href="#pathway">Pathway analysis</a>
+  <a href="#pkpd">PK/PD modelling</a>
   <a href="#related">Related work</a>
  </div>
 </nav>
@@ -66,6 +67,8 @@
     <a href="https://signor.uniroma2.it/">Network source: SIGNOR <span>CC BY 4.0 ↗</span></a>
     <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE76737">Expression source: GSE76737 <span>GEO ↗</span></a>
     <a href="demos/pathway-routes.html">Signaling routes to M1 and M2 <span>Related demo →</span></a>
+    <a href="demos/ep2-pkpd.html">Dosing the EP2 brake <span>PK/PD demo →</span></a>
+    <a href="files/EP2_PKPD_demo_v1.0.0.zip" download>PK/PD code &amp; figures <span>ZIP · 357 KB ↓</span></a>
    </div>
   </article>
   <article id="recruitment">
@@ -207,6 +210,11 @@
 <a class="demo" href="demos/pathway-ranking.html"><strong>Which receptors drive the switch</strong><p>Score all 18 receptors by the cost of reaching M1 against M2, and change what the score counts.</p><span>Run analysis <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>53 KB</small></span></a>
 <a class="demo" href="demos/pathway-blocks.html"><strong>Blocking a protein in the network</strong><p>Remove any protein and see which receptors lose their route to a state and which simply pay more.</p><span>Run analysis <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>52 KB</small></span></a></div>
    <p class="note">These demos run the scoring method from the <a href="https://bending456.github.io/Macrophage/">Pathway Analysis in Python</a> tutorial in the browser. The network is hand-curated from <a href="https://signor.uniroma2.it/">SIGNOR</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and <a href="https://www.genome.jp/kegg/">KEGG</a> pathways; step costs come from the published mouse RNA-seq subset in the <a href="https://github.com/bending456/Macrophage">tutorial repository</a>. Costs rank routes against each other and are not rates or probabilities.</p>
+  </div>
+  <div class="group" id="pkpd">
+   <h3>PK/PD modelling <small>01</small></h3>
+   <div class="demo-grid"><a class="demo featured" href="demos/ep2-pkpd.html"><strong>Dosing an EP2 antagonist</strong><p>Set a dose and a dosing interval and watch the drug concentration and the 30-day course of the lesion change together. A worked example of how a dose becomes a term in an ODE you already have.</p><span>Run model <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>24 KB</small></span></a></div>
+   <p class="note">A method walk-through rather than a study. It takes the PGE2/EP2 brake from <a href="#crosstalk">Study 04</a>, shows that the brake term is already a receptor-occupancy expression, and lets a measured ligand constant replace the hand-set parameter change the study used. Ligand constants are from <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4032197">Ganesh et al., 2014</a> and <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3246710">af Forselles et al., 2011</a>; the disease model's own rate constants are illustrative rather than fitted, so the page shows the shape of a dose-response, not a dose prediction.</p>
   </div>
  </section>
 </div>

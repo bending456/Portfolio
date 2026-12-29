@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dosing an EP2 antagonist · Byeong Jae Chun</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--ink:#152f41;--sub:#4f6475;--line:#d5e0e5;--green:#006f61;--a:#007d6a;--b:#c2571a;--night:#0b2233}
+body{margin:0;background:#f2f6f7;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+header,main{max-width:1160px;margin:auto;padding-inline:clamp(14px,2.6vw,32px)}
+header{display:flex;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;padding-block:20px 14px;font-size:14px;color:var(--sub)}
+header a{font-weight:650;text-decoration:none}header a:hover{text-decoration:underline}
+main{border-top:1px solid var(--line);padding-block:20px 48px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,3vw,37px);line-height:1.14;letter-spacing:-.03em;font-weight:690;max-width:26em;text-wrap:balance}
+h2{font-size:19px;line-height:1.3;letter-spacing:-.015em;font-weight:660}
+p{color:var(--sub);max-width:78ch}p b,li b{color:var(--ink);font-weight:650}
+a{color:var(--green);text-underline-offset:3px}
+.kicker{font-size:13px;font-weight:680;color:var(--green);margin-bottom:6px;max-width:none}
+.lead{font-size:17px;margin-top:9px;text-wrap:pretty}
+.caveat{display:block;margin-top:12px;padding:9px 13px;background:#fff6e6;border:1px solid #ecd6ae;border-radius:8px;color:#62420f;font-size:14px;max-width:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 17px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-top:18px}
+.bar fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar legend,.lab{float:left;font-size:14px;font-weight:620;color:var(--sub);margin-right:4px;padding:0}
+button,select{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:7px 13px;border:1px solid #b9cad2;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
+button:hover,select:hover{border-color:var(--green);background:#f0faf7}
+[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}[aria-pressed=true]:hover{background:#0c2231}
+:focus-visible{outline:3px solid #e0862b;outline-offset:2px}
+.slider{display:grid;grid-template-columns:auto minmax(110px,190px) auto;gap:4px 12px;align-items:center}
+.slider output{font-weight:680;min-width:6.6em;font-size:15px;color:var(--ink)}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--green);cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:14px}
+.stats div{font-size:13px;color:var(--sub);line-height:1.35;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px}
+.stats b{white-space:nowrap;display:block;font-size:21px;color:var(--ink);font-weight:660;line-height:1.3}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;margin-top:4px}
+.chart text{font:13px system-ui,-apple-system,"Segoe UI",Arial,sans-serif;fill:#566b7a}
+.chart h2{margin-bottom:2px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:11px 2px 0;font-size:14px;color:var(--sub);align-items:center}
+.key span{display:inline-flex;gap:7px;align-items:center}
+.key i{width:16px;height:4px;border-radius:2px;flex:none}
+.findings{margin-top:30px}.findings h2{font-size:23px;margin-bottom:8px}
+.findings p+p{margin-top:.8em}
+.scroll{overflow-x:auto;margin:18px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;background:#fff;border:1px solid var(--line)}
+caption{text-align:left;font-size:14px;color:var(--sub);padding-bottom:8px}
+th,td{text-align:left;padding:10px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:13px;color:var(--sub);font-weight:640}tbody th{font-weight:640}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+summary{font-weight:660;cursor:pointer;color:var(--green)}
+details p,details ul{margin-top:10px;font-size:15px}li{color:var(--sub);margin:.3em 0;max-width:78ch}details ul{padding-left:20px}
+.eq{display:block;background:#fff;border:1px solid var(--line);border-radius:8px;padding:11px 14px;margin-top:11px;font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);overflow-x:auto;max-width:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:860px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+.charts{grid-template-columns:minmax(0,1fr)}
+.scroll table{font-size:14px}
+}
+@media print{.bar{display:none}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><a href="https://bending456.github.io/Portfolio/microglia/">← Microglia research</a><span>Byeong Jae Chun, PhD &nbsp;/&nbsp; Live model</span></header>
+<main>
+<p class="kicker">PK/PD modelling</p>
+<h1>Dosing an EP2 antagonist: what the schedule does that the dose does not</h1>
+<p class="lead">Macrophages brake microglial activation through PGE2 acting on microglial EP2. Block that brake with a drug and the lesion can stay inflamed. Set a dose and a dosing interval below, and watch both the drug concentration and the 30-day course of the lesion change together.</p>
+<p class="caveat"><b>A teaching demo, not a dose prediction.</b> The disease model's rate constants are illustrative rather than fitted, concentrations are total rather than free, and the compound's molecular weight is assumed. Nothing here says any compound treats any disease.</p>
+
+<div class="bar">
+ <fieldset><legend>Compound</legend>
+  <button type="button" data-cmp="tg" aria-pressed="true">TG6-10-1</button>
+  <button type="button" data-cmp="pf" aria-pressed="false">PF-04418948</button>
+  <button type="button" data-cmp="but" aria-pressed="false">Butaprost (agonist)</button>
+ </fieldset>
+ <fieldset class="slider"><label class="lab" for="dose">Dose</label><input id="dose" type="range" min="0" max="20" step="0.5" value="5" autocomplete="off"><output for="dose" id="doseOut">5 mg/kg</output></fieldset>
+ <fieldset class="slider"><label class="lab" for="iv">Every</label><input id="iv" type="range" min="0" max="5" step="1" value="2" autocomplete="off"><output for="iv" id="ivOut">12 h</output></fieldset>
+</div>
+
+<div class="stats card" style="padding:13px 15px">
+ <div><span>peak dose ratio</span><b id="sPeak">–</b></div>
+ <div><span>mean dose ratio</span><b id="sMean">–</b></div>
+ <div><span>time above dose ratio 3</span><b id="sAbove">–</b></div>
+ <div><span>microglial activation, day 30</span><b id="sM">–</b></div>
+ <div><span>outcome</span><b id="sOut">–</b></div>
+</div>
+
+<div class="charts">
+ <div class="chart card">
+  <h2>Drug at the microglia</h2>
+  <p style="font-size:14px">Brain concentration over the first three days. The dashed line is <i>K</i><sub>B</sub>, the concentration that occupies half the receptors.</p>
+  <svg id="pk" viewBox="0 0 520 260" role="img" aria-labelledby="pkt"><title id="pkt">Drug concentration in brain over 72 hours, log scale, with the K-B threshold marked</title></svg>
+ </div>
+ <div class="chart card">
+  <h2>The lesion over 30 days</h2>
+  <p style="font-size:14px">Microglial activation and debris load from an acute lesion, with and without the drug.</p>
+  <svg id="dz" viewBox="0 0 520 260" role="img" aria-labelledby="dzt"><title id="dzt">Microglial activation over 30 days, treated against vehicle</title></svg>
+  <div class="key"><span><i style="background:#8aa0ae"></i>vehicle</span><span><i style="background:#007d6a"></i>treated, activation</span><span><i style="background:#c2571a"></i>treated, debris</span></div>
+ </div>
+</div>
+
+<section class="findings">
+<h2>What the demo shows</h2>
+<p><b>A hand-set parameter change is really a concentration.</b> The crosstalk model simulated an EP2 antagonist by tripling <i>K</i><sub>P</sub>. In occupancy terms that is a Schild dose ratio of 3, which means a free concentration of twice <i>K</i><sub>B</sub> — 3.6 nM for PF-04418948, 35.6 nM for TG6-10-1. Switch the compound above and the same effect needs a tenfold different concentration, because the two have tenfold different affinity.</p>
+<p><b>Average exposure over-predicts the effect of intermittent dosing.</b> Set TG6-10-1 to 5 mg/kg every 24 h and the time-averaged dose ratio is 5.8, but microglial activation at day 30 reaches 0.25 — where holding the concentration steady at that same mean gives 0.42. The brake response saturates, so hours spent far above <i>K</i><sub>B</sub> are largely wasted while hours spent below it let the brake return. Shorten the interval and the gap closes.</p>
+<p><b>An antagonist can only take away a signal that is there; an agonist adds one.</b> With no macrophage infiltrate there is no PGE2 to displace, so any antagonist dose leaves the brake at 1. The agonist still works, because it supplies EP2 signal of its own. Switch to butaprost and drop the dose to see the asymmetry.</p>
+</section>
+
+<details open><summary>The one line of algebra behind it</summary>
+<p>The crosstalk model brakes microglial activation with a divisive factor in which <i>P</i> is recruited macrophage density:</p>
+<code class="eq">dm/dt = drive(D, m) · (1 − m) · <b>1/(1 + P/K_P)</b> − δ_m·m</code>
+<p>If PGE2 is proportional to macrophage number and binds EP2 with a Langmuir isotherm, that factor is exactly the fraction of EP2 left <b>unoccupied</b>. Naming it that way lets three ligands compete for the same site — endogenous PGE2, an agonist <i>A</i>, and a competitive antagonist <i>B</i>:</p>
+<code class="eq">brake = (1 + B/K_B) / (1 + B/K_B + P/K_P + A/K_A)</code>
+<p>At zero dose this reproduces the original term exactly. An antagonist multiplies, so its whole effect is to rescale <i>K</i><sub>P</sub> by the Schild dose ratio 1 + <i>B</i>/<i>K</i><sub>B</sub>. An agonist adds in the denominator only, so it still acts when <i>P</i> = 0. <i>K</i><sub>A</sub> and <i>K</i><sub>B</sub> are measured constants, so a dose goes in and a brake strength comes out.</p>
+</details>
+
+<details><summary>Numbers, sources and limits</summary>
+<div class="scroll">
+<table>
+<caption>Every constant this page uses.</caption>
+<thead><tr><th>Quantity</th><th>Value</th><th>Source</th></tr></thead>
+<tbody>
+<tr><th>TG6-10-1 <i>K</i><sub>B</sub> at EP2</th><td data-l="Value">17.8 nM</td><td data-l="Source">Ganesh et al. 2014, Schild</td></tr>
+<tr><th>TG6-10-1 plasma t½</th><td data-l="Value">1.6 h</td><td data-l="Source">Ganesh et al. 2014, 5 mg/kg i.p.</td></tr>
+<tr><th>TG6-10-1 brain:plasma</th><td data-l="Value">1.8</td><td data-l="Source">Ganesh et al. 2014</td></tr>
+<tr><th>TG6-10-1 AUC<sub>last</sub></th><td data-l="Value">453 h·ng/mL</td><td data-l="Source">Ganesh et al. 2014, 5 mg/kg i.p.</td></tr>
+<tr><th>PF-04418948 <i>K</i><sub>B</sub> at EP2</th><td data-l="Value">1.8 nM</td><td data-l="Source">af Forselles et al. 2011, Schild</td></tr>
+<tr><th>Butaprost EC<sub>50</sub></th><td data-l="Value">893 nM</td><td data-l="Source">af Forselles et al. 2011, mouse trachea</td></tr>
+<tr><th>Absorption rate <i>k</i><sub>a</sub></th><td data-l="Value">2 /h</td><td data-l="Source"><b>assumed</b>, not published</td></tr>
+<tr><th>Molecular weight</th><td data-l="Value">400 g/mol</td><td data-l="Source"><b>assumed</b> for all three</td></tr>
+<tr><th>PF-04418948 PK</th><td data-l="Value">TG6-10-1's</td><td data-l="Source"><b>assumed</b>; its brain penetration is not established</td></tr>
+<tr><th>Disease model constants</th><td data-l="Value">as published</td><td data-l="Source">crosstalk model, illustrative not fitted</td></tr>
+</tbody>
+</table>
+</div>
+<p><b>Free versus total.</b> Concentrations here are total brain concentration. Plasma protein binding and brain tissue binding are not published for these tool compounds, so the free fraction at the receptor is lower, probably by a lot. Every dose ratio shown is an upper bound.</p>
+<p><b>What the model leaves out.</b> Agonist efficacy is assumed full, so a partial agonist is not represented and the <a href="https://doi.org/10.1098/rspb.1983.0093">operational model</a>'s efficacy term is absent. There is no receptor reserve, so the <i>K</i><sub>A</sub> used for butaprost is a functional EC<sub>50</sub> standing in for a binding constant. There is no tolerance and no receptor regulation, though 30 days of EP2 blockade would almost certainly change EP2 expression. <i>V/F</i> is derived from AUC<sub>last</sub> rather than AUC<sub>inf</sub>, so it is an overestimate.</p>
+<p><b>The weakest link.</b> That PGE2 scales with macrophage number is the host model's own assumption. The brake was built against macrophage density, so reading it as occupancy is a re-labelling, not an independent measurement.</p>
+<p><b>Sources.</b> <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4032197">Ganesh et al., <i>J Med Chem</i> 2014</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3246710">af Forselles et al., <i>Br J Pharmacol</i> 2011</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6205650">Greenhalgh et al., <i>PLoS Biol</i> 2018</a>, the PGE2/EP2 brake the host model encodes.</p>
+<p><b>Code.</b> This page re-implements in JavaScript the Python in the study package, and is checked against it. The Python prints the same tables and regenerates the figures.</p>
+</details>
+</main>
+<script>
+'use strict';
+(function () {
+  var P = {k_b:0.01,k_D:0.90,K_D:0.25,k_a:1.20,K_a:0.35,delta_m:0.80,K_P:0.30,
+           rho:1.25,K_R:0.20,delta_P:0.25,beta_m:0.05,beta_p:0.05,q:0.20,
+           beta_c:0.60,K_c:3.00,c_0:0.50,c_m:0.55,c_p:0.50,h:0.80,Dmax:1.0};
+
+  var MW = 400, KA = 2.0, T_HALF = 1.6, BP = 1.8;
+  var KE = Math.LN2 / T_HALF;
+  var V_F = (5.0 / (453.0 * 1e-3)) / KE;      // L/kg, from AUC at 5 mg/kg
+
+  var CMP = {
+    tg : {name:"TG6-10-1",    K:17.8,  kind:"ant"},
+    pf : {name:"PF-04418948", K:1.8,   kind:"ant"},
+    but: {name:"Butaprost",   K:893.0, kind:"ago"}
+  };
+  var IVS = [6, 8, 12, 24, 48, 0];            // 0 = single dose
+  var state = {cmp:"tg", dose:5, ivi:2};
+
+  // ---- PK: one compartment, first-order in and out, superposed doses
+  function conc(tH, dose, ivH, days) {
+    if (dose <= 0) return 0;
+    var nmol = dose * 1e6 / MW;
+    var C0 = nmol * KA / (V_F * (KA - KE));
+    var n = ivH > 0 ? Math.ceil(days * 24 / ivH) + 1 : 1;
+    var s = 0;
+    for (var i = 0; i < n; i++) {
+      var dt = tH - i * ivH;
+      if (dt < 0) break;
+      s += C0 * (Math.exp(-KE * dt) - Math.exp(-KA * dt));
+    }
+    return Math.max(0, s) * BP;
+  }
+
+  // ---- PD + disease
+  function brake(Pm, A, KAa, B, KBb) {
+    var a = KAa ? A / KAa : 0, b = KBb ? B / KBb : 0;
+    return (1 + b) / (1 + b + Pm / P.K_P + a);
+  }
+  function deriv(y, br, out) {
+    var D = Math.max(0, y[0]), m = Math.max(0, y[1]), Pm = Math.max(0, y[2]);
+    var drive = P.k_b + P.k_D * D / (P.K_D + D) + P.k_a * m * m / (P.K_a * P.K_a + m * m);
+    out[1] = drive * (1 - m) * br - P.delta_m * m;
+    out[2] = P.rho * D / (P.K_R + D) - P.delta_P * Pm;
+    var P4 = Math.pow(Pm, 4), Kc4 = Math.pow(P.K_c, 4);
+    var prod = P.beta_m * m + P.beta_p * Pm * (P.q + m) + P.beta_c * P4 / (Kc4 + P4);
+    var clear = (P.c_0 + P.c_m * m + P.c_p * (1 + P.h * m) * Pm) * D;
+    out[0] = prod * (1 - D / P.Dmax) - clear;
+  }
+
+  function simulate(cmp, dose, ivH, days, drugOn) {
+    var dt = 1 / 720;                          // 2 minutes, in days
+    var steps = Math.round(days / dt);
+    var y = [0.8, 0.05, 0.0], k1 = [0,0,0], k2 = [0,0,0], k3 = [0,0,0], k4 = [0,0,0];
+    var tr = [], every = Math.max(1, Math.round(steps / 900));
+    var isAgo = cmp.kind === "ago";
+    function br(t, yy) {
+      if (!drugOn) return brake(yy[2], 0, 0, 0, 0);
+      var c = conc(t * 24, dose, ivH, days);
+      return isAgo ? brake(yy[2], c, cmp.K, 0, 0) : brake(yy[2], 0, 0, c, cmp.K);
+    }
+    function step(t) {
+      var b = br(t, y), i, tmp = [0,0,0];
+      deriv(y, b, k1);
+      for (i=0;i<3;i++) tmp[i] = y[i] + dt/2*k1[i];
+      deriv(tmp, br(t+dt/2, tmp), k2);
+      for (i=0;i<3;i++) tmp[i] = y[i] + dt/2*k2[i];
+      deriv(tmp, br(t+dt/2, tmp), k3);
+      for (i=0;i<3;i++) tmp[i] = y[i] + dt*k3[i];
+      deriv(tmp, br(t+dt, tmp), k4);
+      for (i=0;i<3;i++) y[i] = Math.max(0, y[i] + dt/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]));
+    }
+    for (var s = 0; s <= steps; s++) {
+      if (s % every === 0) tr.push([s*dt, y[0], y[1], y[2]]);
+      if (s < steps) step(s*dt);
+    }
+    return tr;
+  }
+
+  function classify(D, m, Pm) {
+    if (m >= 0.10) return "microglia-chronic";
+    if (D >= 0.05 || Pm >= 1.0) return "macrophage-chronic";
+    return "resolved";
+  }
+
+  // ---- drawing helpers
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, at) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); return e; }
+  function frame(svg, L, R, T, B, W, H) {
+    svg.textContent = "";
+    svg.appendChild(el("rect", {x:L, y:T, width:W-L-R, height:H-T-B, fill:"#fff"}));
+    return {L:L, R:R, T:T, B:B, W:W, H:H};
+  }
+  function axis(svg, f, ticks, fmt, xlab) {
+    ticks.forEach(function (t) {
+      svg.appendChild(el("line", {x1:f.L, x2:f.W-f.R, y1:t.y, y2:t.y, stroke:"#e4ebee", "stroke-width":1}));
+      var tx = el("text", {x:f.L-7, y:t.y+4, "text-anchor":"end"}); tx.textContent = t.l; svg.appendChild(tx);
+    });
+    svg.appendChild(el("line", {x1:f.L, x2:f.W-f.R, y1:f.H-f.B, y2:f.H-f.B, stroke:"#c6d4db", "stroke-width":1}));
+    fmt.forEach(function (t) {
+      var tx = el("text", {x:t.x, y:f.H-f.B+18, "text-anchor":"middle"}); tx.textContent = t.l; svg.appendChild(tx);
+    });
+    var xl = el("text", {x:(f.L+f.W-f.R)/2, y:f.H-f.B+36, "text-anchor":"middle", "font-weight":"600"});
+    xl.textContent = xlab; svg.appendChild(xl);
+  }
+  function path(svg, pts, col, w) {
+    if (!pts.length) return;
+    var d = "M" + pts.map(function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("L");
+    svg.appendChild(el("path", {d:d, fill:"none", stroke:col, "stroke-width":w||2, "stroke-linejoin":"round", "stroke-linecap":"round"}));
+  }
+
+  function drawPK(cmp, dose, ivH) {
+    var svg = document.getElementById("pk"), W = 520, H = 260;
+    var f = frame(svg, 46, 14, 10, 42, W, H);
+    var lo = Math.log10(0.3), hi = Math.log10(5000);
+    var Y = function (c) { return f.H-f.B - (Math.log10(Math.max(c, 0.3)) - lo) / (hi - lo) * (f.H-f.B-f.T); };
+    var X = function (h) { return f.L + h / 72 * (f.W-f.R-f.L); };
+    axis(svg, f, [1, 10, 100, 1000].map(function (v) { return {y:Y(v), l:v}; }),
+         [0,12,24,36,48,60,72].map(function (v) { return {x:X(v), l:v}; }),
+         "hours after the first dose");
+    var yl = el("text", {x:f.L-34, y:f.T+6, "text-anchor":"start", "font-size":"12"});
+    yl.textContent = "nM"; svg.appendChild(yl);
+    // K_B line
+    svg.appendChild(el("line", {x1:f.L, x2:f.W-f.R, y1:Y(cmp.K), y2:Y(cmp.K), stroke:"#8aa0ae", "stroke-width":1.4, "stroke-dasharray":"5 4"}));
+    var kl = el("text", {x:f.L+5, y:Y(cmp.K)-6, "text-anchor":"start", "font-weight":"600"});
+    kl.textContent = (cmp.kind === "ago" ? "EC\u2085\u2080 " : "K\u0299 ") + cmp.K + " nM"; svg.appendChild(kl);
+    var pts = [], peak = 0;
+    for (var i = 0; i <= 720; i++) {
+      var h = i / 10, c = conc(h, dose, ivH, 30);
+      peak = Math.max(peak, c);
+      pts.push([X(h), Y(c)]);
+    }
+    path(svg, pts, "#007d6a", 2);
+    if (ivH > 0) for (var d = 0; d <= 72; d += ivH) {
+      svg.appendChild(el("path", {d:"M" + (X(d)-4) + " " + (f.H-f.B) + "l4 -6l4 6z", fill:"#152f41"}));
+    } else svg.appendChild(el("path", {d:"M" + (X(0)-4) + " " + (f.H-f.B) + "l4 -6l4 6z", fill:"#152f41"}));
+    return peak;
+  }
+
+  function drawDisease(trT, trV) {
+    var svg = document.getElementById("dz"), W = 520, H = 260;
+    var f = frame(svg, 46, 14, 10, 42, W, H);
+    var Y = function (v) { return f.H-f.B - v / 0.85 * (f.H-f.B-f.T); };
+    var X = function (t) { return f.L + t / 30 * (f.W-f.R-f.L); };
+    axis(svg, f, [0, 0.2, 0.4, 0.6, 0.8].map(function (v) { return {y:Y(v), l:v.toFixed(1)}; }),
+         [0,5,10,15,20,25,30].map(function (v) { return {x:X(v), l:v}; }),
+         "days after injury");
+    svg.appendChild(el("line", {x1:f.L, x2:f.W-f.R, y1:Y(0.10), y2:Y(0.10), stroke:"#c3cfd6", "stroke-width":1.2, "stroke-dasharray":"3 4"}));
+    var cl = el("text", {x:f.W-f.R-2, y:Y(0.10)-6, "text-anchor":"end"});
+    cl.textContent = "chronic threshold"; svg.appendChild(cl);
+    path(svg, trV.map(function (r) { return [X(r[0]), Y(r[2])]; }), "#8aa0ae", 1.8);
+    path(svg, trT.map(function (r) { return [X(r[0]), Y(r[1])]; }), "#c2571a", 1.8);
+    path(svg, trT.map(function (r) { return [X(r[0]), Y(r[2])]; }), "#007d6a", 2.2);
+  }
+
+  function render() {
+    var cmp = CMP[state.cmp], ivH = IVS[state.ivi], dose = state.dose;
+    document.getElementById("doseOut").textContent = dose + " mg/kg";
+    document.getElementById("ivOut").textContent = ivH ? ivH + " h" : "once";
+
+    var peak = drawPK(cmp, dose, ivH);
+    var trT = simulate(cmp, dose, ivH, 30, true);
+    var trV = simulate(cmp, 0, ivH, 30, false);
+    drawDisease(trT, trV);
+
+    // exposure summary over the 30 days
+    var n = 4000, sum = 0, above = 0, pk = 0;
+    for (var i = 0; i <= n; i++) {
+      var c = conc(i / n * 30 * 24, dose, ivH, 30);
+      var dr = 1 + c / cmp.K;
+      sum += dr; pk = Math.max(pk, dr);
+      if (dr > 3) above++;
+    }
+    var last = trT[trT.length - 1];
+    var lab = cmp.kind === "ago" ? "occupancy ratio" : "dose ratio";
+    document.getElementById("sPeak").textContent = pk.toFixed(1);
+    document.getElementById("sMean").textContent = (sum / (n + 1)).toFixed(2);
+    document.getElementById("sAbove").textContent = (above / (n + 1) * 100).toFixed(0) + "%";
+    document.getElementById("sM").textContent = last[2].toFixed(3);
+    document.getElementById("sOut").textContent = classify(last[1], last[2], last[3]);
+    document.getElementById("sPeak").previousElementSibling.textContent = "peak " + lab;
+    document.getElementById("sMean").previousElementSibling.textContent = "mean " + lab;
+    document.getElementById("sAbove").previousElementSibling.textContent = "time above " + lab + " 3";
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-cmp]"), function (b) {
+    b.addEventListener("click", function () {
+      state.cmp = b.dataset.cmp;
+      Array.prototype.forEach.call(document.querySelectorAll("[data-cmp]"), function (o) {
+        o.setAttribute("aria-pressed", String(o === b));
+      });
+      render();
+    });
+  });
+  document.getElementById("dose").addEventListener("input", function () {
+    state.dose = parseFloat(this.value); render();
+  });
+  document.getElementById("iv").addEventListener("input", function () {
+    state.ivi = parseInt(this.value, 10); render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
