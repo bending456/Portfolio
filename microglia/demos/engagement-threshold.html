@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A threshold counted in cells · Byeong Jae Chun</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--ink:#152f41;--sub:#4f6475;--line:#d5e0e5;--green:#006f61;--a:#007d6a;--b:#c2571a;--night:#0b2233}
+body{margin:0;background:#f2f6f7;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+header,main{max-width:1160px;margin:auto;padding-inline:clamp(14px,2.6vw,32px)}
+header{display:flex;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;padding-block:20px 14px;font-size:14px;color:var(--sub)}
+header a{font-weight:650;text-decoration:none}header a:hover{text-decoration:underline}
+main{border-top:1px solid var(--line);padding-block:20px 48px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,3vw,37px);line-height:1.14;letter-spacing:-.03em;font-weight:690;max-width:26em;text-wrap:balance}
+h2{font-size:19px;line-height:1.3;letter-spacing:-.015em;font-weight:660}
+p{color:var(--sub);max-width:78ch}p b,li b{color:var(--ink);font-weight:650}
+a{color:var(--green);text-underline-offset:3px}
+.kicker{font-size:13px;font-weight:680;color:var(--green);margin-bottom:6px;max-width:none}
+.lead{font-size:17px;margin-top:9px;text-wrap:pretty}
+.caveat{display:block;margin-top:12px;padding:9px 13px;background:#fff6e6;border:1px solid #ecd6ae;border-radius:8px;color:#62420f;font-size:14px;max-width:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 17px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-top:18px}
+.bar fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar legend,.lab{float:left;font-size:14px;font-weight:620;color:var(--sub);margin-right:4px;padding:0}
+button,select{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:7px 13px;border:1px solid #b9cad2;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
+button:hover,select:hover{border-color:var(--green);background:#f0faf7}
+[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}[aria-pressed=true]:hover{background:#0c2231}
+:focus-visible{outline:3px solid #e0862b;outline-offset:2px}
+.slider{display:grid;grid-template-columns:auto minmax(110px,190px) auto;gap:4px 12px;align-items:center}
+.slider output{font-weight:680;min-width:7.4em;font-size:15px;color:var(--ink)}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--green);cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:14px}
+.stats div{font-size:13px;color:var(--sub);line-height:1.35;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px}
+.stats b{white-space:nowrap;display:block;font-size:21px;color:var(--ink);font-weight:660;line-height:1.3}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;margin-top:4px}
+.chart text{font:13px system-ui,-apple-system,"Segoe UI",Arial,sans-serif;fill:#566b7a}
+.chart h2{margin-bottom:2px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:11px 2px 0;font-size:14px;color:var(--sub);align-items:center}
+.key span{display:inline-flex;gap:7px;align-items:center}
+.key i{width:16px;height:4px;border-radius:2px;flex:none}
+.findings{margin-top:30px}.findings h2{font-size:23px;margin-bottom:8px}
+.findings p+p{margin-top:.8em}
+.scroll{overflow-x:auto;margin:18px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;background:#fff;border:1px solid var(--line)}
+caption{text-align:left;font-size:14px;color:var(--sub);padding-bottom:8px}
+th,td{text-align:left;padding:10px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:13px;color:var(--sub);font-weight:640}tbody th{font-weight:640}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+summary{font-weight:660;cursor:pointer;color:var(--green)}
+details p,details ul{margin-top:10px;font-size:15px}li{color:var(--sub);margin:.3em 0;max-width:78ch}details ul{padding-left:20px}
+.eq{display:block;background:#fff;border:1px solid var(--line);border-radius:8px;padding:11px 14px;margin-top:11px;font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);overflow-x:auto;max-width:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:860px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+.charts{grid-template-columns:minmax(0,1fr)}
+.scroll table{font-size:14px}
+}
+@media print{.bar{display:none}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><a href="https://bending456.github.io/Portfolio/microglia/">← Microglia research</a><span>Byeong Jae Chun, PhD &nbsp;/&nbsp; Live model</span></header>
+<main>
+<p class="kicker">Stochastic modelling</p>
+<h1>A threshold counted in cells: when the model stops speaking for one lesion</h1>
+<p class="lead">Below an engaged fraction <i>m</i>*, an extra myeloid cell feeds the tumour; above it, the same cell costs the tumour. The deterministic model crosses that line or it does not. But a few percent of the few hundred myeloid cells in a small lesion is about ten cells, and ten cells is a count with a wide spread. Set a dose and a lesion size below and watch the one answer become a distribution of answers.</p>
+<p class="caveat"><b>A teaching demo, not a dose prediction.</b> The host model's rate constants are illustrative rather than fitted. What is calibrated is the engaged fraction itself, to measured values in GBM xenografts, and the threshold band. Nothing here says any compound treats any disease.</p>
+
+<div class="bar">
+ <fieldset><legend>Cell</legend>
+  <button type="button" data-cell="mg" aria-pressed="true">Microglia</button>
+  <button type="button" data-cell="mp" aria-pressed="false">Macrophages</button>
+ </fieldset>
+ <fieldset class="slider"><label class="lab" for="dose">Brake relief</label><input id="dose" type="range" min="0" max="40" step="1" value="0" autocomplete="off"><output for="dose" id="doseOut">none</output></fieldset>
+ <fieldset class="slider"><label class="lab" for="om">Lesion</label><input id="om" type="range" min="0" max="40" step="1" value="20" autocomplete="off"><output for="om" id="omOut">1000 cells</output></fieldset>
+</div>
+
+<div class="stats card" style="padding:13px 15px">
+ <div><span>myeloid cells in lesion</span><b id="sN">–</b></div>
+ <div><span>engaged fraction, 3 weeks</span><b id="sM">–</b></div>
+ <div><span>engaged cells</span><b id="sCells">–</b></div>
+ <div><span>margin to <i>m</i>*</span><b id="sZ">–</b></div>
+ <div><span>lesions on this side of <i>m</i>*</span><b id="sP">–</b></div>
+</div>
+
+<div class="charts">
+ <div class="chart card">
+  <h2>One lesion is a draw from this</h2>
+  <p style="font-size:14px">The engaged fraction you would measure in a single lesion. Bars are the exact count distribution; the curve adds the fluctuation in pool size and burden that the full model carries. The dashed line is <i>m</i>*.</p>
+  <svg id="dist" viewBox="0 0 520 260" role="img" aria-labelledby="distt"><title id="distt">Distribution of the engaged fraction across lesions, with the threshold marked</title></svg>
+  <div class="key"><span><i style="background:#b9cfd8"></i>counting alone</span><span><i style="background:#007d6a"></i>full model</span><span><i style="background:#c2571a"></i>threshold <i>m</i>*</span></div>
+ </div>
+ <div class="chart card">
+  <h2>How the answer depends on lesion size</h2>
+  <p style="font-size:14px">Share of lesions on the deterministic model's side of <i>m</i>*, against the number of myeloid cells. The dot is the lesion you have selected.</p>
+  <svg id="curve" viewBox="0 0 520 260" role="img" aria-labelledby="curvet"><title id="curvet">Crossing fraction against myeloid pool size</title></svg>
+  <div class="key"><span><i style="background:#007d6a"></i>this dose</span><span><i style="background:#8aa0ae"></i>95% line</span></div>
+ </div>
+</div>
+
+<section class="findings">
+<h2>What the demo shows</h2>
+<p><b>Dose moves the mean; lesion size decides whether the mean is worth anything.</b> Push brake relief up with the lesion held at 300 tumour cells and the engaged fraction climbs past <i>m</i>* — yet the share of lesions actually above the line stalls around three quarters and will not go higher however hard you push. Those lesions are not underdosed. More drug moves the mean, and it is the spread that is holding them under.</p>
+<p><b>The untreated case is safely below, the treated case is not safely above.</b> With no drug the engaged fraction sits 1.7% against a threshold of 4.1%, far enough below that every lesion agrees. Relieve the brake fully and the mean lands at 5.8% — above the line, but only by about one and a half standard deviations in a lesion of a few hundred cells. The sign flip is real on average and unreliable one lesion at a time.</p>
+<p><b>Counting is only the floor.</b> The bars show the spread you get from counting alone. The curve is wider, because the myeloid pool size and the tumour burden fluctuate too. Measured across a 35-fold range of lesion size, that extra is a constant factor of about 1.23 — which is what makes the closed form below usable without simulating anything.</p>
+</section>
+
+<details open><summary>The algebra that replaces the simulation</summary>
+<p>An engaged fraction measured over <i>N</i> cells is a count, so it carries a spread of <code>√(m(1−m)/N)</code>. Write the margin between the mean and the threshold in units of that spread:</p>
+<code class="eq">z = (m − m*) / ( c · √(m(1−m)/N) )</code>
+<p>and the share of lesions on the deterministic model's side is just <code>Φ(z)</code>. Two useful numbers fall straight out — the pool size at which the spread equals the margin, and the pool size you need before most lesions agree with the model:</p>
+<code class="eq">N_crit = c² · m(1−m) / (m − m*)²        N_95 = (1.645c)² · m(1−m) / (m − m*)²</code>
+<p><i>c</i> is not a free parameter. It is the one constant you measure against a full simulation, once, and then reuse: 1.23 here. This page and the Python package both use it, and the closed form reproduces the full jump-process simulation to within 2.4 percentage points.</p>
+<p><b>Read the worst case off it.</b> At a dose that puts the mean just above the threshold — say 4.5% against 4.1% — <code>N_95</code> is about 12,700 myeloid cells. A small lesion holds a few hundred. Near the threshold, no realistic lesion is big enough for the deterministic answer to describe it.</p>
+</details>
+
+<details><summary>Numbers, sources and limits</summary>
+<div class="scroll">
+<table>
+<caption>Every constant this page uses.</caption>
+<thead><tr><th>Quantity</th><th>Value</th><th>Source</th></tr></thead>
+<tbody>
+<tr><th>Microglia engaged, untreated</th><td data-l="Value">2.7%</td><td data-l="Source">Hutter et al. 2019, T387 GBM xenograft</td></tr>
+<tr><th>Microglia engaged, anti-CD47</th><td data-l="Value">13.3%</td><td data-l="Source">Hutter et al. 2019</td></tr>
+<tr><th>Macrophages engaged</th><td data-l="Value">1.7% → 5.2%</td><td data-l="Source">Hutter et al. 2019</td></tr>
+<tr><th>Supply per unengaged cell, <i>φ</i></th><td data-l="Value">0.163–0.371 /day</td><td data-l="Source">Zhu et al. coculture; Vinnakota et al. slice depletion</td></tr>
+<tr><th>Clearance per engaged cell, <i>κ</i></th><td data-l="Value">5–30 /day</td><td data-l="Source">Pinney et al., burst over refractory period</td></tr>
+<tr><th>Threshold <i>m</i>* = <i>φ</i>/(<i>κ</i>+<i>φ</i>)</th><td data-l="Value">4.12%</td><td data-l="Source">derived; band 2.65–6.91% after the growth constraint</td></tr>
+<tr><th>Inflation factor <i>c</i></th><td data-l="Value">1.23</td><td data-l="Source">measured against the jump-process simulation</td></tr>
+<tr><th>Myeloid cells per lesion</th><td data-l="Value">from the model</td><td data-l="Source">recruitment and death at the burden reached</td></tr>
+<tr><th>Host model rate constants</th><td data-l="Value">as published</td><td data-l="Source">tumour supply model, illustrative not fitted</td></tr>
+</tbody>
+</table>
+</div>
+<p><b>How the threshold band was narrowed.</b> The published calibration alone puts <i>m</i>* anywhere from 0.5% to 6.9%. Requiring the model to also reproduce the plain fact that the untreated xenograft grows while anti-CD47 controls it rules out about two thirds of that parameter box, forces <i>κ</i> below 11.2 /day, and leaves <i>m</i>* between 2.65% and 6.91%. That constraint uses only data already published, and it is what puts the threshold above both cell types untreated and below both on anti-CD47.</p>
+<p><b>What the model leaves out.</b> Lesions are independent here. Real multifocal disease shares one monocyte supply, which would correlate them and narrow the spread between lesions, so these distributions are a floor rather than an estimate. There is no spatial structure, no antigen heterogeneity between tumour cells, and the brake is a single term standing in for several mechanisms at once.</p>
+<p><b>Where it already fails.</b> The <i>Ccr2</i>-null arm of the same study (0.9% → 8.7% engaged) cannot be reached by relieving this brake at any dose; its ceiling is 5.2%. A single brake is the wrong reading for that arm, and the demo does not offer it.</p>
+<p><b>Sources.</b> <a href="https://pubmed.ncbi.nlm.nih.gov/30602457/">Hutter et al., <i>PNAS</i> 2019</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7596847">Pinney et al.</a>, macrophage hypophagia · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5008247">Zhu et al.</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3813418">Vinnakota et al.</a></p>
+<p><b>Code.</b> This page re-implements in JavaScript the Python in the demo package, and is checked against it: at full brake relief and a lesion of 1000 tumour cells, both give an engaged fraction of 5.8% over 688 myeloid cells. The Python runs six self-checks, including the tau-leap against exact Gillespie, and regenerates the figures.</p>
+</details>
+</main>
+<script>
+'use strict';
+(function () {
+  // ---- host model, tumour supply version. Illustrative rates, as published.
+  var P = {r:0.12, Tmax:1.0, k_b:0.02, k_T:0.90, K_T:0.15, K_B:0.06,
+           delta_m:0.80, P_res:0.30, rho:0.30, K_R:0.10, delta_P:0.25,
+           c_0:0.02};
+  var PHI = 0.287, KAPPA = 6.676;            // centroid of the consistent region
+  var M_STAR = PHI / (KAPPA + PHI);          // 4.12%
+  var INFLATION = 1.23;                      // measured against the simulation
+
+  // recognition efficiency per lineage, fitted to the untreated engaged fraction
+  var CELL = {
+    mg: {name:"Microglia",   eps:0.2819679740078908, uMax:57.582616568582175},
+    mp: {name:"Macrophages", eps:0.1757293341646704, uMax: 4.607283896445821}
+  };
+  var cell = "mg";
+
+  var SV = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---- the ODE, with the dilution of m by unengaged recruits included
+  function run(eps, u, days) {
+    var dt = 0.002, n = Math.round(days / dt);
+    var T = 0.30, m = 0.05, Pm = 0.30;
+    for (var i = 0; i < n; i++) {
+      var brake = 1 / (1 + T / (P.K_B * (1 + u)));
+      var drive = eps * (P.k_b + P.k_T * T / (P.K_T + T));
+      var influx = P.rho * T / (P.K_R + T) + P.delta_P * P.P_res;
+      var dP = influx - P.delta_P * Pm;
+      var dm = drive * (1 - m) * brake - P.delta_m * m - m * influx / Math.max(Pm, 1e-9);
+      var gain = P.r + PHI * (1 - m) * Pm;
+      var dT = gain * T * (1 - T / P.Tmax) - (P.c_0 + KAPPA * m * Pm) * T;
+      T = Math.max(0, T + dt * dT);
+      m = Math.min(1, Math.max(0, m + dt * dm));
+      Pm = Math.max(0, Pm + dt * dP);
+    }
+    return {T:T, m:m, P:Pm};
+  }
+
+  // ---- normal CDF, Abramowitz & Stegun 7.1.26 on erf
+  function erf(x) {
+    var s = x < 0 ? -1 : 1; x = Math.abs(x);
+    var t = 1 / (1 + 0.3275911 * x);
+    var y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t
+              - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+    return s * y;
+  }
+  function Phi(z) { return 0.5 * (1 + erf(z / Math.SQRT2)); }
+
+  function sdBinom(m, N) { return Math.sqrt(m * (1 - m) / N); }
+  function zOf(m, N) { return (m - M_STAR) / (INFLATION * sdBinom(m, N)); }
+  function crossing(m, N) { return Phi(zOf(m, N)); }
+
+  // ---- exact binomial pmf via log-gamma, for the bars
+  function lgamma(x) {
+    var g = [676.5203681218851, -1259.1392167224028, 771.32342877765313,
+             -176.61502916214059, 12.507343278686905, -0.13857109526572012,
+             9.9843695780195716e-6, 1.5056327351493116e-7];
+    if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgamma(1 - x);
+    x -= 1;
+    var a = 0.99999999999980993, t = x + 7.5;
+    for (var i = 0; i < 8; i++) a += g[i] / (x + i + 1);
+    return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+  }
+  function binomPmf(k, N, p) {
+    if (p <= 0 || p >= 1) return 0;
+    return Math.exp(lgamma(N + 1) - lgamma(k + 1) - lgamma(N - k + 1)
+                    + k * Math.log(p) + (N - k) * Math.log(1 - p));
+  }
+
+  // ---- slider scales
+  function omOf(i) { return Math.round(Math.pow(10, 2 + 2 * i / 40)); }   // 100..10000
+  function uOf(i) {
+    if (i === 0) return 0;
+    return CELL[cell].uMax * Math.pow(i / 40, 2.2);
+  }
+
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(SV, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function clear(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+
+  var L = 52, R = 10, Tp = 12, B = 34, W = 520, H = 260;
+  var pw = W - L - R, ph = H - Tp - B;
+
+  function axes(svg, xlab, ylab) {
+    el("line", {x1:L, y1:Tp + ph, x2:L + pw, y2:Tp + ph, stroke:"#c4d2d9"}, svg);
+    el("line", {x1:L, y1:Tp, x2:L, y2:Tp + ph, stroke:"#c4d2d9"}, svg);
+    var t = el("text", {x:L + pw / 2, y:H - 4, "text-anchor":"middle"}, svg);
+    t.textContent = xlab;
+    var t2 = el("text", {x:12, y:Tp + ph / 2, "text-anchor":"middle",
+                         transform:"rotate(-90 12 " + (Tp + ph / 2) + ")"}, svg);
+    t2.textContent = ylab;
+  }
+
+  function drawDist(m, N) {
+    var svg = $("dist"); clear(svg);
+    var xmax = Math.max(0.16, Math.min(0.45, m + 6 * INFLATION * sdBinom(m, N)));
+    var X = function (v) { return L + pw * Math.min(v, xmax) / xmax; };
+    axes(svg, "engaged fraction (%)", "lesions");
+
+    // exact counting distribution, as bars
+    var Ni = Math.max(1, Math.round(N));
+    var sd = sdBinom(m, Ni), lo = Math.max(0, Math.floor((m - 5 * sd) * Ni));
+    var hi = Math.min(Ni, Math.ceil((m + 5 * sd) * Ni));
+    var pk = [], peak = 0, k;
+    for (k = lo; k <= hi; k++) {
+      var p = binomPmf(k, Ni, m);
+      pk.push([k / Ni, p]); if (p > peak) peak = p;
+    }
+    // normal density of the full model, matched in area to the bars
+    var sdF = INFLATION * sd, pts = [], peakF = 0, i;
+    for (i = 0; i <= 240; i++) {
+      var v = xmax * i / 240;
+      var d = Math.exp(-0.5 * Math.pow((v - m) / sdF, 2)) / (sdF * Math.sqrt(2 * Math.PI));
+      pts.push([v, d]); if (d > peakF) peakF = d;
+    }
+    var top = Math.max(peak, peakF / Ni);          // common vertical scale
+    var Yb = function (p) { return Tp + ph * (1 - p / top); };
+    var Yf = function (d) { return Tp + ph * (1 - (d / Ni) / top); };
+
+    // shade the region above m*
+    if (M_STAR < xmax) {
+      el("rect", {x:X(M_STAR), y:Tp, width:L + pw - X(M_STAR), height:ph,
+                  fill:"#007d6a", opacity:0.06}, svg);
+    }
+    var bw = Math.max(1.1, pw / (xmax * Ni) * 0.86);
+    for (i = 0; i < pk.length; i++) {
+      if (pk[i][1] < top * 0.002) continue;
+      el("rect", {x:X(pk[i][0]) - bw / 2, y:Yb(pk[i][1]), width:bw,
+                  height:Tp + ph - Yb(pk[i][1]), fill:"#b9cfd8"}, svg);
+    }
+    var d2 = pts.map(function (q, j) {
+      return (j ? "L" : "M") + X(q[0]).toFixed(1) + " " + Yf(q[1]).toFixed(1);
+    }).join(" ");
+    el("path", {d:d2, fill:"none", stroke:"#007d6a", "stroke-width":2.1}, svg);
+
+    if (M_STAR < xmax) {
+      el("line", {x1:X(M_STAR), y1:Tp, x2:X(M_STAR), y2:Tp + ph,
+                  stroke:"#c2571a", "stroke-width":1.8, "stroke-dasharray":"5 4"}, svg);
+      var lt = el("text", {x:X(M_STAR) + 5, y:Tp + 12, fill:"#c2571a"}, svg);
+      lt.textContent = "m* " + (100 * M_STAR).toFixed(1) + "%";
+    }
+    for (i = 0; i <= 4; i++) {
+      var vv = xmax * i / 4;
+      var tx = el("text", {x:X(vv), y:Tp + ph + 16, "text-anchor":"middle"}, svg);
+      tx.textContent = (100 * vv).toFixed(vv < 0.1 ? 1 : 0);
+    }
+  }
+
+  function drawCurve(eps, u, N) {
+    var svg = $("curve"); clear(svg);
+    var X = function (n) { return L + pw * (Math.log10(n) - 1.3) / (4.4 - 1.3); };
+    var Y = function (f) { return Tp + ph * (1 - f); };
+    axes(svg, "myeloid cells in the lesion", "lesions agreeing (%)");
+
+    el("line", {x1:L, y1:Y(0.95), x2:L + pw, y2:Y(0.95), stroke:"#8aa0ae",
+                "stroke-width":1.2, "stroke-dasharray":"3 4"}, svg);
+    var l95 = el("text", {x:L + 4, y:Y(0.95) - 5, fill:"#8aa0ae"}, svg);
+    l95.textContent = "95%";
+
+    // the engaged fraction barely moves with lesion size, so one m serves the curve
+    var m = run(eps, u, 21).m, d = [], i;
+    for (i = 0; i <= 160; i++) {
+      var n = Math.pow(10, 1.3 + (4.4 - 1.3) * i / 160);
+      d.push((i ? "L" : "M") + X(n).toFixed(1) + " " + Y(crossing(m, n)).toFixed(1));
+    }
+    el("path", {d:d.join(" "), fill:"none", stroke:"#007d6a", "stroke-width":2.2}, svg);
+    el("circle", {cx:X(N), cy:Y(crossing(m, N)), r:5.5, fill:"#c2571a"}, svg);
+
+    var ticks = [100, 1000, 10000];
+    for (i = 0; i < ticks.length; i++) {
+      var tx = el("text", {x:X(ticks[i]), y:Tp + ph + 16, "text-anchor":"middle"}, svg);
+      tx.textContent = ticks[i] >= 1000 ? (ticks[i] / 1000) + "k" : ticks[i];
+    }
+    for (i = 0; i <= 4; i++) {
+      var ty = el("text", {x:L - 8, y:Y(i / 4) + 4, "text-anchor":"end"}, svg);
+      ty.textContent = 25 * i;
+    }
+  }
+
+  function update() {
+    var c = CELL[cell];
+    var u = uOf(+$("dose").value), om = omOf(+$("om").value);
+    var s = run(c.eps, u, 21);
+    var N = s.P * om;
+    var m = s.m;
+
+    $("doseOut").textContent = u === 0 ? "none"
+      : (u >= c.uMax * 0.995 ? "full" : "x" + (1 + u).toFixed(u < 9 ? 1 : 0));
+    $("omOut").textContent = om.toLocaleString() + " cells";
+    $("sN").textContent = Math.round(N).toLocaleString();
+    $("sM").textContent = (100 * m).toFixed(2) + "%";
+    $("sCells").textContent = (N * m).toFixed(N * m < 10 ? 1 : 0);
+    var z = zOf(m, N);
+    $("sZ").textContent = (z > 0 ? "+" : "") + z.toFixed(1) + " sd";
+    $("sP").textContent = (100 * crossing(m, N)).toFixed(
+      crossing(m, N) > 0.999 || crossing(m, N) < 0.001 ? 0 : 1) + "%";
+
+    drawDist(m, N);
+    drawCurve(c.eps, u, N);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-cell]"), function (b) {
+    b.addEventListener("click", function () {
+      Array.prototype.forEach.call(document.querySelectorAll("[data-cell]"), function (o) {
+        o.setAttribute("aria-pressed", String(o === b));
+      });
+      cell = b.getAttribute("data-cell");
+      update();
+    });
+  });
+  $("dose").addEventListener("input", update);
+  $("om").addEventListener("input", update);
+  update();
+})();
+</script>
+</body>
+</html>
