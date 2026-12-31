@@ -42,6 +42,7 @@
   <a href="#pathway">Pathway analysis</a>
   <a href="#pkpd">PK/PD modelling</a>
   <a href="#stochastic">Stochastic modelling</a>
+  <a href="#design">Experimental design</a>
   <a href="#related">Related work</a>
  </div>
 </nav>
@@ -223,6 +224,11 @@
    <h3>Stochastic modelling <small>01</small></h3>
    <div class="demo-grid"><a class="demo featured" href="demos/engagement-threshold.html"><strong>A threshold counted in cells</strong><p>The engaged fraction that decides whether myeloid cells feed a tumour or clear it is a count over a few hundred cells. Set a dose and a lesion size and watch one deterministic answer become a distribution of answers.</p><span>Run model <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>28 KB</small></span></a></div>
    <p class="note">A method walk-through rather than a study. It takes the engagement threshold from <a href="#crosstalk">Study 04</a> and asks whether it survives being counted in cells rather than treated as a real number. The engaged fractions are measured values from <a href="https://pubmed.ncbi.nlm.nih.gov/30602457/">Hutter et al., 2019</a> and the refractory kinetics from <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7596847">Pinney et al.</a>; the host model's own rate constants are illustrative rather than fitted, so the page shows how wide the answer is, not what any lesion will do. The downloadable package carries six self-checks, including the fast integrator against exact Gillespie.</p>
+  </div>
+  <div class="group" id="design">
+   <h3>Experimental design <small>01</small></h3>
+   <div class="demo-grid"><a class="demo featured" href="demos/stronger-data.html"><strong>Stronger data from few mice</strong><p>Small studies that reach significance tend to overstate the effect. Nine steps to get more from the same animals, from counting mice instead of cells to design of experiments, ending in a planner that predicts what your design will find.</p><span>Open guide <svg aria-hidden="true" class="icon"><use href="#arrow"/></svg><small>34 KB</small></span></a></div>
+   <p class="note">A teaching guide rather than a study. The opening claim is tested on public microglia RNA-seq from 60 mice (<a href="https://doi.org/10.26508/lsa.201900453">Gyoneva et al., 2019</a>); apart from that, the charts are simulated or calculated and assume normally distributed noise. <a href="files/Stronger_data_guide_v1.0.0.zip" download>Python code and results (ZIP, 25 KB)</a>.</p>
   </div>
  </section>
 </div>
