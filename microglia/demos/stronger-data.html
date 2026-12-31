@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stronger data from few mice · Byeong Jae Chun</title>
+<meta name="description" content="An interactive guide to getting stronger data from the same number of animals, from counting mice instead of cells to design of experiments, with a planner that predicts power.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;800&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#150e26);--ink:light-dark(#241640,#f1ecfb);--sub:light-dark(#5d5275,#b9aed2);--line:light-dark(#e0d9ec,#3a2e57);--panel:light-dark(#f7f2f9,#1c1430);--v:light-dark(#6a4fc0,#9a82ee);--p:light-dark(#e0417a,#e8558a);--mute:light-dark(#b9b0cb,#5f5480);--band:#35205e;--link:light-dark(#5a3bb8,#b7a4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Schibsted Grotesk",system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,52px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(25px,3vw,34px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:18px;font-weight:600;line-height:1.25}
+p{margin:.7em 0 0;max-width:68ch}a{color:var(--link)}
+.band{padding:clamp(30px,4.5vw,60px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.hero{background:var(--band);color:#fff;--ink:#fff;--sub:#cfc3ea;--mute:#8d7bb8;--v:#b7a4ff;--p:#ff7fa8;--line:#5a4488}
+.hero p{color:#e6def6}.hero a{color:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,56px);align-items:start}
+.alt{background:var(--panel)}
+.do{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:16px;color:var(--sub)}.do b{color:var(--ink)}
+.ctl{display:grid;gap:4px;margin-top:16px}
+.ctl label{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;font-size:16px;font-weight:600;gap:0 12px}
+.ctl output{font-weight:700}
+input[type=range]{grid-column:1/-1;width:100%;height:44px;margin:-4px 0;accent-color:var(--p);cursor:pointer}
+button{font:600 16px "Source Sans 3",system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--mute);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;margin-top:16px}
+.nums div{font-size:15px;line-height:1.3;color:var(--sub)}.nums b{display:block;font:800 clamp(26px,3vw,36px)/1.15 "Schibsted Grotesk",system-ui,sans-serif;color:var(--ink)}
+svg{display:block;width:100%;overflow:visible;margin-top:10px}svg text{font:14px "Source Sans 3",system-ui,sans-serif;fill:var(--sub)}svg .k{fill:var(--ink);font-weight:600}
+.bars{margin-top:14px;display:grid;gap:12px}.bars div{font-size:16px;line-height:1.3}
+.bars span{display:flex;align-items:center;gap:8px;margin-top:3px}.bars i{height:18px;border-radius:0 4px 4px 0;background:var(--v);flex:none}.bars .bad i{background:var(--p)}.bars b{font-weight:700}
+.cap{font-size:15px;color:var(--sub);margin-top:10px}
+.jump{display:flex;gap:6px 20px;overflow-x:auto;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);font-size:16px}.jump a{flex:none;text-decoration:none;padding:6px 0}
+.grid{display:grid;grid-template-columns:2.6em repeat(7,minmax(0,1fr));gap:3px;margin-top:14px;font-size:14px;text-align:center;align-items:center}
+.grid i{height:26px;border-radius:3px;background:var(--v)}.grid i.o{background:transparent;box-shadow:inset 0 0 0 1.5px var(--mute)}
+.stage{font-family:"Schibsted Grotesk",system-ui,sans-serif;font-weight:800;font-size:clamp(28px,4vw,44px);line-height:1.08}
+li{margin:.4em 0;max-width:80ch}ul{padding-left:20px}summary{cursor:pointer;font-weight:600;min-height:44px;padding-top:10px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;padding:16px max(5vw,16px);font-size:15px;color:var(--sub)}.top a{font-weight:600;text-decoration:none}
+</style></head><body>
+<div class="top"><a href="https://bending456.github.io/Portfolio/microglia/">← Microglia research</a><span>Byeong Jae Chun, PhD &nbsp;/&nbsp; Interactive guide</span></div>
+<header class="band hero"><div class="in two">
+<div><h1>A small study that works is probably exaggerating</h1>
+<p>Everyone knows a bigger sample is better. The less obvious part is what a small one does to the results that <i>pass</i>. With few mice and a modest effect, only a lucky, oversized estimate can reach p &lt; 0.05, so the number that gets published tends to be too big.</p>
+<p>Each dot is one complete repeat of the same experiment, with the same true effect every time.</p>
+<div class="ctl"><label for="hn">Mice per group <output id="hno"></output><input type="range" id="hn" min="3" max="40" value="5"></label>
+<label for="hd">True effect, in mouse-to-mouse SDs <output id="hdo"></output><input type="range" id="hd" min="0.2" max="2" step="0.1" value="0.5"></label></div>
+<div class="btns"><button id="hr">Repeat it 60 more times</button></div></div>
+<div><svg id="hs" height="330" role="img" aria-label="Estimates from 60 simulated experiments; significant ones highlighted"></svg>
+<div class="nums"><div><b id="h1"></b>of repeats reach p &lt; 0.05 (the power)</div><div><b id="h2"></b>average exaggeration when they do</div><div><b id="h3"></b>chance that two studies in a row both work</div></div></div>
+</div></header>
+<nav class="jump" aria-label="Sections"><a href="#real">Real mice</a><a href="#simple">Simple steps</a><a href="#doe">Design of experiments</a><a href="#advanced">Advanced</a><a href="#plan">Plan yours</a><a href="#src">Sources</a></nav>
+
+<section class="band" id="real"><div class="in two">
+<div><h2>It happens in real microglia too</h2>
+<p>One public study sequenced microglia from 31 young and 29 old mice (<a href="https://doi.org/10.26508/lsa.201900453">Gyoneva 2019</a>). We drew 5 and 5 at random, ran a t test on 9,915 genes, and did that 300 times. The full study tells us what each small one got wrong.</p>
+<p>Ageing is a very strong effect, so this is an easy test. Even so, <b>only 53% of the genes one small study called were called by a second one.</b> Large effects came through honestly. Modest ones, the kind most studies are looking for, came out about twice too big or worse.</p>
+<p class="cap">Plain p &lt; 0.05 per gene, no multiple-testing correction, which is how a single-gene result is usually judged. Young and old mice may also differ by batch; that does not affect the comparison of small with full.</p></div>
+<div><h3>How far a significant 5 v 5 result overstates the change, by true effect size</h3><div class="bars" id="rb"></div></div>
+</div></section>
+
+<section class="band alt" id="simple"><div class="in"><p class="stage">Simple steps: free, or nearly</p></div></section>
+<section class="band"><div class="in two">
+<div><h2>Step 1. Count mice, not cells</h2>
+<p>If the drug goes to the mouse, the mouse is your sample. Cells from one mouse resemble each other, so 300 cells from 3 mice typically carry about as much information as 15 independent cells, not 300.</p>
+<p>The simulated drug on this chart does <b>nothing</b>. Test the cells and it still looks real most of the time. A review of 314 neuroscience papers found at least 53% had nested data like this, analysed as if it were not (<a href="https://www.nature.com/articles/nn.3648">Aarts 2014</a>).</p>
+<div class="ctl"><label for="cm">Mice per group <output id="cmo"></output><input type="range" id="cm" min="3" max="12" value="3"></label>
+<label for="ck">Cells per mouse <output id="cko"></output><input type="range" id="ck" min="5" max="200" step="5" value="100"></label>
+<label for="ci">Share of variation that is between mice <output id="cio"></output><input type="range" id="ci" min="0" max="0.7" step="0.01" value="0.19"></label></div>
+<p class="do"><b>Do this:</b> average the cells to one value per mouse, or fit a mixed model with mouse as a random effect (<code>lme4</code> in R, <code>statsmodels</code> in Python).</p></div>
+<div><h3>One experiment with a drug that does nothing</h3><svg id="cs" height="300" role="img" aria-label="Simulated cells grouped by mouse, with mouse averages"></svg>
+<p class="cap">Small dots are cells, large dots are mouse averages. This one experiment gives p = <b id="cp1"></b> on cells and p = <b id="cp2"></b> on mice.</p>
+<div class="nums"><div><b id="cf"></b>false positives testing cells</div><div><b>5%</b>false positives testing mouse averages</div><div><b id="ce"></b>independent cells your cells are worth, per group</div></div>
+<div class="btns"><button id="cr">Draw another experiment</button></div></div>
+</div></section>
+
+<section class="band alt"><div class="in two">
+<div><h2>Step 2. Predict the result before you run it</h2>
+<p>Decide the smallest effect you would care about, then ask how often your design would find it. Do not take the effect from your own pilot or from a small paper: as shown above, that number is already inflated, and planning on it gives you another small study.</p>
+<p class="do"><b>Do this:</b> use the <a href="#plan">planner below</a>, G*Power, or the NC3Rs <a href="https://www.nc3rs.org.uk/experimental-design-assistant-eda">Experimental Design Assistant</a>. If the honest answer is 64 mice per group, that is worth knowing before the first one.</p></div>
+<div><h3>Mice per group for an 80% chance of finding the effect</h3><div class="bars" id="b2"></div></div>
+</div></section>
+
+<section class="band"><div class="in two">
+<div><h2>Step 3. Spend effort on mice before cells</h2>
+<p>Counting 300 cells per group takes about the same microscope time whichever mice they come from. Spread across more mice, the same 300 cells go much further.</p>
+<p>More cells from the same mice stop helping early. With 6 mice per group, going from 10 to 1,000 cells each lifts power only from 26% to 35%.</p>
+<p class="do"><b>Do this:</b> if a mouse costs as much as <i>c</i> cells, count about √(<i>c</i> × (1 − ICC) / ICC) cells per mouse and stop. ICC is the between-mouse share from step 1. If a mouse costs as much as 100 cells and ICC is 0.19, that is about 21.</p></div>
+<div><h3>Chance of finding a 1 SD effect with 300 cells per group</h3><div class="bars" id="b3"></div></div>
+</div></section>
+
+<section class="band alt"><div class="in two">
+<div><h2>Step 4. Remove the noise you can name</h2>
+<p>Litter, cage, staining day and starting weight all add spread. <b>Blocking</b> puts one treated and one control mouse in every litter or day, so that spread cancels. A <b>baseline measurement</b> on the same mouse, used as a covariate, does the same for lasting differences between animals.</p>
+<p>It only pays if the block matters. In the ageing study above, accounting for sex removed essentially none of the spread in a typical gene, and a useless block costs a little power.</p>
+<p class="do"><b>Do this:</b> randomise <i>within</i> each block, then keep the block in the analysis. Running blocks weeks apart also shows whether the result survives a new day (<a href="https://doi.org/10.1093/ilar/ilu045">Festing 2014</a>).</p></div>
+<div><h3>Same 16 mice, 1 SD effect: chance of finding it</h3><div class="bars" id="b4"></div><p class="cap">Assumes litter explains 40% of the variation and the baseline correlates 0.6 with the outcome.</p></div>
+</div></section>
+
+<section class="band hero" id="doe"><div class="in"><p class="stage" style="color:#fff">Design of experiments: make every mouse work twice</p><p>The usual advice is to change one thing at a time. It feels careful, but it wastes most of the data and cannot see two factors acting together.</p></div></section>
+<section class="band"><div class="in two">
+<div><h2>Step 5. Test two things in the same mice</h2>
+<p>You want to know about a drug and a knockout, and you have 24 mice. In a <b>2 × 2 factorial</b>, six mice get neither, six the drug, six the knockout and six both. Every mouse then helps answer both questions.</p>
+<p>It is also the only one of these that can show whether the drug works <i>differently</i> in the knockout. Be careful there: that interaction is much harder to detect, only 22% here even when it is as large as the main effects.</p>
+<p class="do"><b>Do this:</b> two-way ANOVA or a linear model with the interaction term. "Significant in wild type, not in knockout" is not evidence of an interaction. Test it directly.</p></div>
+<div><h3>24 mice, two treatments worth 1 SD each: chance of finding each one</h3><div class="bars" id="b5"></div><p class="cap">Assumes the two effects simply add. If they interact, read each effect separately in the two backgrounds.</p></div>
+</div></section>
+
+<section class="band alt"><div class="in two">
+<div><h2>Step 6. Screen many factors in a few runs</h2>
+<p>Serum, density, LPS dose, priming time, ATP, passage, plate coating: seven factors would need 128 runs for every combination. A <b>fractional factorial</b> picks 8 so that every factor is high in four and low in four, balanced against all the others.</p>
+<p>All 8 runs inform every factor. One at a time would need 32 runs to be as precise.</p>
+<p>The price is that each main effect is mixed with some two-factor interactions. Use it to find the few factors that matter, then test those properly.</p>
+<p class="do"><b>Do this:</b> <code>FrF2</code> in R or <code>pyDOE3</code> in Python writes the table for you. Randomise the run order.</p></div>
+<div><h3>Seven factors in eight runs</h3><div class="grid" id="g6" role="img" aria-label="Eight by seven table of high and low settings"></div><p class="cap">Filled is high, outlined is low.</p></div>
+</div></section>
+
+<section class="band"><div class="in two">
+<div><h2>Step 7. Find the best conditions with a map</h2>
+<p>To optimise an assay, people usually tune the first setting, fix it, then tune the second. If the settings interact, the second choice is tied to the first, and it stops short of the peak.</p>
+<p>A <b>response-surface design</b> places 13 runs across the whole space and fits a curved surface through them, so it can point to a peak it never sampled.</p>
+<div class="btns"><button id="so" aria-pressed="false">One at a time</button><button id="sd" aria-pressed="true">Designed</button><button id="si" aria-pressed="true">Settings interact</button><button id="sr">Run again</button></div>
+<p id="st" aria-live="polite"></p>
+<p class="do"><b>Do this:</b> <code>rsm</code> in R fits these. Then run a few confirmation wells at the predicted best point.</p></div>
+<div><h3>A made-up assay with two settings; stronger colour is a better signal</h3><svg id="ss" height="380" role="img" aria-label="Map of assay signal over two settings with the runs and chosen optimum"></svg></div>
+</div></section>
+
+<section class="band hero" id="advanced"><div class="in"><p class="stage" style="color:#fff">Advanced: let data and models choose the design</p></div></section>
+<section class="band"><div class="in two">
+<div><h2>Step 8. Plan when you may stop, and what you may borrow</h2>
+<p>Testing after every mouse and stopping at p &lt; 0.05 gives a false result one time in five. If you <b>plan</b> the looks and make each one stricter, you keep the 5% and still save animals: with a 1 SD effect, one planned interim look used 15 mice per group on average (20 at most) for 83% power. A fixed design needs 17 for about the same.</p>
+<p>Past control mice can also add strength. In simulations, borrowing them could halve the sample needed for 80% power (<a href="https://doi.org/10.1038/s41593-020-00792-3">Bonapersona 2021</a>). The risk is drift: if your old controls differ from today's, simply pooling them creates false positives.</p>
+<p class="do"><b>Do this:</b> write the stopping rule down first (<code>rpact</code> in R). Borrow with a method that gives old controls less weight when they disagree, such as RePAIR, and always keep some controls of your own.</p></div>
+<div><h3>False positives when nothing is going on</h3><div class="bars" id="b8"></div><p class="cap">Drift is how far the old controls' true average typically sits from today's. Pooling 30 old controls with 6 new ones lifts power from 35% to 60% when there is no drift.</p></div>
+</div></section>
+
+<section class="band alt"><div class="in two">
+<div><h2>Step 9. Ask a model where to measure</h2>
+<p>If you have a mechanistic model, it can say which time points would teach you the most. This is <b>optimal design</b>, and it is where modelling and bench work meet.</p>
+<p>Example: a macrophage that has just eaten refuses its next meal, then recovers over about 11 hours. That recovery time comes from <a href="engagement-threshold.html">our stochastic work</a>, fitted to <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7596847/">published rechallenge data</a> taken at 2, 24 and 48 hours. The model says the best single time to pin it down is <b>about 13 hours</b>. A cell scored at 48 hours tells you 6% as much, because by then nearly everything has recovered.</p>
+<p>The answer depends on the value you are trying to learn: if recovery really takes 5 hours, the best time is 5.5; if 20, it is 22. So spread points around your best guess, measure, refit and repeat.</p>
+<p class="do"><b>Do this:</b> compute how strongly the prediction shifts with each parameter, and sample where it shifts most relative to noise. <code>PopED</code> in R does this for larger models. Cells still come from mice, so repeat it across mice.</p></div>
+<div><h3>What one cell tells you about recovery time, by when you look</h3><svg id="os" height="300" role="img" aria-label="Relative information against hours after the first meal, peaking near 13 hours"></svg></div>
+</div></section>
+
+<section class="band" id="plan"><div class="in two">
+<div><h2>Plan your own experiment</h2><p>Two groups, one outcome. Change the design and see what it would do before you spend a mouse.</p>
+<div class="ctl" id="pc"></div></div>
+<div><div class="nums"><div><b id="p1"></b>chance of finding the effect</div><div><b id="p2"></b>exaggeration if it is significant</div><div><b id="p3"></b>mice per group for 80%</div></div>
+<svg id="ps" height="300" role="img" aria-label="Power against mice per group for your design and for a plain design"></svg><p id="pt" aria-live="polite"></p>
+<p class="cap">For a two-sided test at 0.05 on mouse averages, with blocks of one treated and one control mouse. The prediction is only as good as the effect size and variation you enter, so try a pessimistic version too.</p></div>
+</div></section>
+
+<section class="band alt" id="src"><div class="in"><h2>Sources and limits</h2>
+<ul><li>Low power in the field: a 2013 analysis put median power in neuroscience at 21%, and 18% and 31% for two sets of mouse and rat maze studies (<a href="https://doi.org/10.1038/nrn3475">Button 2013</a>). A <a href="https://discovery.ucl.ac.uk/id/eprint/1567503/1/Nord_Power-up_reanalysis.pdf">reanalysis</a> found a similar median but wide variation between subfields, so it is not true of every area.</li>
+<li>Exaggeration and wrong-sign errors follow <a href="https://doi.org/10.1177/1745691614551642">Gelman and Carlin 2014</a>. Exaggeration here is the average size of significant estimates divided by the true effect.</li>
+<li>The default between-mouse share of 0.19 is the average across 18 neuroscience data sets in <a href="https://www.nature.com/articles/nn.3648">Aarts 2014</a>, which ranged from 0 to 0.74. Yours will differ; estimate it from your own cells.</li>
+<li>Mixed models for this field: <a href="https://doi.org/10.1016/j.neuron.2021.10.030">Yu 2022</a>. The same cells-as-replicates error in single-cell RNA-seq: <a href="https://doi.org/10.1038/s41467-021-25960-2">Squair 2021</a>.</li>
+<li>More mice in one lab is not everything. Across 440 preclinical studies, splitting the same number of animals over 2 to 4 labs made estimates more accurate (<a href="https://doi.org/10.1371/journal.pbio.2003693">Voelkl 2018</a>).</li>
+<li>Real mouse data: GEO <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE131869">GSE131869</a>. Python code for every number: <a href="../files/Stronger_data_guide_v1.0.0.zip" download>download the package</a>. All other charts are simulated or calculated, assuming normally distributed noise and equal spread in both groups.</li></ul></div></section>
+
+<script>{
+const $=i=>document.getElementById(i),pct=x=>x>.995?'>99%':x<.01?'<1%':Math.round(x*100)+'%',NS=[];
+let seed=11;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gs=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(6.283185307*rnd());
+const phi=z=>Math.exp(-z*z/2)/2.5066282746;
+const Phi=z=>{const x=Math.abs(z)/1.4142135624,t=1/(1+.5*x),e=t*Math.exp(-x*x-1.26551223+t*(1.00002368+t*(.37409196+t*(.09678418+t*(-.18628806+t*(.27886807+t*(-1.13520398+t*(1.48851587+t*(-.82215223+t*.17087277)))))))));return z>0?1-e/2:e/2};
+// noise estimate s: a weighted grid, so every t result is a sum over normal results
+const memo={};
+const grid=df=>{if(memo[df])return memo[df];const s=[],w=[],hi=1+6/Math.sqrt(2*df);let T=0;for(let i=0;i<500;i++){const x=(i+.5)*hi/500,l=(df-1)*Math.log(x)-df*(x*x-1)/2,q=Math.exp(l);s.push(x);w.push(q);T+=q}
+ const g={s,w:w.map(q=>q/T)};const pv=t=>g.s.reduce((a,x,i)=>a+g.w[i]*2*Phi(-t*x),0);let a=1,b=60;for(let i=0;i<50;i++){const m=(a+b)/2;pv(m)>.05?a=m:b=m}g.tc=a;g.pv=pv;return memo[df]=g};
+const pval=(t,df)=>grid(df).pv(Math.abs(t));
+const predict=(n,df)=>{const g=grid(df);let P=0,M=0;g.s.forEach((s,i)=>{const c=g.tc*s,u=Phi(n-c),d=Phi(-c-n);P+=g.w[i]*(u+d);M+=g.w[i]*(n*u+phi(c-n)-n*d+phi(c+n))});return{power:P,ex:M/P/n}};
+const design=(d,m,k=1e9,icc=1,B=0,r=0)=>{let v=(1-B)*(1-r*r)+(1-icc)/icc/k,df=2*m-2-(B?m-1:0);if(r){v*=1+1/Math.max(df-2,.5);df--}return predict(d/Math.sqrt(2*v/m),df)};
+self.__t={design,pval};
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,ss=a=>{const m=mean(a);return a.reduce((x,y)=>x+(y-m)**2,0)};
+const tt=(a,b)=>{const df=a.length+b.length-2,d=mean(b)-mean(a);return{d,p:pval(d/Math.sqrt((ss(a)+ss(b))/df*(1/a.length+1/b.length)),df)}};
+const bars=(id,rows,max,f)=>$(id).innerHTML=rows.map(([l,v,bad])=>`<div${bad?' class="bad"':''}>${l}<span><i style="width:${v/max*82}%"></i><b>${f(v)}</b></span></div>`).join('');
+const plot=(id,fn)=>{const e=$(id),go=()=>{const w=e.clientWidth;if(w)e.innerHTML=fn(w,+e.getAttribute('height'))};const o=new ResizeObserver(go);o.observe(e);NS.push(o);return go};
+const tx=(x,y,s,a='middle',c='')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${s}</text>`;
+const ln=(x1,y1,x2,y2,c='--line',w=1,d='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(${c})" stroke-width="${w}" stroke-dasharray="${d}"/>`;
+
+// opening experiment
+let H=[];const hrun=()=>{const n=+$('hn').value,d=+$('hd').value;H=Array.from({length:60},()=>tt(Array.from({length:n},gs),Array.from({length:n},()=>d+gs())))};
+const hdraw=plot('hs',(w,h)=>{const d=+$('hd').value,lo=-2,hi=Math.max(3,d+2),X=v=>12+(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(w-24),b=h-34,r=6,put=[];let s='';
+ for(let v=lo;v<=hi;v++)s+=ln(X(v),40,X(v),b)+tx(X(v),b+18,v);s+=tx(w/2,h-1,'Measured effect, in SDs');
+ [...H].sort((a,b)=>a.d-b.d).forEach(e=>{const x=X(e.d);let y=b-r-2;while(put.some(q=>(q[0]-x)**2+(q[1]-y)**2<(2*r+1)**2))y-=3;put.push([x,y]);s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="var(${e.p<.05?'--p':'--mute'})"><title>Effect ${e.d.toFixed(2)}, p = ${e.p.toFixed(3)}</title></circle>`});
+ const left=X(d)>w*.6;s+=ln(X(d),34,X(d),b,'--ink',2)+tx(X(d)+(left?-6:6),30,'True effect',left?'end':'start','k');
+ return s+`<circle cx="8" cy="7" r="6" fill="var(--p)"/>`+tx(20,12,'p < 0.05','start','k')+`<circle cx="98" cy="7" r="6" fill="var(--mute)"/>`+tx(110,12,'Not significant','start','k')});
+const hup=()=>{const n=+$('hn').value,d=+$('hd').value,p=design(d,n);$('hno').value=n;$('hdo').value=d.toFixed(1);hrun();hdraw();$('h1').textContent=pct(p.power);$('h2').textContent=p.ex.toFixed(1)+'×';$('h3').textContent=pct(p.power**2)};
+$('hn').oninput=$('hd').oninput=$('hr').onclick=hup;
+
+// cells and mice
+let C=[];const cget=()=>[+$('cm').value,+$('ck').value,+$('ci').value];
+const crun=()=>{const[m,k,i]=cget();C=[0,1].map(()=>Array.from({length:m},()=>{const b=gs()*Math.sqrt(i);return Array.from({length:k},()=>b+gs()*Math.sqrt(1-i))}))};
+const naive=(m,k,i)=>{const R=6000,N=2*m*k,q=2*m*(k-1),df=N-2,tc=grid(Math.min(df,400)).tc,sd=Math.sqrt(i+(1-i)/k);let c=0;for(let r=0;r<R;r++){const a=[],b=[];for(let j=0;j<m;j++){a.push(gs()*sd);b.push(gs()*sd)}const v=((1-i)*(q+gs()*Math.sqrt(2*q))+k*(ss(a)+ss(b)))/df;c+=Math.abs(mean(a)-mean(b))/Math.sqrt(v*2/(m*k))>tc}return c/R};
+self.__t.naive=naive;
+const cdraw=plot('cs',(w,h)=>{const[m,k]=cget(),b=h-26,Y=v=>10+(3.2-Math.max(-3.2,Math.min(3.2,v)))/6.4*(b-14),cw=(w-20)/(2*m+1);let s='';
+ C.forEach((g,a)=>{const x0=a*(m+1)*cw;s+=tx(x0+m*cw/2,h-4,a?'Drug (does nothing)':'Control','middle','k');const gm=mean(g.map(mean));
+ g.forEach((c,j)=>{const x=x0+(j+.5)*cw;c.slice(0,80).forEach((v,q)=>s+=`<circle cx="${x+((q*.618034)%1-.5)*cw*.7}" cy="${Y(v)}" r="2" fill="var(${a?'--p':'--v'})" opacity=".35"/>`)});
+ g.forEach((c,j)=>s+=`<circle cx="${x0+(j+.5)*cw}" cy="${Y(mean(c))}" r="7" fill="var(${a?'--p':'--v'})" stroke="var(--bg)" stroke-width="2"/>`);
+ s+=ln(x0+4,Y(gm),x0+m*cw-4,Y(gm),'--ink',2)});return s});
+const fp=p=>p<.001?'<0.001':p.toFixed(3);
+const cone=()=>{crun();cdraw();const m=C.map(g=>g.map(mean)),a=C.map(g=>g.flat()),df=Math.min(a[0].length*2-2,400);const n=a[0].length,t=(mean(a[1])-mean(a[0]))/Math.sqrt((ss(a[0])+ss(a[1]))/(2*n-2)*2/n);$('cp1').textContent=fp(pval(t,df));$('cp2').textContent=fp(tt(m[0],m[1]).p)};
+const cup=()=>{const[m,k,i]=cget();$('cmo').value=m;$('cko').value=k;$('cio').value=pct(i).replace('<1%','0%');cone();$('cf').textContent=pct(naive(m,k,i));$('ce').textContent=Math.round(m*k/(1+(k-1)*i))+' of '+m*k};
+$('cm').oninput=$('ck').oninput=$('ci').oninput=cup;$('cr').onclick=cone;
+
+// fixed comparisons, from steps.json and real_mice.json
+const x1=v=>v.toFixed(1)+'×';
+bars('rb',[['Small effect (0.2 to 0.5 SD)',4.22,1],['Medium (0.5 to 0.8)',2.10,1],['Large (0.8 to 1.2)',1.48,1],['Very large (1.2 to 2)',1.14],['Huge (over 2)',1.01]],4.22,x1);
+bars('b2',[['Medium effect, 0.5 SD',64],['Large, 0.8 SD',26],['Very large, 1 SD',17],['Huge, 1.5 SD',9],['Unmistakable, 2 SD',6]],64,v=>v);
+bars('b3',[['3 mice × 100 cells',.154,1],['6 mice × 50',.325],['10 mice × 30',.508],['15 mice × 20',.67],['30 mice × 10',.89]],1,pct);
+bars('b4',[['Two groups, nothing else',.461],['Blocked by litter',.603],['Baseline as covariate',.604],['Both',.691],['Blocked by something irrelevant',.408,1]],1,pct);
+bars('b5',[['Two separate experiments, 12 mice each',.347,1],['Three groups of 8 sharing one control',.479],['2 × 2 factorial, 6 per group',.645]],1,pct);
+bars('b8',[['Peek after every mouse, from 4 to 20 per group',.199,1],['Two looks, both at p < 0.05',.085,1],['Two planned looks at p < 0.0294',.051],['Pool old controls, drift 0.5 SD',.141,1],['Pool old controls, drift 1 SD',.321,1]],.4,pct);
+const F=['A','B','C','D','E','F','G'];$('g6').innerHTML='<span>Run</span>'+F.map(f=>`<b>${f}</b>`).join('')+Array.from({length:8},(_,i)=>{const a=i&4?1:-1,b=i&2?1:-1,c=i&1?1:-1;return`<span>${i+1}</span>`+[a,b,c,a*b,a*c,b*c,a*b*c].map(v=>`<i class="${v>0?'':'o'}"></i>`).join('')}).join('');
+
+// response surface
+let mode='d',inter=true,RS;const Yd=(x,y)=>{const u=x-.55,v=y-.6;return 100*Math.exp(-(.7*u*u+.7*v*v-(inter?1:0)*u*v))};
+const solve=(A,b)=>{const n=b.length;A=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let p=i;for(let j=i;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;[A[i],A[p]]=[A[p],A[i]];for(let j=0;j<n;j++)if(j!==i){const f=A[j][i]/A[i][i];for(let k=i;k<=n;k++)A[j][k]-=f*A[i][k]}}return A.map((r,i)=>r[n]/r[i])};
+const qf=(x,y)=>[1,x,y,x*x,y*y,x*y];
+const rsrun=()=>{const obs=(x,y)=>Yd(x,y)+5*gs(),L=[-1,-2/3,-1/3,0,1/3,2/3,1],pts=[];let best;
+ if(mode==='o'){const top=a=>a.reduce((p,q)=>q[1]>p[1]?q:p)[0];L.forEach(x=>pts.push([x,-.6]));const bx=top(L.map(x=>[x,obs(x,-.6)]));L.forEach(y=>pts.push([bx,y]));best=[bx,top(L.map(y=>[y,obs(bx,y)]))]}
+ else{const a=.85;pts.push([-a,-a],[a,-a],[-a,a],[a,a],[-1,0],[1,0],[0,-1],[0,1],...Array(5).fill([0,0]));const Q=pts.map(p=>qf(...p)),z=pts.map(p=>obs(...p));
+  const c=solve(Q[0].map((_,i)=>Q[0].map((_,j)=>Q.reduce((s,r)=>s+r[i]*r[j],0))),Q[0].map((_,i)=>Q.reduce((s,r,k)=>s+r[i]*z[k],0)));let m=-1e9;for(let i=0;i<41;i++)for(let j=0;j<41;j++){const x=i/20-1,y=j/20-1,v=qf(x,y).reduce((s,q,k)=>s+q*c[k],0);if(v>m){m=v;best=[x,y]}}}
+ RS={pts,best};$('so').setAttribute('aria-pressed',mode==='o');$('sd').setAttribute('aria-pressed',mode==='d');$('si').setAttribute('aria-pressed',inter);
+ $('st').innerHTML=`${mode==='o'?'14 runs, one setting at a time':'13 designed runs'}: the chosen conditions give <b>${Math.round(Yd(...best))}% of the best possible signal</b>.`+(inter?'':' With no interaction, one at a time does better here: it tries more levels of each setting. The trouble is that you cannot know there is no interaction until you test for it.');rsdraw()};
+self.__t.rs=(m,i,R)=>{mode=m;inter=i;const a=[];for(let k=0;k<R;k++){rsrun();a.push(Yd(...RS.best))}return a.sort((x,y)=>x-y)[R>>1]};
+const rsdraw=plot('ss',(w,h)=>{if(!RS)return'';const S=Math.min(w-30,h-30),x0=26,n=24,c=S/n,X=v=>x0+(v+1)/2*S,Y=v=>S-(v+1)/2*S;let s='';
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=(i+.5)/n*2-1,y=(j+.5)/n*2-1;s+=`<rect x="${x0+i*c}" y="${S-(j+1)*c}" width="${c+.5}" height="${c+.5}" fill="var(--v)" opacity="${(.06+.84*Yd(x,y)/100).toFixed(2)}"/>`}
+ RS.pts.forEach(p=>s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`);
+ const lab=(x,y,t)=>`<text x="${x}" y="${y}" text-anchor="middle" style="fill:var(--ink);font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px">${t}</text>`;
+ const a=[X(.55),Y(.6)],b=[X(RS.best[0]),Y(RS.best[1])],near=Math.hypot(a[0]-b[0],a[1]-b[1])<60;
+ s+=ln(a[0]-8,a[1],a[0]+8,a[1],'--ink',3)+ln(a[0],a[1]-8,a[0],a[1]+8,'--ink',3)+lab(a[0],a[1]+(near&&b[1]>a[1]?-14:near?28:-14),'True best');
+ s+=`<circle cx="${b[0]}" cy="${b[1]}" r="9" fill="var(--p)" stroke="var(--bg)" stroke-width="2"/>`+lab(Math.max(x0+40,Math.min(x0+S-40,b[0])),b[1]+(near&&b[1]<=a[1]?-16:26),'Chosen');
+ return s+tx(x0+S/2,S+20,'Setting 1, low to high')+`<text transform="translate(14 ${S/2}) rotate(-90)" text-anchor="middle">Setting 2, low to high</text>`});
+$('so').onclick=()=>{mode='o';rsrun()};$('sd').onclick=()=>{mode='d';rsrun()};$('si').onclick=()=>{inter=!inter;rsrun()};$('sr').onclick=rsrun;
+
+// information over time
+const inf=t=>{const T=11.4,p=.87*(1-Math.exp(-t/T)),d=.87*t/T/T*Math.exp(-t/T);return d*d/(p*(1-p))},pk=inf(12.637);
+plot('os',(w,h)=>{const X=t=>40+t/60*(w-56),b=h-40,Y=v=>b-v*(b-34);let s='';[0,.5,1].forEach(v=>s+=ln(40,Y(v),w-16,Y(v))+tx(34,Y(v)+5,v*100+'%','end'));[0,12,24,36,48,60].forEach(t=>s+=tx(X(t),b+18,t));s+=tx((w+24)/2,h-2,'Hours after the first meal');
+ let d='';for(let t=.1;t<=60;t+=.4)d+=(d?'L':'M')+X(t).toFixed(1)+' '+Y(inf(t)/pk).toFixed(1);s+=`<path d="${d}" fill="none" stroke="var(--v)" stroke-width="2.5"/>`;
+ [[2,'2 h: 33%',12,5,'start'],[24,'24 h: 66%',12,-4,'start'],[48,'48 h: 6%',0,-14,'middle']].forEach(([t,l,dx,dy,a])=>{const y=Y(inf(t)/pk);s+=`<circle cx="${X(t)}" cy="${y}" r="6" fill="var(--p)" stroke="var(--panel)" stroke-width="2"/>`+tx(X(t)+dx,y+dy,l,a,'k')});
+ return s+`<circle cx="${X(12.64)}" cy="${Y(1)}" r="6" fill="var(--v)" stroke="var(--panel)" stroke-width="2"/>`+tx(X(12.64),Y(1)-12,'Best: 13 h','middle','k')});
+
+// planner
+const PI=[['pd','Effect you care about, in SDs',.2,2.5,.1,1,v=>(+v).toFixed(1)],['pm','Mice per group',3,40,1,8,v=>v],['pk','Cells or fields per mouse',1,200,1,30,v=>v],['pi','Share of cell variation between mice',.05,.95,.01,.19,pct],['pb','Variation explained by your blocks',0,.8,.05,0,v=>+v?pct(v):'No blocks'],['pr','Correlation with a baseline measure',0,.9,.05,0,v=>+v?(+v).toFixed(2):'None']];
+$('pc').innerHTML=PI.map(([i,l,a,b,s,v])=>`<label for="${i}">${l} <output id="${i}o"></output><input type="range" id="${i}" min="${a}" max="${b}" step="${s}" value="${v}"></label>`).join('');
+const pv=()=>PI.map(q=>+$(q[0]).value);
+const pdraw=plot('ps',(w,h)=>{const[d,m,k,i,B,r]=pv(),X=v=>40+(v-3)/37*(w-56),b=h-40,Y=v=>b-v*(b-30);let s='';[0,.5,1].forEach(v=>s+=ln(40,Y(v),w-16,Y(v))+tx(34,Y(v)+5,v*100+'%','end'));s+=ln(40,Y(.8),w-16,Y(.8),'--sub',1.5,'6 4')+tx(44,Y(.8)-6,'80%','start');[3,10,20,30,40].forEach(v=>s+=tx(X(v),b+18,v));s+=tx((w+24)/2,h-2,'Mice per group');
+ const path=(f,c)=>{let q='';for(let n=3;n<=40;n++)q+=(q?'L':'M')+X(n).toFixed(1)+' '+Y(f(n)).toFixed(1);return`<path d="${q}" fill="none" stroke="var(${c})" stroke-width="2.5"/>`};
+ if(B||r)s+=path(n=>design(d,n,k,i).power,'--mute');s+=path(n=>design(d,n,k,i,B,r).power,'--v');s+=`<circle cx="${X(m)}" cy="${Y(design(d,m,k,i,B,r).power)}" r="8" fill="var(--p)" stroke="var(--bg)" stroke-width="2"/>`;
+ return s+`<rect x="40" y="2" width="16" height="4" fill="var(--v)"/>`+tx(62,10,'Your design','start','k')+(B||r?`<rect x="150" y="2" width="16" height="4" fill="var(--mute)"/>`+tx(172,10,'Without blocks or baseline','start','k'):'')});
+const need=(...a)=>{const[d,k,i,B,r]=a;for(let n=3;n<=400;n++)if(design(d,n,k,i,B,r).power>=.8)return n;return null};
+const pup=()=>{PI.forEach(q=>$(q[0]+'o').value=q[6]($(q[0]).value));const[d,m,k,i,B,r]=pv(),p=design(d,m,k,i,B,r),n=need(d,k,i,B,r);$('p1').textContent=pct(p.power);$('p2').textContent=p.ex.toFixed(1)+'×';$('p3').textContent=n??'>400';
+ const mk=design(d,m,k*10,i,B,r).power,mm=design(d,Math.round(m*1.5),k,i,B,r).power;$('pt').innerHTML=p.power>=.8?'This design has a good chance of finding the effect, and what it reports should be close to true.':`Half as many mice again would take this to <b>${pct(mm)}</b>. Ten times the cells would take it to <b>${pct(mk)}</b>.`;pdraw()};
+PI.forEach(q=>$(q[0]).oninput=pup);
+hup();seed=4;cup();rsrun();pup();
+}</script>
+</body></html>
